@@ -15,8 +15,8 @@ RUN corepack enable
 # Copiar manifiestos de dependencias primero para aprovechar caché de capas
 COPY package.json yarn.lock ./
 
-# Instalar dependencias ignorando postinstall prematuro y limitando concurrencia de sockets
-RUN yarn install --ignore-scripts --ignore-engines --network-concurrency 8 --network-timeout 300000
+# Instalar dependencias ignorando postinstall prematuro y limpiando caché en la misma capa para ahorrar disco
+RUN yarn install --ignore-scripts --ignore-engines --network-concurrency 8 --network-timeout 300000 && yarn cache clean
 
 # Copiar el código fuente de la aplicación
 COPY . .
