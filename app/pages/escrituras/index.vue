@@ -30,7 +30,7 @@ const actosJuridicos = ref<ActoJuridicoOption[]>([])
 const responsables = ref<ResponsableItem[]>([])
 const loading = ref(true)
 const showCreateDialog = ref(false)
-const errorMessage = ref<string | null>(null)
+const errorRegistro = ref<{ mensaje: string; escrituraId?: string } | null>(null)
 
 function formatFecha(fecha: string | null | undefined): string {
   if (!fecha) return 'Sin fecha'
@@ -129,19 +129,35 @@ onMounted(() => {
   cargarResponsables()
 })
 
-async function crearEscritura(values: EscrituraFormValues): Promise<void> {
-  errorMessage.value = null
-  if (!user.value) return
+function abrirRegistro(): void {
+  errorRegistro.value = null
+  showCreateDialog.value = true
+}
 
-  // Validar si el número de instrumento ya existe
-  const { data: existente } = await supabase
+async function buscarEscrituraPorInstrumento(instrumento: number): Promise<string | undefined> {
+  const { data } = await supabase
     .from('escrituras')
     .select('id')
-    .eq('instrumento', values.instrumento)
+    .eq('instrumento', instrumento)
     .maybeSingle()
+  return data?.id
+}
 
-  if (existente) {
-    errorMessage.value = `El número de escritura / instrumento ${values.instrumento} ya existe en el protocolo notarial.`
+function mostrarInstrumentoDuplicado(instrumento: number, escrituraId?: string): void {
+  errorRegistro.value = {
+    mensaje: `El número de escritura ${instrumento} ya está registrado en el protocolo notarial.`,
+    escrituraId,
+  }
+}
+
+async function crearEscritura(values: EscrituraFormValues): Promise<void> {
+  errorRegistro.value = null
+  const usuarioId = user.value?.id
+  if (!usuarioId) return
+
+  const escrituraId = await buscarEscrituraPorInstrumento(values.instrumento)
+  if (escrituraId) {
+    mostrarInstrumentoDuplicado(values.instrumento, escrituraId)
     return
   }
 
@@ -155,15 +171,16 @@ async function crearEscritura(values: EscrituraFormValues): Promise<void> {
     fecha_celebracion: values.fechaCelebracion,
     monto_operacion: values.montoOperacion,
     observaciones: values.observaciones,
-    responsable_id: user.value.id,
-    created_by: user.value.id,
+    responsable_id: usuarioId,
+    created_by: usuarioId,
   })
 
   if (error) {
-    if (error.code === '23505' || error.message.includes('unique') || error.message.includes('duplicate')) {
-      errorMessage.value = `El número de instrumento ${values.instrumento} ya se encuentra registrado en el protocolo notarial.`
+    if (error.code === '23505' && error.message.includes('escrituras_instrumento_key')) {
+      const escrituraId = await buscarEscrituraPorInstrumento(values.instrumento)
+      mostrarInstrumentoDuplicado(values.instrumento, escrituraId)
     } else {
-      errorMessage.value = error.message
+      errorRegistro.value = { mensaje: error.message }
     }
     return
   }
@@ -183,7 +200,7 @@ async function crearEscritura(values: EscrituraFormValues): Promise<void> {
           Libro de Protocolo Ordinario · Control centralizado de instrumentos y archivo notarial
         </p>
       </div>
-      <v-btn color="primary" prepend-icon="mdi-plus" elevation="1" @click="showCreateDialog = true">
+      <v-btn color="primary" prepend-icon="mdi-plus" elevation="1" @click="abrirRegistro">
         Registrar escritura
       </v-btn>
     </div>
@@ -215,18 +232,6 @@ async function crearEscritura(values: EscrituraFormValues): Promise<void> {
         </v-card>
       </v-col>
     </v-row>
-
-    <v-alert
-      v-if="errorMessage"
-      type="error"
-      variant="tonal"
-      density="compact"
-      class="mb-4"
-      closable
-      @click:close="errorMessage = null"
-    >
-      {{ errorMessage }}
-    </v-alert>
 
     <EscriturasFiltros
       :actos-juridicos="actosJuridicos"
@@ -373,6 +378,19 @@ async function crearEscritura(values: EscrituraFormValues): Promise<void> {
         <v-card-text class="pa-6">
           <EscrituraForm :actos-juridicos="actosJuridicos" @submit="crearEscritura">
             <template #actions>
+              <v-alert v-if="errorRegistro" type="error" variant="tonal" density="compact" class="mt-4">
+                {{ errorRegistro.mensaje }}
+                <div v-if="errorRegistro.escrituraId" class="mt-2">
+                  <v-btn
+                    :to="`/escrituras/${errorRegistro.escrituraId}`"
+                    variant="outlined"
+                    size="small"
+                    append-icon="mdi-arrow-right"
+                  >
+                    Abrir escritura existente
+                  </v-btn>
+                </div>
+              </v-alert>
               <div class="d-flex justify-end ga-2 mt-4 pt-3 border-t">
                 <v-btn variant="text" @click="showCreateDialog = false">
                   Cancelar
