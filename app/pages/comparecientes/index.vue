@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, useId } from 'vue'
 import { useSupabaseClient } from '#imports'
 import ComparecienteFisicaForm from '~/components/comparecientes/ComparecienteFisicaForm.vue'
 import type { CatalogoItem, ComparecienteFisicaFormValues } from '~/components/comparecientes/ComparecienteFisicaForm.vue'
@@ -76,6 +76,8 @@ const regimenesPatrimoniales = ref<CatalogoItem[]>([])
 
 // Modal de registro / edición
 const showDialog = ref(false)
+const dialogTitleId = useId()
+const dialogDescriptionId = useId()
 const tipoPersonaModal = ref<'fisica' | 'moral'>('fisica')
 const editingCompareciente = ref<Partial<ComparecienteFisicaFormValues> | null>(null)
 const editingComparecienteMoral = ref<Partial<ComparecienteMoralFormValues> | null>(null)
@@ -721,16 +723,23 @@ onMounted(async () => {
     </v-card>
 
     <!-- Diálogo Modal de Registro / Edición -->
-    <v-dialog v-model="showDialog" max-width="900" persistent scrollable>
+    <v-dialog
+      v-model="showDialog"
+      :aria-labelledby="dialogTitleId"
+      :aria-describedby="dialogDescriptionId"
+      max-width="900"
+      persistent
+      scrollable
+    >
       <v-card class="rounded-lg">
-        <v-card-title class="pa-4 bg-primary text-white d-flex align-center justify-space-between">
-          <div class="d-flex align-center">
-            <v-icon icon="mdi-account-details-outline" class="mr-2" />
+        <v-card-title class="compareciente-dialog__header pa-4 bg-primary text-white d-flex align-start align-sm-center justify-space-between ga-2 ga-sm-0">
+          <div class="compareciente-dialog__heading d-flex align-start align-sm-center">
+            <v-icon icon="mdi-account-details-outline" class="mr-2 flex-shrink-0" aria-hidden="true" />
             <div>
-              <div class="text-subtitle-1 font-weight-bold">
+              <div :id="dialogTitleId" class="text-subtitle-1 font-weight-bold" role="heading" aria-level="2">
                 {{ editingCompareciente ? 'Editar Compareciente' : 'Registro de Compareciente en Padrón Notarial' }}
               </div>
-              <div class="text-caption text-white-50">
+              <div :id="dialogDescriptionId" class="compareciente-dialog__description text-caption text-white-50">
                 Acreditación de personalidad y capacidad jurídica conforme a la Ley del Notariado
               </div>
             </div>
@@ -740,6 +749,7 @@ onMounted(async () => {
             variant="text"
             color="white"
             density="compact"
+            aria-label="Cerrar formulario de compareciente"
             :disabled="guardando"
             @click="showDialog = false"
           />
@@ -801,3 +811,20 @@ onMounted(async () => {
     </v-snackbar>
   </v-container>
 </template>
+
+<style scoped>
+.compareciente-dialog__heading {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  hyphens: manual;
+}
+
+@media (max-width: 599px) {
+  .compareciente-dialog__description {
+    margin-block-start: 4px;
+    font-size: var(--text-xs, 0.75rem);
+    line-height: 1.45;
+  }
+}
+</style>
