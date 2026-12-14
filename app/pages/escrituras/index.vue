@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useDisplay } from 'vuetify'
 import { useSupabaseClient } from '#imports'
 import EscrituraForm from '~/components/escrituras/EscrituraForm.vue'
 import type { ActoJuridicoOption, EscrituraFormValues } from '~/components/escrituras/EscrituraForm.vue'
 import EscriturasFiltros from '~/components/escrituras/EscriturasFiltros.vue'
 import type { EscriturasFiltrosValues, ResponsableItem } from '~/components/escrituras/EscriturasFiltros.vue'
 import { useAuth } from '~/composables/useAuth'
+
+const { xs } = useDisplay()
 
 interface EscrituraRow {
   id: string
@@ -27,7 +30,7 @@ const actosJuridicos = ref<ActoJuridicoOption[]>([])
 const responsables = ref<ResponsableItem[]>([])
 const loading = ref(true)
 const showCreateDialog = ref(false)
-const errorMessage = ref<string | null>(null)
+const errorRegistro = ref<{ mensaje: string; escrituraId?: string } | null>(null)
 
 function formatFecha(fecha: string | null | undefined): string {
   if (!fecha) return 'Sin fecha'
@@ -126,19 +129,35 @@ onMounted(() => {
   cargarResponsables()
 })
 
-async function crearEscritura(values: EscrituraFormValues): Promise<void> {
-  errorMessage.value = null
-  if (!user.value) return
+function abrirRegistro(): void {
+  errorRegistro.value = null
+  showCreateDialog.value = true
+}
 
-  // Validar si el número de instrumento ya existe
-  const { data: existente } = await supabase
+async function buscarEscrituraPorInstrumento(instrumento: number): Promise<string | undefined> {
+  const { data } = await supabase
     .from('escrituras')
     .select('id')
-    .eq('instrumento', values.instrumento)
+    .eq('instrumento', instrumento)
     .maybeSingle()
+  return data?.id
+}
 
-  if (existente) {
-    errorMessage.value = `El número de escritura / instrumento ${values.instrumento} ya existe en el protocolo notarial.`
+function mostrarInstrumentoDuplicado(instrumento: number, escrituraId?: string): void {
+  errorRegistro.value = {
+    mensaje: `El número de escritura ${instrumento} ya está registrado en el protocolo notarial.`,
+    escrituraId,
+  }
+}
+
+async function crearEscritura(values: EscrituraFormValues): Promise<void> {
+  errorRegistro.value = null
+  const usuarioId = user.value?.id
+  if (!usuarioId) return
+
+  const escrituraId = await buscarEscrituraPorInstrumento(values.instrumento)
+  if (escrituraId) {
+    mostrarInstrumentoDuplicado(values.instrumento, escrituraId)
     return
   }
 
@@ -152,15 +171,16 @@ async function crearEscritura(values: EscrituraFormValues): Promise<void> {
     fecha_celebracion: values.fechaCelebracion,
     monto_operacion: values.montoOperacion,
     observaciones: values.observaciones,
-    responsable_id: user.value.id,
-    created_by: user.value.id,
+    responsable_id: usuarioId,
+    created_by: usuarioId,
   })
 
   if (error) {
-    if (error.code === '23505' || error.message.includes('unique') || error.message.includes('duplicate')) {
-      errorMessage.value = `El número de instrumento ${values.instrumento} ya se encuentra registrado en el protocolo notarial.`
+    if (error.code === '23505' && error.message.includes('escrituras_instrumento_key')) {
+      const escrituraId = await buscarEscrituraPorInstrumento(values.instrumento)
+      mostrarInstrumentoDuplicado(values.instrumento, escrituraId)
     } else {
-      errorMessage.value = error.message
+      errorRegistro.value = { mensaje: error.message }
     }
     return
   }
@@ -180,7 +200,7 @@ async function crearEscritura(values: EscrituraFormValues): Promise<void> {
           Libro de Protocolo Ordinario · Control centralizado de instrumentos y archivo notarial
         </p>
       </div>
-      <v-btn color="primary" prepend-icon="mdi-plus" elevation="1" @click="showCreateDialog = true">
+      <v-btn color="primary" prepend-icon="mdi-plus" elevation="1" @click="abrirRegistro">
         Registrar escritura
       </v-btn>
     </div>
@@ -213,25 +233,75 @@ async function crearEscritura(values: EscrituraFormValues): Promise<void> {
       </v-col>
     </v-row>
 
-    <v-alert
-      v-if="errorMessage"
-      type="error"
-      variant="tonal"
-      density="compact"
-      class="mb-4"
-      closable
-      @click:close="errorMessage = null"
-    >
-      {{ errorMessage }}
-    </v-alert>
-
     <EscriturasFiltros
       :actos-juridicos="actosJuridicos"
       :responsables="responsables"
       @filter="onFiltrar"
     />
 
-    <v-card variant="outlined" class="mt-4">
+    <ul v-if="xs && !loading && escrituras.length > 0" role="list" class="escrituras-fichas d-flex flex-column ga-3 mt-4 pa-0">
+      <li v-for="escritura in escrituras" :key="escritura.id">
+        <v-card
+          :to="`/escrituras/${escritura.id}`"
+          variant="outlined"
+          rounded="lg"
+          class="escritura-ficha border pa-4"
+        >
+          <header class="escritura-ficha__encabezado ga-2">
+            <v-avatar color="primary" variant="tonal" rounded="lg" aria-hidden="true">
+              <v-icon icon="mdi-file-document-outline" size="22" />
+            </v-avatar>
+            <div>
+              <div class="notaria-card-title text-title-medium font-weight-bold text-primary">Instrumento: {{ escritura.instrumento }}</div>
+              <div class="text-caption text-body-small text-medium-emphasis">Volumen: {{ escritura.volumen ?? '—' }}</div>
+            </div>
+            <v-icon icon="mdi-chevron-right" size="20" class="text-medium-emphasis" aria-hidden="true" />
+          </header>
+
+          <v-divider class="my-3" />
+
+          <div class="d-flex flex-column ga-2">
+            <p class="ma-0 text-body-2 text-body-medium">{{ escritura.objeto }}</p>
+            <div class="escritura-ficha__acto d-flex align-start ga-2 text-caption text-body-small text-medium-emphasis">
+              <v-icon icon="mdi-gavel" size="14" class="mt-1 text-secondary" aria-hidden="true" />
+              <div class="escritura-ficha__acto-texto">
+                <div>Acto jurídico: <strong class="text-high-emphasis">{{ escritura.acto_juridico_nombre }}</strong></div>
+                <v-chip
+                  size="x-small"
+                  variant="tonal"
+                  :color="escritura.acto_juridico_tipo === 'traslativo' ? 'secondary' : 'default'"
+                  class="mt-1"
+                >
+                  {{ escritura.acto_juridico_tipo === 'traslativo' ? 'Traslativo' : 'No traslativo' }}
+                </v-chip>
+              </div>
+            </div>
+          </div>
+
+          <v-divider class="my-3" />
+
+          <footer class="d-flex align-center justify-space-between ga-2">
+            <div class="d-flex align-center ga-2 text-caption text-body-small text-medium-emphasis">
+              <v-icon icon="mdi-calendar-blank-outline" size="14" class="text-secondary" aria-hidden="true" />
+              <div>
+                <div>Fecha de celebración</div>
+                <strong class="d-block text-high-emphasis">{{ formatFecha(escritura.fecha_celebracion) }}</strong>
+              </div>
+            </div>
+            <v-chip
+              :color="estatusColor[escritura.estatus]"
+              size="small"
+              variant="flat"
+              class="flex-shrink-0 text-capitalize font-weight-medium"
+            >
+              {{ escritura.estatus }}
+            </v-chip>
+          </footer>
+        </v-card>
+      </li>
+    </ul>
+
+    <v-card v-else variant="outlined" class="mt-4">
       <v-list v-if="!loading && escrituras.length > 0" lines="two">
         <v-list-item
           v-for="escritura in escrituras"
@@ -308,6 +378,19 @@ async function crearEscritura(values: EscrituraFormValues): Promise<void> {
         <v-card-text class="pa-6">
           <EscrituraForm :actos-juridicos="actosJuridicos" @submit="crearEscritura">
             <template #actions>
+              <v-alert v-if="errorRegistro" type="error" variant="tonal" density="compact" class="mt-4">
+                {{ errorRegistro.mensaje }}
+                <div v-if="errorRegistro.escrituraId" class="mt-2">
+                  <v-btn
+                    :to="`/escrituras/${errorRegistro.escrituraId}`"
+                    variant="outlined"
+                    size="small"
+                    append-icon="mdi-arrow-right"
+                  >
+                    Abrir escritura existente
+                  </v-btn>
+                </div>
+              </v-alert>
               <div class="d-flex justify-end ga-2 mt-4 pt-3 border-t">
                 <v-btn variant="text" @click="showCreateDialog = false">
                   Cancelar
@@ -323,3 +406,23 @@ async function crearEscritura(values: EscrituraFormValues): Promise<void> {
     </v-dialog>
   </div>
 </template>
+
+<style scoped>
+.escrituras-fichas {
+  list-style: none;
+}
+
+.escritura-ficha {
+  overflow-wrap: anywhere;
+}
+
+.escritura-ficha__encabezado {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.escritura-ficha__acto-texto {
+  min-width: 0;
+}
+</style>

@@ -40,10 +40,17 @@ export function formatearMetros(val: number | null | undefined): string {
   })
 }
 
+function escaparTexto(valor: string): string {
+  return valor.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+}
+
 /**
  * Genera el documento HTML profesional para la Cédula Técnica Notarial
  */
 export function generarHtmlCedulaGeorreferenciacion(datos: DatosReporteGeorreferenciacion): string {
+  const numeroNotaria = datos.numeroNotaria == null ? '' : String(datos.numeroNotaria).trim()
+  const tituloNotaria = numeroNotaria ? `Notaría Pública No. ${escaparTexto(numeroNotaria)}` : 'Notaría Pública'
+  const identidadNotarial = [datos.notarioTitular?.trim(), datos.entidadFederativa?.trim()].filter(Boolean).join(' · ')
   const fechaHoy = datos.fechaEmision || new Date().toLocaleDateString('es-MX', {
     year: 'numeric',
     month: 'long',
@@ -68,7 +75,7 @@ export function generarHtmlCedulaGeorreferenciacion(datos: DatosReporteGeorrefer
     : `
       <tr>
         <td colspan="4" style="padding: 8px; text-align: center; color: #5B6472; font-style: italic; font-size: 10px;">
-          No se registraron linderos específicos para este predio.
+          No se registraron colindancias para este predio.
         </td>
       </tr>
     `
@@ -262,6 +269,7 @@ export function generarHtmlCedulaGeorreferenciacion(datos: DatosReporteGeorrefer
       color: #5B6472;
     }
     .sello-recuadro {
+      text-transform: uppercase;
       border: 1.5px solid #A9762E;
       border-radius: 4px;
       padding: 6px 12px;
@@ -277,8 +285,8 @@ export function generarHtmlCedulaGeorreferenciacion(datos: DatosReporteGeorrefer
   <!-- Encabezado Notarial Compacto -->
   <div class="header">
     <div>
-      <div class="titulo-notaria">Notaría Pública No. ${datos.numeroNotaria || 42}</div>
-      <div class="subtitulo-notaria">${datos.notarioTitular || 'Lic. Notario Titular'} · ${datos.entidadFederativa || 'Ciudad de México'}</div>
+      <div class="titulo-notaria">${tituloNotaria}</div>
+      ${identidadNotarial ? `<div class="subtitulo-notaria">${escaparTexto(identidadNotarial)}</div>` : ''}
     </div>
     <div class="folio-box">
       <div style="text-transform: uppercase; font-weight: 600; color: #A9762E;">Expediente Notarial Digital</div>
@@ -388,7 +396,7 @@ export function generarHtmlCedulaGeorreferenciacion(datos: DatosReporteGeorrefer
     </div>
     <div class="sello-recuadro">
       CÉDULA CERTIFICADA<br>
-      NOTARÍA PÚBLICA No. ${datos.numeroNotaria || 42}<br>
+      ${tituloNotaria}<br>
       COTEJO Y CONSTANCIA GEOGRÁFICA
     </div>
   </div>

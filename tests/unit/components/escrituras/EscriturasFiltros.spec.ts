@@ -26,6 +26,52 @@ function mountFiltros(props = {}) {
 }
 
 describe('EscriturasFiltros', () => {
+  it('conserva las fechas y solo emite al aplicar cambios o limpiar el panel desplegable', async () => {
+    const wrapper = mountFiltros()
+    const boton = wrapper.get('button[aria-controls]')
+    const panel = wrapper.get(`[id="${boton.attributes('aria-controls')}"]`)
+    const fechaDesde = panel.get('input[type="date"]')
+
+    expect(boton.attributes('aria-expanded')).toBe('false')
+    expect(panel.classes()).toContain('d-none')
+
+    await boton.trigger('click')
+    expect(boton.attributes('aria-expanded')).toBe('true')
+    expect(panel.classes()).not.toContain('d-none')
+    expect(wrapper.emitted('filter')).toBeUndefined()
+
+    await fechaDesde.setValue('2026-01-01')
+    expect(wrapper.emitted('filter')).toEqual([[{
+      estatus: null,
+      actoJuridicoId: null,
+      fechaDesde: '2026-01-01',
+      fechaHasta: null,
+      responsableId: null,
+    }]])
+
+    await boton.trigger('click')
+    expect(boton.attributes('aria-expanded')).toBe('false')
+    expect(panel.classes()).toContain('d-none')
+
+    await boton.trigger('click')
+    expect(fechaDesde.element.value).toBe('2026-01-01')
+    expect(wrapper.emitted('filter')).toHaveLength(1)
+
+    const limpiar = panel.get('button:not([aria-label])')
+    expect(limpiar.text()).toBe('Limpiar filtros')
+    await limpiar.trigger('click')
+    expect(fechaDesde.element.value).toBe('')
+    expect(wrapper.emitted('filter')).toHaveLength(2)
+    expect(wrapper.emitted('filter')?.[1]).toEqual([{
+      estatus: null,
+      actoJuridicoId: null,
+      fechaDesde: null,
+      fechaHasta: null,
+      responsableId: null,
+    }])
+    wrapper.unmount()
+  })
+
   it('emite los valores de filtro seleccionados al cambiar un campo', async () => {
     const wrapper = mountFiltros()
 

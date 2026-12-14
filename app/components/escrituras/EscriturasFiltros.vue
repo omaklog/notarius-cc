@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 
 export interface ActoJuridicoItem {
   id: string
@@ -45,6 +45,8 @@ const ESTATUS_OPTIONS = [
   { value: 'anulada', title: 'Anulada' },
 ]
 
+const panelId = useId()
+const panelAbierto = ref(false)
 const estatus = ref<string | null>(props.modelValue.estatus ?? null)
 const actoJuridicoId = ref<string | null>(props.modelValue.actoJuridicoId ?? null)
 const fechaDesde = ref<string | null>(props.modelValue.fechaDesde ?? null)
@@ -100,7 +102,29 @@ defineExpose({
 </script>
 
 <template>
-  <v-card variant="outlined" class="pa-4 mb-4">
+  <v-btn
+    type="button"
+    variant="outlined"
+    color="primary"
+    block
+    rounded="lg"
+    size="large"
+    class="escrituras-filtros__boton d-lg-none bg-surface border"
+    prepend-icon="mdi-filter-outline"
+    :append-icon="panelAbierto ? 'mdi-chevron-up' : 'mdi-chevron-down'"
+    :aria-expanded="panelAbierto"
+    :aria-controls="panelId"
+    @click="panelAbierto = !panelAbierto"
+  >
+    Filtros
+  </v-btn>
+
+  <v-card
+    :id="panelId"
+    variant="outlined"
+    class="pa-4 mb-4 mt-3 mt-lg-0"
+    :class="{ 'd-none d-lg-block': !panelAbierto }"
+  >
     <div class="d-flex align-center justify-space-between mb-2">
       <div class="text-subtitle-2 font-weight-bold">Filtros</div>
       <v-btn variant="text" size="small" @click="limpiar">
@@ -177,3 +201,10 @@ defineExpose({
     </v-row>
   </v-card>
 </template>
+
+<style scoped>
+.escrituras-filtros__boton :deep(.v-btn__content) {
+  flex: 1;
+  justify-content: flex-start;
+}
+</style>

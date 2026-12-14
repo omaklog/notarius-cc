@@ -20,9 +20,9 @@ describe('pdfCedulaGeorreferenciacion utility', () => {
       actoJuridico: 'Compraventa de Inmueble',
       objeto: 'Enajenación de predio urbano',
       fechaCelebracion: '15/09/2026',
-      notarioTitular: 'Lic. Notario Titular',
-      numeroNotaria: 42,
-      entidadFederativa: 'Ciudad de México',
+      notarioTitular: 'Lic. Helena García',
+      numeroNotaria: 128,
+      entidadFederativa: 'Oaxaca',
       etiqueta: 'Lote 4B (Subdivisión)',
       descripcion: 'Acceso por calle principal frente a parque',
       superficieCalculadaM2: 450.75,
@@ -49,7 +49,8 @@ describe('pdfCedulaGeorreferenciacion utility', () => {
     const html = generarHtmlCedulaGeorreferenciacion(datos)
 
     // Validar encabezado
-    expect(html).toContain('Notaría Pública No. 42')
+    expect(html.match(/Notaría Pública No\. 128/g)).toHaveLength(2)
+    expect(html).toContain('Lic. Helena García · Oaxaca')
     expect(html).toContain('Instrumento No. 48102')
     expect(html).toContain('Volumen: 210')
     expect(html).toContain('Compraventa de Inmueble')
@@ -73,5 +74,19 @@ describe('pdfCedulaGeorreferenciacion utility', () => {
     // Validar descripción y certificación
     expect(html).toContain('Acceso por calle principal frente a parque')
     expect(html).toContain('CÉDULA CERTIFICADA')
+  })
+
+  it('omite números y titulares inventados cuando falta la identidad notarial', () => {
+    const html = generarHtmlCedulaGeorreferenciacion({
+      instrumentoNumero: 100,
+      actoJuridico: 'Compraventa',
+      etiqueta: 'Predio principal',
+      superficieCalculadaM2: null,
+      coordenadasPoligono: [],
+      colindancias: [],
+    })
+    expect(html).toContain('Notaría Pública')
+    expect(html).not.toContain('No. 42')
+    expect(html).not.toContain('Lic. Notario Titular')
   })
 })
