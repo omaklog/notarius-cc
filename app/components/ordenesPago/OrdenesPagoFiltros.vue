@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { reactive, watch } from 'vue'
+import FiltrosDesplegables from '~/components/layout/FiltrosDesplegables.vue'
 import type { FiltrosOrdenesPago, DependenciaOficialLite } from '~/types/ordenesPago'
 
 const props = defineProps<{
@@ -48,7 +49,7 @@ function limpiarFiltros() {
 </script>
 
 <template>
-  <v-card variant="outlined" class="mb-4 pa-4 bg-surface rounded-lg">
+  <FiltrosDesplegables>
     <v-row density="comfortable" align="center">
       <!-- Búsqueda General -->
       <v-col cols="12" md="3">
@@ -146,7 +147,7 @@ function limpiarFiltros() {
         </div>
       </v-col>
     </v-row>
-  </v-card>
+  </FiltrosDesplegables>
 </template>
 
 <style scoped>

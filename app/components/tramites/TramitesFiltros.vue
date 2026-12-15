@@ -1,5 +1,5 @@
 <template>
-  <v-card variant="outlined" class="mb-4 pa-4 bg-surface rounded-lg">
+  <FiltrosDesplegables>
     <v-row density="comfortable" align="center">
       <!-- Búsqueda General -->
       <v-col cols="12" md="4">
@@ -89,11 +89,12 @@
         </div>
       </v-col>
     </v-row>
-  </v-card>
+  </FiltrosDesplegables>
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import FiltrosDesplegables from '~/components/layout/FiltrosDesplegables.vue'
 import type {
   DependenciaOficial,
   FiltrosTramites,
