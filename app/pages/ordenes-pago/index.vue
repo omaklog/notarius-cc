@@ -289,18 +289,18 @@ function exportarRelacion() {
 
     <!-- Tabla General Consolidada -->
     <v-card variant="outlined" class="rounded-lg overflow-hidden">
-      <v-table hover density="comfortable">
+      <v-table class="ordenes-tabla" hover density="comfortable">
         <thead class="bg-grey-lighten-4">
           <tr>
-            <th class="text-left font-weight-bold">Folio</th>
-            <th class="text-left font-weight-bold">Escritura</th>
-            <th class="text-left font-weight-bold">Dependencia</th>
-            <th class="text-left font-weight-bold">Concepto</th>
-            <th class="text-right font-weight-bold">Monto (MXN)</th>
-            <th class="text-center font-weight-bold">Línea & Vigencia</th>
-            <th class="text-left font-weight-bold">Quién Cubre</th>
-            <th class="text-center font-weight-bold">Estado</th>
-            <th class="text-center font-weight-bold">Acciones</th>
+            <th scope="col" class="text-left">Folio</th>
+            <th scope="col" class="text-left">Escritura</th>
+            <th scope="col" class="text-left">Dependencia</th>
+            <th scope="col" class="text-left">Concepto</th>
+            <th scope="col" class="text-right">Monto (MXN)</th>
+            <th scope="col" class="text-center">Línea & Vigencia</th>
+            <th scope="col" class="text-left">Quién Cubre</th>
+            <th scope="col" class="text-center">Estado</th>
+            <th scope="col" class="text-center">Acciones</th>
           </tr>
         </thead>
         <tbody>
@@ -319,7 +319,7 @@ function exportarRelacion() {
           <tr v-for="ord in ordenes" :key="ord.id">
             <!-- Folio -->
             <td>
-              <span class="font-weight-bold text-primary">{{ ord.folio }}</span>
+              <span class="ordenes-tabla__folio font-weight-medium text-primary">{{ ord.folio }}</span>
             </td>
 
             <!-- Escritura -->
@@ -328,7 +328,7 @@ function exportarRelacion() {
                 variant="text"
                 size="small"
                 color="primary"
-                class="pa-0 font-weight-bold text-decoration-underline"
+                class="pa-0 font-weight-medium text-decoration-underline"
                 @click="irAEscritura(ord.escritura_id)"
               >
                 {{ ord.escritura_instrumento ? `Inst. ${ord.escritura_instrumento}` : (ord.escritura_expediente || 'Ver Exp.') }}
@@ -337,28 +337,28 @@ function exportarRelacion() {
 
             <!-- Dependencia -->
             <td>
-              <v-chip size="small" variant="tonal" color="primary" class="font-weight-bold">
+              <v-chip size="small" variant="tonal" color="primary" class="font-weight-medium">
                 {{ ord.dependencia?.sigla || 'GOB' }}
               </v-chip>
             </td>
 
             <!-- Concepto -->
             <td>
-              <div class="font-weight-medium">{{ ord.concepto }}</div>
-              <div v-if="ord.tramite_folio" class="text-caption text-grey">
+              <div class="ordenes-tabla__concepto font-weight-semibold">{{ ord.concepto }}</div>
+              <div v-if="ord.tramite_folio" class="ordenes-tabla__secundario mt-1">
                 Volante: {{ ord.tramite_folio }}
               </div>
             </td>
 
             <!-- Monto -->
-            <td class="text-right font-weight-bold">
+            <td class="ordenes-tabla__importe text-right font-mono font-weight-semibold">
               {{ formatearMonedaMXN(ord.monto) }}
             </td>
 
             <!-- Línea de Captura & Semáforo -->
             <td class="text-center">
               <div v-if="ord.linea_captura" class="mb-1">
-                <code class="text-caption font-weight-bold">{{ ord.linea_captura }}</code>
+                <span class="ordenes-tabla__referencia font-mono">{{ ord.linea_captura }}</span>
               </div>
               <v-chip
                 v-if="ord.semaforo"
@@ -383,7 +383,7 @@ function exportarRelacion() {
 
             <!-- Quién Cubre -->
             <td>
-              <span class="text-caption">{{ getQuienCubreLabel(ord.quien_cubre) }}</span>
+              <span class="ordenes-tabla__secundario">{{ getQuienCubreLabel(ord.quien_cubre) }}</span>
             </td>
 
             <!-- Estado -->
@@ -443,6 +443,51 @@ function exportarRelacion() {
 </template>
 
 <style scoped>
+@import url('https://fonts.googleapis.com/css2?family=Chivo:wght@400;500;600&display=swap');
+
+.ordenes-tabla {
+  font-family: var(--font-notaria-body, 'Chivo', 'IBM Plex Sans', sans-serif);
+  font-size: var(--text-sm, 0.875rem);
+  line-height: var(--leading-normal, 1.55);
+}
+
+.ordenes-tabla th {
+  color: var(--color-text-muted, rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)));
+  font-weight: 600;
+}
+
+.ordenes-tabla__folio,
+.ordenes-tabla__importe {
+  white-space: nowrap;
+}
+
+.ordenes-tabla__concepto {
+  overflow-wrap: anywhere;
+}
+
+.ordenes-tabla__importe {
+  color: var(--color-ink, rgb(var(--v-theme-primary)));
+  font-size: var(--text-base, 1rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.ordenes-tabla__secundario {
+  color: var(--color-text-muted, rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)));
+  font-size: var(--text-xs, 0.8125rem);
+}
+
+.ordenes-tabla__referencia {
+  display: inline-block;
+  max-inline-size: 24ch;
+  padding: var(--space-1, 0.25rem) var(--space-2, 0.5rem);
+  border-radius: var(--radius-sm, 4px);
+  background-color: var(--color-surface-variant, rgba(var(--v-theme-on-surface), var(--v-hover-opacity, 0.06)));
+  color: var(--color-text-muted, rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity)));
+  font-size: var(--text-2xs, 0.75rem);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
 .gap-1 {
   gap: 4px;
 }

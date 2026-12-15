@@ -23,6 +23,7 @@ const mockOrdenes = ref<OrdenPago[]>([
     monto: 12500,
     estado: 'pendiente',
     linea_captura: 'LC-12345',
+    tramite_folio: 'VOL-001',
     fecha_emision_linea: '2026-09-16',
     fecha_vencimiento_linea: '2026-09-25',
     quien_cubre: 'adquirente',
@@ -139,6 +140,20 @@ describe('OrdenesPagoDashboard (/ordenes-pago/index.vue)', () => {
     expect(wrapper.text()).toContain('ORD-2026-0002')
     expect(wrapper.text()).toContain('Inst. 45022')
     expect(wrapper.text()).toContain('Impuesto ISAI')
+  })
+
+  it('muestra concepto, volante, importe y referencia como detalles diferenciados', async () => {
+    const wrapper = mount(OrdenesPagoDashboard, { global: { plugins: [createTestVuetify()] } })
+    await flushPromises()
+
+    const tabla = wrapper.get('.ordenes-tabla')
+    expect(tabla.findAll('th[scope="col"]')).toHaveLength(9)
+    expect(tabla.get('.ordenes-tabla__concepto').classes()).toContain('font-weight-semibold')
+    expect(tabla.get('.ordenes-tabla__concepto').text()).toBe('Derechos de Testimonio RPP')
+    expect(tabla.get('.ordenes-tabla__secundario').text()).toBe('Volante: VOL-001')
+    expect(tabla.get('.ordenes-tabla__importe').text()).toContain('12,500.00')
+    expect(tabla.get('.ordenes-tabla__referencia').text()).toBe('LC-12345')
+    wrapper.unmount()
   })
 
   it('navega a la escritura al presionar el enlace de instrumento', async () => {
