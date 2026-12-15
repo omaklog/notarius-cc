@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
+import { VSelect } from 'vuetify/components'
 import TramitesDashboard from '~/pages/tramites/index.vue'
 import { createTestVuetify } from '../../test-utils'
 import type { TramiteResumen, DependenciaOficial } from '~/types/tramites'
@@ -98,6 +99,45 @@ describe('TramitesDashboard (/tramites/index.vue)', () => {
     expect(wrapper.text()).toContain('VOL-98124')
     expect(wrapper.text()).toContain('Certificado de Gravámenes')
     expect(wrapper.text()).toContain('RPP')
+  })
+
+  it('conserva la custodia al plegar filtros y la restablece al limpiar', async () => {
+    const primero = { ...mockTramites.value[0]!, custodia_actual_rol: 'gestor' as const, custodio_nombre: 'Ana' }
+    mockTramites.value = [
+      primero,
+      { ...primero, id: 'tra-2', folio_dependencia: 'VOL-98125', custodia_actual_rol: 'redactor', custodio_nombre: 'Bruno' },
+    ]
+    const wrapper = mount(TramitesDashboard, {
+      global: { plugins: [createTestVuetify()], stubs: { NuxtLink: { template: '<a><slot /></a>' } } },
+    })
+    await flushPromises()
+    const boton = wrapper.get('.filtros-desplegables__boton')
+    const panel = wrapper.get(`[id="${boton.attributes('aria-controls')}"]`)
+    await boton.trigger('click')
+    const custodia = panel.findAllComponents(VSelect).find(select => select.props('label') === 'Custodia Actual')
+    expect(custodia?.props('items').map(item => item.value)).toEqual(['todos', 'gestor', 'redactor', 'solventacion', 'concluidos'])
+    expect(custodia?.props('modelValue')).toBe('todos')
+
+    const etiqueta = panel.findAll('label').find(label => label.text() === 'Buscar por custodio...')
+    const busqueda = panel.get(`input[id="${etiqueta?.attributes('for')}"]`)
+    custodia?.vm.$emit('update:modelValue', 'gestor')
+    await busqueda.setValue('Ana')
+    await boton.trigger('click')
+    await boton.trigger('click')
+
+    expect(custodia?.props('modelValue')).toBe('gestor')
+    expect(busqueda.element.value).toBe('Ana')
+    expect(wrapper.get('tbody').text()).toContain('VOL-98124')
+    expect(wrapper.get('tbody').text()).not.toContain('VOL-98125')
+
+    mockCargarTodosTramites.mockClear()
+    await panel.get('button[aria-label="Limpiar filtros"]').trigger('click')
+    await flushPromises()
+    expect(custodia?.props('modelValue')).toBe('todos')
+    expect(busqueda.element.value).toBe('')
+    expect(wrapper.get('tbody').text()).toContain('VOL-98125')
+    expect(mockCargarTodosTramites).toHaveBeenCalledTimes(1)
+    wrapper.unmount()
   })
 
   it('permite filtrar al hacer clic en una tarjeta de semáforo', async () => {

@@ -84,11 +84,13 @@
             variant="text"
             density="compact"
             title="Limpiar Filtros"
+            aria-label="Limpiar filtros"
             @click="limpiarFiltros"
           />
         </div>
       </v-col>
     </v-row>
+    <slot />
   </FiltrosDesplegables>
 </template>
 

@@ -120,45 +120,37 @@
       v-model="filtros"
       :dependencias="dependencias"
       @update:model-value="aplicarFiltros"
-      @limpiar="recargar"
-    />
-
-    <!-- Filtro Rápido de Custodia Actual (T020) -->
-    <v-card variant="outlined" class="mb-4 pa-3 bg-surface rounded-lg">
-      <div class="d-flex align-center justify-space-between flex-wrap gap-3">
-        <div class="d-flex align-center gap-2 flex-wrap">
-          <span class="text-caption font-weight-bold text-grey-darken-2 mr-1">
-            <v-icon icon="mdi-account-switch" size="16" class="mr-1 text-primary" />
-            Custodia Actual:
-          </span>
-          <v-btn-toggle
-            v-model="filtroCustodia"
-            mandatory
-            density="compact"
-            color="primary"
+      @limpiar="limpiarCustodia"
+    >
+      <v-divider class="my-3" />
+      <v-row density="comfortable" align="center">
+        <v-col cols="12" sm="6">
+          <v-select
+            :model-value="filtroCustodia"
+            :items="opcionesCustodia"
+            item-title="label"
+            item-value="value"
+            label="Custodia Actual"
             variant="outlined"
-          >
-            <v-btn value="todos" size="small">Todos</v-btn>
-            <v-btn value="gestor" size="small" prepend-icon="mdi-briefcase-account">En manos del Gestor</v-btn>
-            <v-btn value="redactor" size="small" prepend-icon="mdi-file-document-edit">En manos del Redactor</v-btn>
-            <v-btn value="solventacion" size="small" color="warning" prepend-icon="mdi-alert-circle">Detenido / Solventación</v-btn>
-            <v-btn value="concluidos" size="small" color="success" prepend-icon="mdi-check-circle">Concluidos</v-btn>
-          </v-btn-toggle>
-        </div>
-
-        <div style="min-width: 250px;">
+            density="compact"
+            hide-details
+            clearable
+            @update:model-value="filtroCustodia = $event ?? 'todos'"
+          />
+        </v-col>
+        <v-col cols="12" sm="6">
           <v-text-field
             v-model="buscadorCustodio"
-            placeholder="Buscar por custodio..."
+            label="Buscar por custodio..."
             density="compact"
             variant="outlined"
             hide-details
             clearable
             prepend-inner-icon="mdi-account-search"
           />
-        </div>
-      </div>
-    </v-card>
+        </v-col>
+      </v-row>
+    </TramitesFiltros>
 
     <!-- Tabla General de Trámites -->
     <v-card variant="outlined" class="rounded-lg">
@@ -327,7 +319,14 @@ const headers = [
   { title: 'Acción', key: 'acciones', sortable: false, align: 'end' as const, width: '130px' }
 ]
 
-const filtroCustodia = ref<'todos' | 'gestor' | 'redactor' | 'solventacion' | 'concluidos'>('todos')
+const opcionesCustodia = [
+  { label: 'Todos', value: 'todos' },
+  { label: 'En manos del Gestor', value: 'gestor' },
+  { label: 'En manos del Redactor', value: 'redactor' },
+  { label: 'Detenido / Solventación', value: 'solventacion' },
+  { label: 'Concluidos', value: 'concluidos' },
+] as const
+const filtroCustodia = ref<(typeof opcionesCustodia)[number]['value']>('todos')
 const buscadorCustodio = ref('')
 
 const conteoVerde = computed(() => {
@@ -392,6 +391,11 @@ async function aplicarFiltros() {
 
 async function recargar() {
   await cargarTodosTramites(filtros.value)
+}
+
+function limpiarCustodia() {
+  filtroCustodia.value = 'todos'
+  buscadorCustodio.value = ''
 }
 
 function filtrarPorSemaforo(sem: SemaforoTramite | null) {
