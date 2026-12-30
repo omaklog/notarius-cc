@@ -4,11 +4,17 @@ import AvisosTab from '@/components/escrituras/tabs/AvisosTab.vue';
 import { createTestVuetify } from '../../../test-utils';
 
 const mockFrom = vi.fn();
+const mockRpc = vi.fn();
 const mockStorageFrom = vi.fn();
+
+vi.mock('~/composables/useModulosCumplimiento', () => ({
+  useModulosCumplimiento: () => ({ cargar: vi.fn() }),
+}));
 
 vi.mock('#imports', () => ({
   useSupabaseClient: () => ({
     from: mockFrom,
+    rpc: mockRpc,
     storage: {
       from: mockStorageFrom,
     },
@@ -22,15 +28,22 @@ describe('AvisosTab', () => {
     vi.clearAllMocks();
   });
 
-  it('renderiza la pestaña completa con semáforo normativo, dictamen UMA y botones de acción', async () => {
+  it.each([
+    { monto: 3_500_000, titulo: 'Sujeta a Aviso Ordinario SAT', puedeGenerar: true },
+    { monto: 350_000, titulo: 'Evaluación de Avisos SAT/UIF', puedeGenerar: false },
+  ])('mantiene el acuse y muestra la señal LPB pendiente para un monto de $monto', async ({ monto, titulo, puedeGenerar }) => {
+    mockRpc.mockImplementation(async (nombre) => ({
+      data: nombre === 'fn_senal_lpb_aviso_sat' ? 'pendiente_evaluacion' : null,
+      error: null,
+    }));
     const mockEscritura = {
       id: 'esc-101',
       instrumento: 48102,
       numero_instrumento: 48102,
       fecha_celebracion: '2026-08-12',
       fecha_firma: '2026-08-12',
-      monto_operacion: 3500000,
-      valor_operacion: 3500000,
+      monto_operacion: monto,
+      valor_operacion: monto,
       acto_juridico_id: 'acto-1',
       actos_juridicos: {
         nombre: 'Compraventa de Inmueble',
@@ -74,17 +87,6 @@ describe('AvisosTab', () => {
           }),
         };
       }
-      if (table === 'pld_screenings' || table === 'pld_consultas') {
-        return {
-          select: () => ({
-            eq: () => ({
-              eq: () => ({
-                eq: vi.fn().mockResolvedValue({ data: [], error: null }),
-              }),
-            }),
-          }),
-        };
-      }
       if (table === 'uma_historico') {
         return {
           select: () => ({
@@ -114,12 +116,15 @@ describe('AvisosTab', () => {
     await flushPromises();
 
     // Validar encabezado y semáforo
-    expect(wrapper.text()).toContain('Sujeta a Aviso Ordinario SAT');
-    expect(wrapper.text()).toContain('Generar Layout XML SPPLD');
+    expect(wrapper.text()).toContain(titulo);
+    expect(wrapper.text().includes('Generar Layout XML SPPLD')).toBe(puedeGenerar);
+    expect(wrapper.text()).not.toContain('Operación Exenta de Aviso Ordinario');
     expect(wrapper.text()).toContain('Cédula PDF');
     expect(wrapper.text()).toContain('Dictamen PLD y Cálculo de Umbrales en UMA');
     expect(wrapper.text()).toContain('Compraventa de Inmueble');
     expect(wrapper.text()).toContain('Indicador de Vencimiento Legal Inteligente');
     expect(wrapper.text()).toContain('SAT-SPPLD-2026-98124');
+    expect(wrapper.text()).toContain('Presentado con Acuse');
+    expect(wrapper.text()).toContain('Pendiente de evaluación LPB');
   });
 });

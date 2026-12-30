@@ -7,14 +7,7 @@
   >
     <v-card class="rounded-lg bg-surface">
       <!-- Encabezado del Modal con color según tipo de acción -->
-      <v-toolbar :color="toolbarColor" density="comfortable" class="px-4">
-        <v-icon :icon="toolbarIcon" class="mr-2" />
-        <v-toolbar-title class="text-subtitle-1 font-weight-bold">
-          {{ tituloModal }}
-        </v-toolbar-title>
-        <v-spacer />
-        <v-btn icon="mdi-close" variant="text" color="white" density="compact" @click="cerrar" />
-      </v-toolbar>
+      <NotariaModalHeader :title="tituloModal" :icon="toolbarIcon" closable @close="cerrar" />
 
       <v-card-text class="pa-4">
         <!-- Subtítulo del Trámite -->
@@ -199,6 +192,7 @@
 </template>
 
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useTurnadoTramites } from '~/composables/useTurnadoTramites'
 
@@ -281,19 +275,6 @@ const tituloModal = computed(() => {
       return 'Solventar Observación y Re-turnar al Gestor'
     case 'concluir':
       return 'Entregar Trámite Concluido al Redactor'
-  }
-})
-
-const toolbarColor = computed(() => {
-  switch (tipoAccion.value) {
-    case 'turnar':
-      return 'primary'
-    case 'devolver':
-      return 'warning'
-    case 'solventar':
-      return 'primary'
-    case 'concluir':
-      return 'success'
   }
 })
 

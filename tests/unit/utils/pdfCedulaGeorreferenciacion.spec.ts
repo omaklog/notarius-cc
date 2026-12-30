@@ -49,7 +49,7 @@ describe('pdfCedulaGeorreferenciacion utility', () => {
     const html = generarHtmlCedulaGeorreferenciacion(datos)
 
     // Validar encabezado
-    expect(html.match(/Notaría Pública No\. 128/g)).toHaveLength(2)
+    expect(html.match(/Notaría Pública No\. 128/g)).toHaveLength(1)
     expect(html).toContain('Lic. Helena García · Oaxaca')
     expect(html).toContain('Instrumento No. 48102')
     expect(html).toContain('Volumen: 210')
@@ -70,10 +70,16 @@ describe('pdfCedulaGeorreferenciacion utility', () => {
     // Validar imágenes de mapa y fachada
     expect(html).toContain('data:image/jpeg;base64,mockMapaData')
     expect(html).toContain('https://storage.example.com/fachada.jpg')
+    expect(html).toContain('class="visual-img visual-mapa" alt="Delimitación de Polígono"')
+    expect(html).toMatch(/\.visual-img\s*\{[^}]*height: 250px;[^}]*object-fit: contain;/)
+    expect(html).toMatch(/@media print\s*\{\s*\.visual-mapa\s*\{[^}]*width: 100%;[^}]*height: auto;[^}]*max-height: 125mm;/)
+    expect(html).toMatch(/@media screen\s*\{[^}]*\}[^}]*\.visual-mapa\s*\{[^}]*width: 100%;[^}]*height: auto;/)
 
-    // Validar descripción y certificación
+    // Validar descripción y pie del documento
     expect(html).toContain('Acceso por calle principal frente a parque')
-    expect(html).toContain('CÉDULA CERTIFICADA')
+    expect(html).toContain('Emisión de Cédula: <strong>17 de septiembre de 2026</strong>')
+    expect(html).toContain('Este documento integra formalmente el apéndice de la escritura correspondiente.')
+    expect(html).not.toMatch(/sello-recuadro|CÉDULA CERTIFICADA|COTEJO Y CONSTANCIA GEOGRÁFICA/)
   })
 
   it('omite números y titulares inventados cuando falta la identidad notarial', () => {

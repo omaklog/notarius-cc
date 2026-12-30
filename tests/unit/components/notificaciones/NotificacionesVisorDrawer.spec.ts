@@ -51,6 +51,18 @@ describe('NotificacionesVisorDrawer', () => {
     expect(text).toContain('Inst. #48102')
   })
 
+  it('muestra el cuerpo de un SMS histórico fallido sin acciones de reenvío', () => {
+    const wrapper = mount(NotificacionesVisorDrawer, {
+      global: { plugins: [vuetify] },
+      props: { notificacion: { ...mockItem, canal: 'sms', estatus: 'fallido' } },
+    })
+
+    expect(wrapper.text()).toContain('SMS histórico')
+    expect(wrapper.text()).toContain(mockItem.cuerpo_renderizado)
+    expect(wrapper.text()).not.toContain('Cambiar Canal')
+    expect(wrapper.find('[data-testid="btn-visor-reenviar"]').exists()).toBe(false)
+  })
+
   it('emite evento reenviar al pulsar el botón principal', async () => {
     const wrapper = mount(NotificacionesVisorDrawer, {
       global: { plugins: [vuetify] },

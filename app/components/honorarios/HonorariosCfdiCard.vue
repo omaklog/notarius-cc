@@ -35,11 +35,11 @@ function copiarUuid() {
 </script>
 
 <template>
-  <v-card variant="outlined" class="rounded-lg mb-4">
+  <v-card variant="outlined" class="escritura-tab-card mb-4">
     <div class="d-flex flex-wrap align-center justify-space-between pa-4 border-b">
       <div class="d-flex align-center ga-2">
         <v-icon icon="mdi-xml" color="primary" />
-        <h3 class="text-subtitle-1 font-weight-bold text-high-emphasis">
+        <h3 class="notaria-section-title text-high-emphasis">
           Facturación Electrónica CFDI 4.0
         </h3>
         <v-chip

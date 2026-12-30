@@ -4,38 +4,9 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createTestVuetify } from '../../../test-utils'
 import PldTab from '@/components/escrituras/tabs/PldTab.vue'
 import { usePldStore } from '@/stores/pld'
+import { useAuthStore } from '@/stores/auth.store'
 
-const mockEscritura = {
-  id: 'esc-123',
-  instrumento: 48102,
-  fecha_celebracion: '2026-09-15',
-  acto_juridico_id: 'acto-1',
-  actos_juridicos: {
-    nombre: 'Compraventa de Inmueble',
-    tipo: 'traslativo',
-    es_actividad_vulnerable: true,
-    fraccion_art17: 'V (Inmuebles)'
-  }
-}
-
-const mockComparecientesData = [
-  {
-    id: 'ec-1',
-    compareciente_id: 'comp-1',
-    rol_id: 'rol-1',
-    porcentaje_participacion: 100,
-    comparecientes: {
-      id: 'comp-1',
-      nombre: 'Juan Manuel Morales Domínguez',
-      tipo_persona: 'fisica',
-      rfc: 'MODJ800101XYZ'
-    },
-    roles_compareciente: {
-      id: 'rol-1',
-      nombre: 'Enajenante'
-    }
-  }
-]
+import PldCotejos from '@/components/pld/PldCotejos.vue'
 
 const mockEvaluacion = {
   escritura_id: 'esc-123',
@@ -51,35 +22,14 @@ const mockEvaluacion = {
 }
 
 const mockSupabase = {
-  from: vi.fn((table: string) => {
-    if (table === 'escrituras') {
-      return {
-        select: vi.fn(() => ({
-          eq: vi.fn(() => ({
-            single: vi.fn().mockResolvedValue({ data: mockEscritura, error: null })
-          }))
-        }))
+  from: (table: string) => ({
+    select: () => ({
+      eq: () => {
+        if (table === 'pld_evaluaciones_escritura') return { maybeSingle: () => ({ data: mockEvaluacion }) }
+        if (table === 'pld_listas_catalogo') return { order: () => ({ data: [] }) }
+        return { data: [] }
       }
-    }
-    if (table === 'escritura_comparecientes') {
-      return {
-        select: vi.fn(() => ({
-          eq: vi.fn().mockResolvedValue({ data: mockComparecientesData, error: null })
-        }))
-      }
-    }
-    if (table === 'compareciente_beneficiarios_controladores') {
-      return {
-        select: vi.fn(() => ({
-          in: vi.fn().mockResolvedValue({ data: [], error: null })
-        }))
-      }
-    }
-    return {
-      select: vi.fn(() => ({
-        eq: vi.fn().mockResolvedValue({ data: [], error: null })
-      }))
-    }
+    })
   }),
   rpc: vi.fn().mockResolvedValue({ data: mockEvaluacion, error: null })
 }
@@ -93,19 +43,20 @@ describe('PldTab.vue', () => {
 
   beforeEach(() => {
     setActivePinia(createPinia())
+    useAuthStore().setPermisos([{ modulo: 'pld', accion: 'crear', alcance: 'todas' }])
     vuetify = createTestVuetify()
     vi.clearAllMocks()
   })
 
-  it('ensambla el semáforo global, tarjetas de umbrales y tabla de comparecientes', async () => {
-    const store = usePldStore()
-    store.evaluacionActual = mockEvaluacion as any
+  it('ensambla el semáforo global, tarjetas de umbrales y resumen de cotejos', async () => {
 
     const wrapper = mount(PldTab, {
       props: {
         escrituraId: 'esc-123',
-        actoJuridicoId: 'acto-1',
-        instrumentoNumero: 48102
+        responsableId: null,
+        fechaCelebracion: null,
+        totalComparecientes: 2,
+        verificados: 1
       },
       global: {
         plugins: [vuetify]
@@ -120,8 +71,30 @@ describe('PldTab.vue', () => {
     expect(wrapper.text()).toContain('Cálculo Económico LFPIORPI')
     expect(wrapper.text()).toContain('Dictamen de Avisos SAT / UIF')
     expect(wrapper.text()).toContain('Control de Efectivo (Restricción)')
-    // 3. Tabla de Comparecientes
-    expect(wrapper.text()).toContain('Otorgantes y Screening de Listas de Restricción')
-    expect(wrapper.text()).toContain('Juan Manuel Morales Domínguez')
+    expect(wrapper.text()).toContain('1 de 2 comparecientes verificados')
+    expect(wrapper.text()).not.toContain('Cotejo PLD de comparecientes')
+    await wrapper.findAll('button').find(btn => btn.text().includes('Ver cotejos'))!.trigger('click')
+    expect(wrapper.emitted('ver-cotejos')).toHaveLength(1)
+  })
+
+  it('cuenta una sola vez al compareciente con dos roles y no inicia el análisis económico', async () => {
+    const persona = { id: '1', compareciente_id: 'a', nombre: 'Juan', tipo_persona: 'fisica', rol: 'Comprador' }
+    const wrapper = mount(PldCotejos, {
+      props: {
+        escrituraId: 'esc-123', responsableId: null,
+        comparecientes: [persona, { ...persona, id: '2', rol: 'Representante' }],
+      },
+      global: { plugins: [vuetify] },
+    })
+    await flushPromises()
+    expect(wrapper.text()).toContain('Cotejo PLD de comparecientes')
+    expect(wrapper.emitted('verificados')?.at(-1)).toEqual([0])
+    const store = usePldStore()
+    store.consultasMap.a = Object.fromEntries(
+      ['lpb_uif', 'ofac_sdn', 'onu_consolidada', 'sat_69b'].map(codigo => [codigo, { resultado: 'limpio' }]),
+    ) as typeof store.consultasMap.a
+    await flushPromises()
+    expect(wrapper.emitted('verificados')?.at(-1)).toEqual([1])
+    expect(mockSupabase.rpc).not.toHaveBeenCalled()
   })
 })

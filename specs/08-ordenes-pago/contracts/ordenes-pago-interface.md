@@ -22,13 +22,6 @@ export type MetodoPagoDerechos =
   | 'efectivo_ventanilla'
   | 'cargo_cuenta_notaria'
 
-export type QuienCubrePago =
-  | 'adquirente'
-  | 'enajenante'
-  | 'notaria_fondo_revolvente'
-  | 'banco_acreedor'
-  | 'otro'
-
 export type SemaforoLineaCaptura = 'verde' | 'amarillo' | 'rojo' | 'azul' | 'gris'
 
 export interface DependenciaOficialLite {
@@ -55,7 +48,6 @@ export interface OrdenPago {
   fecha_pago?: string | null
   pagado_por?: string | null
   comprobante_documento_id?: string | null
-  quien_cubre: QuienCubrePago
   observaciones?: string | null
   motivo_cancelacion?: string | null
   created_by?: string | null
@@ -89,7 +81,6 @@ export interface OrdenPagoFormData {
   linea_captura?: string | null
   fecha_emision_linea: string
   fecha_vencimiento_linea?: string | null
-  quien_cubre: QuienCubrePago
   observaciones?: string | null
 }
 
@@ -106,7 +97,6 @@ export interface FiltrosOrdenesPago {
   busqueda?: string
   estado?: EstadoOrdenPago | 'todos'
   dependencia_id?: string | 'todas'
-  quien_cubre?: QuienCubrePago | 'todos'
   vencimiento?: 'todas' | 'vencidas' | 'por_vencer_3_dias' | 'vigentes'
   fecha_desde?: string
   fecha_hasta?: string

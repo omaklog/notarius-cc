@@ -2,17 +2,15 @@
   <v-row density="comfortable" class="mb-4">
     <!-- 1. Total Enviados -->
     <v-col cols="12" sm="6" lg="3">
-      <v-card variant="outlined" class="rounded-xl pa-4 h-100 bg-surface border">
+      <v-card variant="outlined" class="notaria-metric-card pa-4 h-100">
         <div class="d-flex align-center justify-space-between mb-1">
-          <span class="text-caption text-grey-darken-1">Total Enviados (Mes)</span>
-          <div class="pa-1 rounded bg-primary-lighten-5">
-            <v-icon size="18" color="primary">mdi-send</v-icon>
-          </div>
+          <span class="notaria-metric-label">Total Enviados (Mes)</span>
+          <v-avatar color="primary" icon="mdi-send" variant="tonal" rounded="lg" size="36" aria-hidden="true" />
         </div>
-        <div class="text-h5 font-weight-bold text-primary mt-1">
+        <div class="notaria-metric-value text-primary mt-1">
           {{ formattedTotalEnviados }}
         </div>
-        <div class="text-caption text-grey mt-1">
+        <div class="text-caption text-medium-emphasis mt-1">
           Avisos registrados en bitácora
         </div>
       </v-card>
@@ -20,14 +18,12 @@
 
     <!-- 2. Tasa de Entrega -->
     <v-col cols="12" sm="6" lg="3">
-      <v-card variant="outlined" class="rounded-xl pa-4 h-100 bg-surface border">
+      <v-card variant="outlined" class="notaria-metric-card pa-4 h-100">
         <div class="d-flex align-center justify-space-between mb-1">
-          <span class="text-caption text-grey-darken-1">Tasa de Entrega</span>
-          <div class="pa-1 rounded bg-green-lighten-5">
-            <v-icon size="18" color="success">mdi-email-check-outline</v-icon>
-          </div>
+          <span class="notaria-metric-label">Tasa de Entrega</span>
+          <v-avatar color="success" icon="mdi-email-check-outline" variant="tonal" rounded="lg" size="36" aria-hidden="true" />
         </div>
-        <div class="text-h5 font-weight-bold text-primary mt-1">
+        <div class="notaria-metric-value text-primary mt-1">
           {{ kpis?.tasa_entrega_porcentaje ?? 100 }}%
         </div>
         <v-progress-linear
@@ -37,7 +33,7 @@
           rounded
           class="mt-2"
         />
-        <div class="text-caption text-grey mt-1">
+        <div class="text-caption text-medium-emphasis mt-1">
           Efectividad de recepción en comparecientes
         </div>
       </v-card>
@@ -45,17 +41,15 @@
 
     <!-- 3. Canal WhatsApp -->
     <v-col cols="12" sm="6" lg="3">
-      <v-card variant="outlined" class="rounded-xl pa-4 h-100 bg-surface border">
+      <v-card variant="outlined" class="notaria-metric-card pa-4 h-100">
         <div class="d-flex align-center justify-space-between mb-1">
-          <span class="text-caption text-grey-darken-1">Canal WhatsApp</span>
-          <div class="pa-1 rounded bg-green-lighten-5">
-            <v-icon size="18" color="success">mdi-whatsapp</v-icon>
-          </div>
+          <span class="notaria-metric-label">Canal WhatsApp</span>
+          <v-avatar color="success" icon="mdi-whatsapp" variant="tonal" rounded="lg" size="36" aria-hidden="true" />
         </div>
-        <div class="text-h5 font-weight-bold text-primary mt-1">
+        <div class="notaria-metric-value text-primary mt-1">
           {{ formattedWhatsApp }}
         </div>
-        <div class="text-caption text-grey mt-1">
+        <div class="text-caption text-medium-emphasis mt-1">
           WhatsApp Web & Enlace directo
         </div>
       </v-card>
@@ -63,15 +57,13 @@
 
     <!-- 4. Fallidos / Por Reintentar -->
     <v-col cols="12" sm="6" lg="3">
-      <v-card variant="outlined" class="rounded-xl pa-4 h-100 bg-surface border">
+      <v-card variant="outlined" class="notaria-metric-card pa-4 h-100">
         <div class="d-flex align-center justify-space-between mb-1">
-          <span class="text-caption text-grey-darken-1">Fallidos / Por Reintentar</span>
-          <div class="pa-1 rounded bg-red-lighten-5">
-            <v-icon size="18" color="error">mdi-alert-circle-outline</v-icon>
-          </div>
+          <span class="notaria-metric-label">Fallidos / Por Reintentar</span>
+          <v-avatar color="error" icon="mdi-alert-circle-outline" variant="tonal" rounded="lg" size="36" aria-hidden="true" />
         </div>
         <div class="d-flex align-center justify-space-between mt-1">
-          <span class="text-h5 font-weight-bold text-error">
+          <span class="notaria-metric-value text-error">
             {{ formattedFallidos }}
           </span>
           <v-chip
@@ -84,7 +76,7 @@
             Acción Requerida
           </v-chip>
         </div>
-        <div class="text-caption text-grey mt-1">
+        <div class="text-caption text-medium-emphasis mt-1">
           Requiere verificar datos de contacto
         </div>
       </v-card>

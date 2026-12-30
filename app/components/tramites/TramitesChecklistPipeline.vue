@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DependenciaChip from '~/components/tramites/DependenciaChip.vue'
 import { ref, onMounted, computed } from 'vue'
 import type { PasoEscrituraItem } from '~/types/tramites'
 import { useTramites } from '~/composables/useTramites'
@@ -43,23 +44,6 @@ const porcentajeAvance = computed(() => {
   if (totalPasos.value === 0) return 0
   return Math.round((pasosCompletados.value / totalPasos.value) * 100)
 })
-
-function getDependenciaColor(clave: number): string {
-  switch (clave) {
-    case 0:
-      return 'primary' // Notaría / Interno (#1B3A5F)
-    case 1:
-      return 'success' // Catastro Estatal
-    case 2:
-      return 'teal' // Catastro Municipal
-    case 3:
-      return 'deep-purple' // Registro Público
-    case 4:
-      return 'amber-darken-3' // Control Interno / Entrega
-    default:
-      return 'blue-grey'
-  }
-}
 
 function getDependenciaNombre(clave: number): string {
   switch (clave) {
@@ -172,14 +156,7 @@ function solicitarOrdenPago(item: PasoEscrituraItem) {
                   </span>
                 </div>
                 <div class="d-flex align-center gap-1">
-                  <v-chip
-                    size="x-small"
-                    :color="getDependenciaColor(item.dependencia_clave)"
-                    variant="tonal"
-                    class="font-weight-medium"
-                  >
-                    {{ getDependenciaNombre(item.dependencia_clave) }}
-                  </v-chip>
+                  <DependenciaChip :texto="getDependenciaNombre(item.dependencia_clave)" size="x-small" />
                   <span
                     v-if="item.fecha_completado"
                     class="text-caption text-grey ml-1"

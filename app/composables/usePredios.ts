@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { useSupabaseClient } from '#imports'
 import type { PredioItem, GeoJSONPolygon } from '~/types/predios'
 import { calcularAreaPoligonoM2, calcularCentroide } from '~/utils/geometriaUtils'
+import { validarGuardadoPredio } from '~/utils/validarGuardadoPredio'
 
 export function usePredios() {
   const supabase = useSupabaseClient()
@@ -77,11 +78,14 @@ export function usePredios() {
   async function guardarPredio(
     predioData: Partial<PredioItem> & { escritura_id: string; geometria: GeoJSONPolygon }
   ): Promise<PredioItem | null> {
+    const ring = predioData.geometria.coordinates?.[0] || []
+    const colindancias = predioData.colindancias || []
+    error.value = validarGuardadoPredio(ring, colindancias) || null
+    if (error.value) return null
+
     guardando.value = true
-    error.value = null
 
     try {
-      const ring = predioData.geometria.coordinates?.[0] || []
       const superficieCalculada =
         predioData.superficie_terreno_m2 !== undefined && predioData.superficie_terreno_m2 !== null && predioData.superficie_terreno_m2 > 0
           ? predioData.superficie_terreno_m2
@@ -100,7 +104,7 @@ export function usePredios() {
         superficie_declarada_m2: predioData.superficie_declarada_m2 || null,
         geometria: predioData.geometria,
         centroide: centroideCalculado,
-        colindancias: predioData.colindancias || []
+        colindancias
       }
 
       let guardado: PredioItem

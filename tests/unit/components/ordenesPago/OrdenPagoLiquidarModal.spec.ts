@@ -36,7 +36,6 @@ describe('OrdenPagoLiquidarModal.vue', () => {
     linea_captura: '08264918237461298471',
     fecha_emision_linea: '2026-09-16',
     fecha_vencimiento_linea: '2026-09-25',
-    quien_cubre: 'adquirente',
     created_at: '2026-09-16T10:00:00Z',
     updated_at: '2026-09-16T10:00:00Z',
     dependencia: { id: 'dep-1', sigla: 'RPP', nombre: 'Registro Público' },
@@ -118,6 +117,44 @@ describe('OrdenPagoLiquidarModal.vue', () => {
     expect(emittedData.orden_pago_id).toBe('ord-1')
     expect(emittedData.folio_autorizacion_bancaria).toBe('SPEI-2026-99991')
     expect(emittedData.metodo_pago).toBe('transferencia_spei')
+    wrapper.unmount()
+  })
+
+  it('adjunta la foto de cámara al expediente y espera a que se guarde antes de liquidar', async () => {
+    const wrapper = mount(OrdenPagoLiquidarModal, {
+      props: { modelValue: true, orden: mockOrden, escrituraId: 'esc-123' },
+      global: { plugins: [createTestVuetify()] },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    const camara = document.body.querySelector<HTMLInputElement>('input[capture="environment"]')!
+    const foto = new File(['foto'], 'recibo.jpg', { type: 'image/jpeg' })
+    Object.defineProperty(camara, 'files', { value: [foto] })
+    camara.dispatchEvent(new Event('change'))
+    await flushPromises()
+    expect(document.body.textContent).toContain('recibo.jpg')
+
+    const folio = document.body.querySelector<HTMLInputElement>('input[placeholder*="20260916000491823"]')!
+    folio.value = 'SPEI-99991'
+    folio.dispatchEvent(new Event('input'))
+    const confirmar = Array.from(document.body.querySelectorAll('button'))
+      .find((button) => button.textContent?.includes('Confirmar Liquidación'))!
+
+    mockSubirDocumento.mockRejectedValueOnce(new Error('Error de conexión'))
+    confirmar.click()
+    await flushPromises()
+    expect(wrapper.emitted('liquidado')).toBeUndefined()
+    expect(document.body.textContent).toContain('No se pudo guardar el comprobante')
+
+    confirmar.click()
+    await flushPromises()
+    expect(mockSubirDocumento).toHaveBeenLastCalledWith(expect.objectContaining({
+      archivo: foto,
+      categoria: 'comprobante_pago',
+      entidadId: 'esc-123',
+    }))
+    expect(wrapper.emitted('liquidado')?.[0]?.[1]).toBe('doc-uploaded-123')
     wrapper.unmount()
   })
 })

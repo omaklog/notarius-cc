@@ -6,20 +6,13 @@
     @update:model-value="$emit('update:modelValue', $event)"
   >
     <v-card class="rounded-lg">
-      <v-card-title class="d-flex align-center justify-space-between bg-primary text-white pa-4">
-        <div class="d-flex align-center gap-2">
-          <v-icon icon="mdi-book-plus-multiple-outline" class="mr-2" />
-          <span class="text-h6 font-weight-bold">Apertura de Nuevo Libro de Cotejos</span>
-        </div>
-        <v-btn
-          icon="mdi-close"
-          variant="text"
-          density="compact"
-          color="white"
-          :disabled="guardando"
-          @click="cerrar"
-        />
-      </v-card-title>
+      <NotariaModalHeader
+        title="Apertura de Nuevo Libro de Cotejos"
+        icon="mdi-book-plus-multiple-outline"
+        closable
+        :close-disabled="guardando"
+        @close="cerrar"
+      />
 
       <v-card-text class="pa-5">
         <v-form ref="formRef" v-model="formValido" @submit.prevent="guardar">
@@ -106,6 +99,7 @@
 </template>
 
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { ref, watch } from 'vue'
 import { useCotejos } from '~/composables/useCotejos'
 

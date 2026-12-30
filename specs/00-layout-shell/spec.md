@@ -137,10 +137,15 @@ según lo esperado para ese tamaño.
 
 - **FR-001**: El sistema DEBE mostrar una barra superior fija presente en
   todas las rutas de la aplicación, conteniendo: botón de menú, logo, título,
-  selector de tema, ícono de notificaciones y avatar de usuario.
+  selector de tema, ícono de notificaciones y avatar de usuario. La barra
+  ocupa todo el ancho de la ventana. El drawer y el área de contenido
+  empiezan debajo de la altura completa de la barra superior.
 - **FR-002**: El sistema DEBE mostrar el logo y el nombre de la notaría
-  capturados en Administración General → Datos generales; si aún no existen,
-  DEBE mostrar un placeholder por defecto sin bloquear el resto del render.
+  capturados en Administración General → Identidad Notarial. Si aún no
+  existen, DEBE mostrar la identidad visual por defecto mientras se carga
+  el resto de la interfaz.
+  El logotipo, el nombre y la ubicación de la notaría se reservan para la
+  barra superior dentro del shell.
 - **FR-003**: El título/nombre mostrado en el navbar DEBE truncarse con
   ellipsis cuando el ancho disponible sea insuficiente (pantallas angostas).
 - **FR-004**: El sistema DEBE proveer un botón de menú (ícono hamburguesa)
@@ -167,9 +172,10 @@ según lo esperado para ese tamaño.
   independiente; el grupo que contiene la ruta activa DEBE aparecer expandido
   por defecto al cargar.
 - **FR-010**: El sistema DEBE resaltar visualmente el ítem del menú
-  correspondiente a la ruta activa, usando el color primario del tema en un
-  tono claro (nunca el color bronce, reservado exclusivamente al elemento
-  "sello" según `design-system.md`).
+  correspondiente a la ruta activa mediante un fondo diferenciado, un borde
+  al inicio de la fila y texto con mayor peso. Los estados de puntero sobre
+  el ítem, pulsación y foco de teclado se distinguen del seleccionado. El
+  patrón se aplica de forma consistente a los enlaces en ambos temas.
 - **FR-011**: En pantallas ≥1280px, el drawer DEBE comportarse como
   `permanent` (fijo, empuja el contenido); en pantallas <1280px DEBE
   comportarse como `temporary` (overlay sobre el contenido).

@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import type { EstatusCuentaHonorarios } from '~/types/honorarios'
 import { useHonorariosCalculos } from '~/composables/useHonorariosCalculos'
+import TotalesButton from '~/components/layout/TotalesButton.vue'
+import { useTotalesColapsables } from '~/composables/useTotalesColapsables'
+
+const { mostrarTotales, totalesId } = useTotalesColapsables()
 
 const props = defineProps<{
   totalCotizadoNotaria: number
@@ -28,9 +32,9 @@ const estatusConfig: Record<EstatusCuentaHonorarios, { label: string; color: str
 
 <template>
   <div class="mb-4">
-    <div class="d-flex flex-wrap justify-space-between align-center mb-3">
-      <div class="d-flex align-center ga-2">
-        <h2 class="text-subtitle-1 font-weight-bold text-primary">
+    <div class="d-flex flex-wrap justify-space-between align-center ga-2 mb-3">
+      <div class="d-flex flex-wrap align-center ga-2">
+        <h2 class="notaria-card-title text-primary ma-0">
           Resumen Financiero del Instrumento
         </h2>
         <v-chip
@@ -44,23 +48,26 @@ const estatusConfig: Record<EstatusCuentaHonorarios, { label: string; color: str
         </v-chip>
       </div>
 
-      <v-btn
-        color="secondary"
-        variant="tonal"
-        size="small"
-        prepend-icon="mdi-file-table-outline"
-        class="text-capitalize font-weight-bold"
-        @click="emit('verHojaLiquidacion')"
-      >
-        Generar Hoja de Liquidación (PDF)
-      </v-btn>
+      <div class="d-flex flex-wrap align-center justify-end ga-2 ml-auto">
+        <v-btn
+          color="secondary"
+          variant="tonal"
+          size="small"
+          prepend-icon="mdi-file-table-outline"
+          class="text-capitalize font-weight-bold"
+          @click="emit('verHojaLiquidacion')"
+        >
+          Generar Hoja de Liquidación (PDF)
+        </v-btn>
+        <TotalesButton v-model="mostrarTotales" :panel-id="totalesId" />
+      </div>
     </div>
 
     <!-- Grid de 5 tarjetas KPI -->
-    <v-row density="comfortable">
+    <v-row v-show="mostrarTotales" :id="totalesId" density="comfortable">
       <!-- 1. Honorarios Propios -->
       <v-col cols="12" sm="6" md="2">
-        <v-card variant="outlined" class="pa-3 rounded-lg h-100 bg-surface">
+        <v-card variant="outlined" class="escritura-tab-card pa-3 h-100">
           <div class="text-caption text-medium-emphasis mb-1">Honorarios Notaría</div>
           <div class="text-subtitle-2 font-weight-bold text-primary font-weight-mono">
             {{ formatearMoneda(totalCotizadoNotaria) }}
@@ -71,7 +78,7 @@ const estatusConfig: Record<EstatusCuentaHonorarios, { label: string; color: str
 
       <!-- 2. Derechos Terceros -->
       <v-col cols="12" sm="6" md="2">
-        <v-card variant="outlined" class="pa-3 rounded-lg h-100 bg-surface">
+        <v-card variant="outlined" class="escritura-tab-card pa-3 h-100">
           <div class="text-caption text-medium-emphasis mb-1">Derechos a Terceros</div>
           <div class="text-subtitle-2 font-weight-bold text-secondary font-weight-mono">
             {{ formatearMoneda(totalDerechosTerceros) }}
@@ -93,7 +100,7 @@ const estatusConfig: Record<EstatusCuentaHonorarios, { label: string; color: str
 
       <!-- 4. Total Recibido -->
       <v-col cols="12" sm="6" md="2">
-        <v-card variant="outlined" class="pa-3 rounded-lg h-100 bg-surface">
+        <v-card variant="outlined" class="escritura-tab-card pa-3 h-100">
           <div class="text-caption text-medium-emphasis mb-1">Pagos Recibidos</div>
           <div class="text-subtitle-2 font-weight-bold text-success font-weight-mono">
             {{ formatearMoneda(totalPagado) }}

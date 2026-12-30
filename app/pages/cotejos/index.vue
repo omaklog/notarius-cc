@@ -16,17 +16,17 @@
       <div>
         <div class="d-flex align-center gap-2 mb-1">
           <v-icon icon="mdi-book-check-outline" size="32" color="primary" />
-          <h1 class="text-h4 font-weight-bold text-primary">
+          <h1 class="notaria-page-title notaria-weight-bold">
             Libro de Cotejos y Certificaciones
           </h1>
         </div>
-        <p class="text-subtitle-1 text-grey-darken-1 mb-0">
+        <p class="notaria-lead mb-0">
           Control cronológico y compulsa de documentos originales exhibidos conforme a la Ley del Notariado.
         </p>
       </div>
 
       <!-- Botonera Superior -->
-      <div class="d-flex align-center gap-2 flex-wrap">
+      <div class="d-flex align-center ga-2 flex-wrap ml-auto justify-end">
         <v-btn
           variant="outlined"
           color="primary"
@@ -58,6 +58,7 @@
         >
           + Nuevo Cotejo
         </v-btn>
+        <TotalesButton v-model="mostrarTotales" :panel-id="totalesId" />
       </div>
     </div>
 
@@ -143,7 +144,7 @@
     </v-alert>
 
     <!-- Tarjetas de Métricas Operativas (KPIs) -->
-    <v-row class="mb-6" density="comfortable">
+    <v-row v-show="mostrarTotales" :id="totalesId" class="mb-6" density="comfortable">
       <v-col cols="12" sm="6" md="3">
         <v-card elevation="0" variant="outlined" class="rounded-lg pa-4 bg-surface h-100">
           <div class="d-flex align-center justify-space-between mb-2">
@@ -451,10 +452,10 @@
     <!-- Diálogo de Confirmación de Cancelación Justificada -->
     <v-dialog v-model="modalCancelacion" max-width="500px" persistent>
       <v-card class="rounded-lg">
-        <v-card-title class="bg-error text-white pa-4">
-          <v-icon icon="mdi-alert-circle-outline" class="mr-2" />
-          Cancelar Acta de Cotejo #{{ actaACancelar?.numero_acta }}
-        </v-card-title>
+        <NotariaModalHeader
+          :title="`Cancelar Acta de Cotejo #${actaACancelar?.numero_acta ?? ''}`"
+          icon="mdi-alert-circle-outline"
+        />
         <v-card-text class="pa-5">
           <p class="text-body-2 mb-4">
             Conforme a la Ley del Notariado, la anulación de un acta no elimina su número correlativo del libro oficial. Debe asentar la causa o motivo legal de inutilización.
@@ -489,6 +490,7 @@
 </template>
 
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { ref, reactive, onMounted } from 'vue'
 import type { ActaCotejo, FiltrosCotejo } from '~/types/cotejos'
 import { useCotejos } from '~/composables/useCotejos'
@@ -497,6 +499,10 @@ import CotejoRazonImprimible from '~/components/cotejos/CotejoRazonImprimible.vu
 import CotejoDetalleModal from '~/components/cotejos/CotejoDetalleModal.vue'
 import LibroAperturaModal from '~/components/cotejos/LibroAperturaModal.vue'
 import LibroCierreModal from '~/components/cotejos/LibroCierreModal.vue'
+import TotalesButton from '~/components/layout/TotalesButton.vue'
+import { useTotalesColapsables } from '~/composables/useTotalesColapsables'
+
+const { mostrarTotales, totalesId } = useTotalesColapsables()
 
 const breadcrumbs = [
   { title: 'Inicio', to: '/' },

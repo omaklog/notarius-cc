@@ -1,5 +1,6 @@
 import { createError, defineEventHandler, readBody } from 'h3'
-import { serverSupabaseClient, serverSupabaseServiceRole } from '#supabase/server'
+import { serverSupabaseServiceRole } from '#supabase/server'
+import { requireAccountAdmin } from '../../utils/account-access'
 
 interface InviteUserBody {
   email: string
@@ -11,6 +12,7 @@ interface InviteUserBody {
 // service_role solo se usa aquí, del lado servidor — nunca llega al cliente
 // (01-infra-supabase/contracts/supabase-infra-contract.md).
 export default defineEventHandler(async (event) => {
+  await requireAccountAdmin(event)
   const body = await readBody<InviteUserBody>(event)
 
   if (!body?.email) {
@@ -23,18 +25,6 @@ export default defineEventHandler(async (event) => {
       statusCode: 400,
       statusMessage: 'La contraseña debe tener al menos 6 caracteres.',
     })
-  }
-
-  // Verifica que quien llama tiene administracion.acceso — nunca una
-  // comprobación de rol por nombre (contracts/usuarios-roles-interface.md).
-  const callerClient = await serverSupabaseClient(event)
-  const { data: puedeInvitar, error: permisoError } = await callerClient.rpc('fn_has_permiso', {
-    p_modulo: 'administracion',
-    p_accion: 'acceso',
-  })
-
-  if (permisoError || !puedeInvitar) {
-    throw createError({ statusCode: 403, statusMessage: 'No tienes permiso para crear usuarios.' })
   }
 
   const adminClient = serverSupabaseServiceRole(event)

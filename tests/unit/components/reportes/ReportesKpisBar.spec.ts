@@ -14,8 +14,9 @@ describe('ReportesKpisBar', () => {
     total_canceladas: 3,
   }
 
-  it('muestra las 4 tarjetas de KPIs con sus valores numéricos', () => {
+  it('mantiene el periodo accesible y despliega las cuatro tarjetas de totales', async () => {
     const wrapper = mount(ReportesKpisBar, {
+      attachTo: document.body,
       global: { plugins: [vuetify] },
       props: {
         kpis: mockKpis,
@@ -24,7 +25,15 @@ describe('ReportesKpisBar', () => {
       },
     })
 
-    const text = wrapper.text()
+    const boton = wrapper.get('button[aria-expanded="false"]')
+    const panel = wrapper.get(`[id="${boton.attributes('aria-controls')}"]`)
+    expect(wrapper.get('h2').isVisible()).toBe(true)
+    expect(panel.isVisible()).toBe(false)
+
+    await boton.trigger('click')
+
+    expect(panel.isVisible()).toBe(true)
+    const text = panel.text()
     expect(text).toContain('42')
     expect(text).toContain('35')
     expect(text).toContain('18')
@@ -33,6 +42,7 @@ describe('ReportesKpisBar', () => {
     expect(text).toContain('Firmadas en el Mes')
     expect(text).toContain('En Trámite Activo')
     expect(text).toContain('Canceladas')
+    wrapper.unmount()
   })
 
   it('emite refrescar al hacer click en el botón de actualización', async () => {

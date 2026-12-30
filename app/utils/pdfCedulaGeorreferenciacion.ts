@@ -90,6 +90,7 @@ export function generarHtmlCedulaGeorreferenciacion(datos: DatosReporteGeorrefer
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cédula Técnica de Georreferenciación — Instrumento ${datos.instrumentoNumero}</title>
   <style>
     @page {
@@ -258,26 +259,38 @@ export function generarHtmlCedulaGeorreferenciacion(datos: DatosReporteGeorrefer
       background: #FFFFFF;
       border: 1px solid #E2E6EC;
     }
+    @media print {
+      .visual-mapa {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-height: 125mm;
+      }
+    }
+    @media screen {
+      .visuales-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .visual-mapa {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+    }
+    @media screen and (max-width: 600px) {
+      body {
+        padding: 10px;
+      }
+      .top-columns-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
     .footer-fe {
       margin-top: 10px;
       padding-top: 8px;
       border-top: 1px dashed #CBD2DC;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
       font-size: 9.5px;
       color: #5B6472;
-    }
-    .sello-recuadro {
-      text-transform: uppercase;
-      border: 1.5px solid #A9762E;
-      border-radius: 4px;
-      padding: 6px 12px;
-      color: #A9762E;
-      font-weight: bold;
-      font-size: 9.5px;
-      text-align: center;
-      line-height: 1.25;
     }
   </style>
 </head>
@@ -368,7 +381,7 @@ export function generarHtmlCedulaGeorreferenciacion(datos: DatosReporteGeorrefer
     <div class="visual-box">
       <div class="visual-title">Plano Geográfico y Delimitación Poligonal</div>
       ${datos.mapaCapturaUrl
-        ? `<img src="${datos.mapaCapturaUrl}" class="visual-img" alt="Delimitación de Polígono" />`
+        ? `<img src="${datos.mapaCapturaUrl}" class="visual-img visual-mapa" alt="Delimitación de Polígono" />`
         : `<div class="visual-img" style="display:flex;align-items:center;justify-content:center;color:#5B6472;">Plano geométrico trazado (${datos.coordenadasPoligono.length} vértices)</div>`
       }
       <div style="font-size: 9px; color: #5B6472; margin-top: 3px;">
@@ -387,19 +400,11 @@ export function generarHtmlCedulaGeorreferenciacion(datos: DatosReporteGeorrefer
     ` : ''}
   </div>
 
-  <!-- Pie y Fe Notarial -->
-  <div class="footer-fe">
-    <div>
-      <div>Emisión de Cédula: <strong>${fechaHoy}</strong></div>
-      <div>Sistema Integral de Gestión Notarial · notarius-cc</div>
-      <div>Este documento integra formalmente el apéndice de la escritura correspondiente.</div>
-    </div>
-    <div class="sello-recuadro">
-      CÉDULA CERTIFICADA<br>
-      ${tituloNotaria}<br>
-      COTEJO Y CONSTANCIA GEOGRÁFICA
-    </div>
-  </div>
+  <footer class="footer-fe">
+    <div>Emisión de Cédula: <strong>${fechaHoy}</strong></div>
+    <div>Sistema Integral de Gestión Notarial · notarius-cc</div>
+    <div>Este documento integra formalmente el apéndice de la escritura correspondiente.</div>
+  </footer>
 </body>
 </html>
   `

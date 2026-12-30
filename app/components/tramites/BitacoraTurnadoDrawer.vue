@@ -7,25 +7,24 @@
   >
     <v-card class="rounded-lg bg-surface">
       <!-- Barra Superior -->
-      <v-toolbar color="primary" density="comfortable" class="px-4">
-        <v-icon icon="mdi-history" class="mr-2" />
-        <v-toolbar-title class="text-subtitle-1 font-weight-bold">
-          Bitácora y Cadena de Custodia
-        </v-toolbar-title>
-        <v-spacer />
-
-        <v-btn
-          icon="mdi-refresh"
-          variant="text"
-          color="white"
-          density="compact"
-          :loading="cargando"
-          title="Refrescar bitácora"
-          @click="cargar"
-        />
-
-        <v-btn icon="mdi-close" variant="text" color="white" density="compact" @click="cerrar" />
-      </v-toolbar>
+      <NotariaModalHeader
+        title="Bitácora y Cadena de Custodia"
+        icon="mdi-history"
+        closable
+        @close="cerrar"
+      >
+        <template #actions>
+          <v-btn
+            icon="mdi-refresh"
+            variant="text"
+            density="compact"
+            :loading="cargando"
+            title="Refrescar bitácora"
+            aria-label="Refrescar bitácora"
+            @click="cargar"
+          />
+        </template>
+      </NotariaModalHeader>
 
       <v-card-text class="pa-4">
         <!-- Resumen del Trámite -->
@@ -64,6 +63,7 @@
 </template>
 
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { watch } from 'vue'
 import { useTurnadoTramites } from '~/composables/useTurnadoTramites'
 import BitacoraTurnadoTimeline from '~/components/tramites/BitacoraTurnadoTimeline.vue'

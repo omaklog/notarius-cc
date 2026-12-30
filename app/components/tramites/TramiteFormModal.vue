@@ -6,20 +6,13 @@
     @update:model-value="$emit('update:modelValue', $event)"
   >
     <v-card class="rounded-lg">
-      <v-card-title class="d-flex align-center justify-space-between bg-primary text-white pa-4">
-        <div class="d-flex align-center gap-2">
-          <v-icon :icon="esEdicion ? 'mdi-file-document-edit-outline' : 'mdi-file-plus-outline'" class="mr-2" />
-          <span>{{ esEdicion ? 'Editar Trámite Notarial' : 'Registrar Nuevo Trámite / Volante' }}</span>
-        </div>
-        <v-btn
-          icon="mdi-close"
-          variant="text"
-          density="compact"
-          color="white"
-          :disabled="guardando"
-          @click="cerrar"
-        />
-      </v-card-title>
+      <NotariaModalHeader
+        :title="esEdicion ? 'Editar Trámite Notarial' : 'Registrar Nuevo Trámite / Volante'"
+        :icon="esEdicion ? 'mdi-file-document-edit-outline' : 'mdi-file-plus-outline'"
+        closable
+        :close-disabled="guardando"
+        @close="cerrar"
+      />
 
       <v-card-text class="pa-4 pt-5">
         <v-form ref="formRef" v-model="formValido" @submit.prevent="guardar">
@@ -90,7 +83,7 @@
             <v-col cols="12" sm="6">
               <v-text-field
                 v-model="formulario.folio_dependencia"
-                label="Folio Oficial / No. Volante"
+                label="Folio o ID oficial del trámite (opcional)"
                 placeholder="Ej. VOL-2026-98124"
                 variant="outlined"
                 density="comfortable"
@@ -210,6 +203,7 @@
 </template>
 
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { ref, computed, watch } from 'vue'
 import { useTramites } from '~/composables/useTramites'
 import { calcularFechaLimiteDiasHabiles } from '~/utils/diasHabiles'
@@ -223,12 +217,13 @@ import type {
 const props = defineProps<{
   modelValue: boolean
   escrituraId: string
+  dependenciaInicialId?: string | null
   tramite?: TramiteResumen | null
 }>()
 
 const emit = defineEmits<{
   (e: 'update:modelValue', val: boolean): void
-  (e: 'saved'): void
+  (e: 'saved', tramite: TramiteEscritura): void
 }>()
 
 const { dependencias, tiposTramite, cargarCatalogos, crearTramite, actualizarTramite } = useTramites()
@@ -295,7 +290,7 @@ watch(
       } else {
         formulario.value = {
           escritura_id: props.escrituraId,
-          dependencia_id: dependencias.value[0]?.id || '',
+          dependencia_id: props.dependenciaInicialId || dependencias.value[0]?.id || '',
           tipo_tramite_id: '',
           fase: 'previo',
           estado: 'solicitado',
@@ -353,27 +348,36 @@ function cerrar() {
 }
 
 async function guardar() {
-  if (formRef.value) {
-    const { valid } = await formRef.value.validate()
-    if (!valid) return
-  }
+  if (guardando.value) return
 
   guardando.value = true
   errorMsg.value = null
 
   try {
+    const { valid } = await formRef.value.validate()
+    if (!valid) return
+
+    const datos = formulario.value
     const payload: Partial<TramiteEscritura> = {
-      ...formulario.value,
-      escritura_id: props.escrituraId
+      escritura_id: props.escrituraId,
+      dependencia_id: datos.dependencia_id,
+      tipo_tramite_id: datos.tipo_tramite_id,
+      fase: datos.fase,
+      estado: datos.estado,
+      folio_dependencia: datos.folio_dependencia?.trim() || null,
+      fecha_ingreso: datos.fecha_ingreso || null,
+      fecha_limite_estimada: datos.fecha_limite_estimada || null,
+      fecha_conclusion: datos.estado === 'concluido_favorable' ? datos.fecha_conclusion || null : null,
+      orden_pago_id: datos.orden_pago_id?.trim() || null,
+      observaciones: datos.observaciones?.trim() || null,
+      motivo_cancelacion: datos.motivo_cancelacion?.trim() || null
     }
 
-    if (esEdicion.value && props.tramite?.id) {
-      await actualizarTramite(props.tramite.id, payload)
-    } else {
-      await crearTramite(payload)
-    }
+    const tramite = props.tramite?.id
+      ? await actualizarTramite(props.tramite.id, payload)
+      : await crearTramite(payload)
 
-    emit('saved')
+    emit('saved', tramite)
     cerrar()
   } catch (err: any) {
     errorMsg.value = err.message || 'Error al procesar trámite'

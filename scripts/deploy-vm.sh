@@ -12,6 +12,7 @@ set -euo pipefail
 #   --port <PUERTO>   Puerto del frontend Nuxt (por defecto: 3010)
 #   --https           Activa SUPABASE_COOKIE_SECURE=true (usar con Tailscale Serve HTTPS o Cloudflare Tunnel)
 #   --reset           Ejecuta `supabase db reset` (reconstruye migraciones y vuelve a cargar supabase/seed.sql)
+#   --modo-cumplimiento nueva|actualizacion  Define el estado inicial si todavía falta la configuración
 #   --skip-build      No reconstruye la imagen Docker de Nuxt (solo reinicia contenedor)
 # ==============================================================================
 
@@ -21,6 +22,7 @@ COOKIE_SECURE=""
 AUTO_TAILSCALE=false
 DO_RESET=false
 SKIP_BUILD=false
+MODO_CUMPLIMIENTO=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -44,6 +46,14 @@ while [[ $# -gt 0 ]]; do
       DO_RESET=true
       shift
       ;;
+    --modo-cumplimiento)
+      MODO_CUMPLIMIENTO="${2:-}"
+      case "$MODO_CUMPLIMIENTO" in
+        nueva|actualizacion) ;;
+        *) echo "Selecciona nueva o actualizacion para --modo-cumplimiento." >&2; exit 1 ;;
+      esac
+      shift 2
+      ;;
     --skip-build)
       SKIP_BUILD=true
       shift
@@ -54,6 +64,11 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+if [ "$DO_RESET" = true ] && [ "$MODO_CUMPLIMIENTO" = actualizacion ]; then
+  echo "--reset elimina datos. Ejecuta la actualización sin --reset." >&2
+  exit 1
+fi
 
 if [ "$AUTO_TAILSCALE" = true ] && [ -z "$SUPABASE_PUBLIC_URL" ]; then
   if command -v tailscale >/dev/null 2>&1; then
@@ -110,6 +125,27 @@ if [ "$DO_RESET" = true ]; then
   echo "==> [2.1/5] Aplicando migraciones y cargando datos semilla (supabase/seed.sql)..."
   $SUPABASE_CMD db reset
 fi
+
+# El contenedor de base corresponde al project_id de supabase/config.toml.
+DB_CONTAINER="supabase_db_notarius-cc"
+psql_local() {
+  docker exec -i "$DB_CONTAINER" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 "$@"
+}
+
+if [ -z "$MODO_CUMPLIMIENTO" ]; then
+  if ! psql_local -Atc "select count(*) = 2 from public.configuracion_modulos_cumplimiento" 2>/dev/null | grep -qx t; then
+    echo "Selecciona --modo-cumplimiento nueva o actualizacion para inicializar los módulos." >&2
+    exit 1
+  fi
+fi
+
+$SUPABASE_CMD migration up --local
+if [ -n "$MODO_CUMPLIMIENTO" ]; then
+  psql_local -v modo="$MODO_CUMPLIMIENTO" <<'SQL'
+select public.fn_inicializar_modulos_cumplimiento(:'modo');
+SQL
+fi
+psql_local -Atc "select count(*) = 2 from public.configuracion_modulos_cumplimiento" | grep -qx t
 
 echo "==> [3/5] Extrayendo credenciales locales de Supabase..."
 STATUS_ENV=$($SUPABASE_CMD status -o env)

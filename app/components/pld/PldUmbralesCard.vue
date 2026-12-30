@@ -99,41 +99,41 @@ function cancelarEdicion(): void {
 </script>
 
 <template>
-  <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
+  <section class="pld-umbrales">
     <!-- Tarjeta 1: Cálculo Económico LFPIORPI -->
-    <div class="bg-white rounded-lg border border-[#CBD2DC] p-5 shadow-sm flex flex-col justify-between">
-      <div class="space-y-3">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-gray-500 font-mono">
+    <div class="pld-umbral">
+      <div class="d-flex flex-column ga-2">
+        <div class="d-flex align-center justify-space-between ga-2">
+          <span class="text-caption font-weight-bold text-uppercase tracking-wider text-medium-emphasis font-mono">
             Base Económica
           </span>
-          <v-icon icon="mdi-calculator-variant-outline" color="#1B3A5F" size="18" />
+          <v-icon icon="mdi-calculator-variant-outline" color="primary" size="18" />
         </div>
-        <h3 class="text-sm font-bold text-gray-900">Cálculo Económico LFPIORPI</h3>
+        <h3 class="notaria-card-title notaria-card-title--compact notaria-weight-bold">Cálculo Económico LFPIORPI</h3>
 
-        <div class="space-y-2 pt-1">
-          <div class="flex justify-between items-baseline text-xs pb-1 border-b border-gray-100">
-            <span class="text-gray-500">Monto de Operación:</span>
-            <span class="font-semibold text-gray-900 text-sm font-mono">
+        <div class="d-flex flex-column ga-2 pt-1">
+          <div class="d-flex justify-space-between align-baseline ga-2 text-caption pb-1 border-b">
+            <span class="text-medium-emphasis">Monto de Operación:</span>
+            <span class="font-weight-medium text-high-emphasis text-body-2 font-mono">
               {{ calc.formatearMoneda(calc.montoOp.value) }}
             </span>
           </div>
-          <div class="flex justify-between items-center text-xs pb-1 border-b border-gray-100">
-            <span class="text-gray-500">UMA Vigente ({{ anioUma }}):</span>
-            <span class="font-mono text-gray-600">
+          <div class="d-flex justify-space-between align-center ga-2 text-caption pb-1 border-b">
+            <span class="text-medium-emphasis">UMA Vigente ({{ anioUma }}):</span>
+            <span class="font-mono text-medium-emphasis">
               {{ calc.formatearMoneda(calc.uma.value) }}/día
             </span>
           </div>
-          <div class="flex justify-between items-baseline text-xs pt-1">
-            <span class="text-gray-500 font-medium">Equivalente Total:</span>
-            <span class="font-mono font-bold text-[#1B3A5F] text-base">
+          <div class="d-flex justify-space-between align-baseline ga-2 text-caption pt-1">
+            <span class="text-medium-emphasis font-weight-medium">Equivalente Total:</span>
+            <span class="font-mono font-weight-bold text-primary text-body-1">
               {{ calc.formatearUma(calc.vecesUma.value) }}
             </span>
           </div>
         </div>
       </div>
 
-      <div class="mt-4 pt-3 border-t border-gray-200 text-[11px] text-gray-500 flex items-center gap-1.5">
+      <div class="mt-4 pt-3 border-t text-caption text-medium-emphasis d-flex align-center ga-2">
         <v-icon icon="mdi-information-outline" size="14" color="grey" />
         <span>
           {{ esActividadVulnerable ? `Actividad vulnerable: Art. 17 ${fraccionArt17}` : 'Actividad NO vulnerable (Screening universal aplicable)' }}
@@ -142,22 +142,22 @@ function cancelarEdicion(): void {
     </div>
 
     <!-- Tarjeta 2: Dictamen de Avisos SAT / UIF -->
-    <div class="bg-white rounded-lg border border-[#CBD2DC] p-5 shadow-sm flex flex-col justify-between">
-      <div class="space-y-3">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-gray-500 font-mono">
+    <div class="pld-umbral">
+      <div class="d-flex flex-column ga-2">
+        <div class="d-flex align-center justify-space-between ga-2">
+          <span class="text-caption font-weight-bold text-uppercase tracking-wider text-medium-emphasis font-mono">
             Fiscalización SAT / UIF
           </span>
-          <v-icon icon="mdi-alert-decagram-outline" color="#A9762E" size="18" />
+          <v-icon icon="mdi-alert-decagram-outline" color="warning" size="18" />
         </div>
-        <h3 class="text-sm font-bold text-gray-900">Dictamen de Avisos SAT / UIF</h3>
+        <h3 class="notaria-card-title notaria-card-title--compact notaria-weight-bold">Dictamen de Avisos SAT / UIF</h3>
 
-        <div class="space-y-2 pt-1 text-xs">
-          <div class="flex items-center justify-between">
-            <span class="text-gray-500">Umbral Identificación ({{ umbralIdentificacionUma }} UMA):</span>
+        <div class="d-flex flex-column ga-2 pt-1 text-caption">
+          <div class="d-flex align-center justify-space-between ga-2">
+            <span class="text-medium-emphasis">Umbral Identificación ({{ umbralIdentificacionUma }} UMA):</span>
             <span
-              class="font-mono font-semibold flex items-center gap-1"
-              :class="calc.requiereIdentificacion.value ? 'text-[#2F6F4E]' : 'text-gray-500'"
+              class="font-mono font-weight-medium d-inline-flex align-center ga-1"
+              :class="calc.requiereIdentificacion.value ? 'text-success' : 'text-medium-emphasis'"
             >
               <v-icon
                 :icon="calc.requiereIdentificacion.value ? 'mdi-check-circle' : 'mdi-minus-circle-outline'"
@@ -167,11 +167,11 @@ function cancelarEdicion(): void {
             </span>
           </div>
 
-          <div class="flex items-center justify-between">
-            <span class="text-gray-500">Umbral Aviso Mensual ({{ umbralAvisoUma }} UMA):</span>
+          <div class="d-flex align-center justify-space-between ga-2">
+            <span class="text-medium-emphasis">Umbral Aviso Mensual ({{ umbralAvisoUma }} UMA):</span>
             <span
-              class="font-mono font-semibold flex items-center gap-1"
-              :class="calc.requiereAvisoSat.value ? 'text-[#A9762E]' : 'text-gray-500'"
+              class="font-mono font-weight-medium d-inline-flex align-center ga-1"
+              :class="calc.requiereAvisoSat.value ? 'text-warning' : 'text-medium-emphasis'"
             >
               <v-icon
                 :icon="calc.requiereAvisoSat.value ? 'mdi-alert' : 'mdi-minus-circle-outline'"
@@ -181,29 +181,29 @@ function cancelarEdicion(): void {
             </span>
           </div>
 
-          <!-- Badge Bronce Institucional -->
+          <!-- Estado del aviso ordinario -->
           <div
             v-if="calc.requiereAvisoSat.value"
-            class="mt-2 bg-[#FBF7F0] border border-[#A9762E]/40 rounded p-2 text-[11px] text-[#5C3E14] leading-tight flex items-start gap-1.5"
+            class="mt-2 bg-surface-variant rounded pa-2 text-caption d-flex align-start ga-1"
           >
-            <v-icon icon="mdi-calendar-clock" color="#A9762E" size="16" class="shrink-0 mt-0.5" />
+            <v-icon icon="mdi-calendar-clock" color="warning" size="16" class="shrink-0 mt-0.5" />
             <span>
               <strong>Sujeto a Aviso Ordinario SAT:</strong> a más tardar el día 17 del mes siguiente a la protocolización.
             </span>
           </div>
           <div
             v-else
-            class="mt-2 bg-[#F8FAFC] border border-gray-200 rounded p-2 text-[11px] text-gray-600 leading-tight flex items-start gap-1.5"
+            class="mt-2 bg-surface-variant rounded pa-2 text-caption text-medium-emphasis d-flex align-start ga-1"
           >
-            <v-icon icon="mdi-check" color="#2F6F4E" size="16" class="shrink-0 mt-0.5" />
+            <v-icon icon="mdi-check" color="success" size="16" class="shrink-0 mt-0.5" />
             <span>Operación exenta de aviso ordinario mensual al SAT.</span>
           </div>
         </div>
       </div>
 
-      <div class="mt-4 pt-3 border-t border-gray-200 text-[11px] text-gray-500 flex justify-between items-center">
+      <div class="mt-4 pt-3 border-t text-caption text-medium-emphasis d-flex justify-space-between align-center ga-2">
         <span>Portal SPPLD</span>
-        <span class="font-mono font-medium text-[#A9762E]">
+        <span class="font-mono font-weight-medium text-warning">
           {{ calc.requiereAvisoSat.value ? 'Aviso Tipo 05' : 'Sin Aviso' }}
         </span>
       </div>
@@ -211,27 +211,27 @@ function cancelarEdicion(): void {
 
     <!-- Tarjeta 3: Control de Efectivo (Art. 32 LFPIORPI) -->
     <div
-      class="rounded-lg border p-5 shadow-sm flex flex-col justify-between transition-colors"
-      :class="calc.excedeLimiteEfectivo.value ? 'border-red-400 bg-red-50/20' : 'bg-white border-[#CBD2DC]'"
+      class="pld-umbral"
+      :class="{ 'pld-umbral--alerta': calc.excedeLimiteEfectivo.value }"
     >
-      <div class="space-y-3">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-gray-500 font-mono">
+      <div class="d-flex flex-column ga-2">
+        <div class="d-flex align-center justify-space-between ga-2">
+          <span class="text-caption font-weight-bold text-uppercase tracking-wider text-medium-emphasis font-mono">
             Art. 32 LFPIORPI
           </span>
           <v-icon
             :icon="calc.excedeLimiteEfectivo.value ? 'mdi-alert-octagon' : 'mdi-cash-multiple'"
-            :color="calc.excedeLimiteEfectivo.value ? '#B23A34' : '#2F6F4E'"
+            :color="calc.excedeLimiteEfectivo.value ? 'error' : 'success'"
             size="18"
           />
         </div>
 
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold text-gray-900">Control de Efectivo (Restricción)</h3>
+        <div class="d-flex align-center justify-space-between ga-2">
+          <h3 class="notaria-card-title notaria-card-title--compact notaria-weight-bold">Control de Efectivo (Restricción)</h3>
           <button
             v-if="!editandoEfectivo"
             type="button"
-            class="text-[11px] text-[#1B3A5F] hover:underline font-mono flex items-center gap-0.5"
+            class="text-caption text-primary hover:underline font-mono d-inline-flex align-center ga-1"
             @click="editandoEfectivo = true"
           >
             <v-icon icon="mdi-pencil-outline" size="13" />
@@ -240,17 +240,17 @@ function cancelarEdicion(): void {
         </div>
 
         <!-- Modo Edición Rápida -->
-        <div v-if="editandoEfectivo" class="space-y-2 pt-1">
-          <label class="block text-[11px] font-mono text-gray-600">
+        <div v-if="editandoEfectivo" class="d-flex flex-column ga-2 pt-1">
+          <label class="block text-caption font-mono text-medium-emphasis">
             Monto liquidado en Efectivo (MXN):
           </label>
-          <div class="flex items-center gap-2">
+          <div class="d-flex flex-wrap align-center ga-2">
             <input
               v-model.number="inputMontoEfectivo"
               type="number"
               min="0"
               step="1000"
-              class="w-full text-xs font-mono p-1.5 border border-[#1B3A5F] rounded focus:outline-none"
+              class="pld-monto-input text-caption font-mono rounded"
             >
             <v-btn
               size="x-small"
@@ -271,30 +271,30 @@ function cancelarEdicion(): void {
         </div>
 
         <!-- Modo Lectura -->
-        <div v-else class="space-y-2 pt-1 text-xs">
-          <div class="flex justify-between items-baseline">
-            <span class="text-gray-500">Monto liquidado en Efectivo:</span>
-            <span class="font-mono font-semibold text-gray-900 text-sm">
+        <div v-else class="d-flex flex-column ga-2 pt-1 text-caption">
+          <div class="d-flex justify-space-between align-baseline ga-2">
+            <span class="text-medium-emphasis">Monto liquidado en Efectivo:</span>
+            <span class="font-mono font-weight-medium text-high-emphasis text-body-2">
               {{ calc.formatearMoneda(calc.montoEf.value) }}
             </span>
           </div>
-          <div class="text-[11px] text-gray-500 font-mono text-right">
+          <div class="text-caption text-medium-emphasis font-mono text-right">
             ({{ calc.formatearUma(calc.vecesUmaEfectivo.value) }} liquidado)
           </div>
 
-          <div class="flex justify-between items-baseline pt-1 border-t border-gray-100">
-            <span class="text-gray-500">Límite Legal Máximo ({{ limiteEfectivoUma }} UMA):</span>
-            <span class="font-mono font-medium text-gray-700">
+          <div class="d-flex justify-space-between align-baseline ga-2 pt-1 border-t">
+            <span class="text-medium-emphasis">Límite Legal Máximo ({{ limiteEfectivoUma }} UMA):</span>
+            <span class="font-mono font-weight-medium text-high-emphasis">
               {{ calc.formatearMoneda(calc.limiteEfectivoMoneda.value) }}
             </span>
           </div>
 
           <!-- Barra de Uso de Efectivo -->
           <div class="pt-1">
-            <div class="flex justify-between text-[10px] text-gray-500 mb-1 font-mono">
+            <div class="d-flex flex-wrap justify-space-between text-caption text-medium-emphasis mb-1 font-mono">
               <span>Margen utilizado: {{ porcentajeEfectivo }}%</span>
               <span
-                :class="calc.excedeLimiteEfectivo.value ? 'text-red-700 font-bold' : 'text-[#2F6F4E] font-semibold'"
+                :class="calc.excedeLimiteEfectivo.value ? 'text-error font-weight-bold' : 'text-success font-weight-medium'"
               >
                 {{ calc.excedeLimiteEfectivo.value
                   ? `Exceso: ${calc.formatearMoneda(Math.abs(margenDisponible))}`
@@ -302,37 +302,70 @@ function cancelarEdicion(): void {
                 }}
               </span>
             </div>
-            <div class="w-full h-2 rounded-full bg-gray-100 overflow-hidden">
-              <div
-                class="h-full rounded-full transition-all duration-300"
-                :class="calc.excedeLimiteEfectivo.value ? 'bg-[#B23A34]' : 'bg-[#2F6F4E]'"
-                :style="{ width: `${porcentajeEfectivo}%` }"
-              />
-            </div>
+            <v-progress-linear
+              :model-value="porcentajeEfectivo"
+              :color="calc.excedeLimiteEfectivo.value ? 'error' : 'success'"
+              aria-label="Margen de efectivo utilizado"
+              rounded
+            />
           </div>
         </div>
       </div>
 
       <!-- Badge de Estatus de Efectivo -->
-      <div class="mt-4 pt-3 border-t border-gray-200 flex items-center justify-between">
+      <div class="mt-4 pt-3 border-t d-flex align-center justify-space-between ga-2">
         <span
           v-if="calc.excedeLimiteEfectivo.value"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800 border border-red-300"
+          class="d-inline-flex align-center ga-2 text-caption font-weight-medium text-error"
         >
           <v-icon icon="mdi-alert-octagon" size="15" color="error" />
           Excede Tope de Efectivo (Bloqueante)
         </span>
         <span
           v-else
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-[#2F6F4E] border border-emerald-200"
+          class="d-inline-flex align-center ga-2 text-caption font-weight-medium text-success"
         >
-          <v-icon icon="mdi-check-circle" size="15" color="#2F6F4E" />
+          <v-icon icon="mdi-check-circle" size="15" color="success" />
           Cumple Límite de Efectivo
         </span>
-        <span class="text-[10px] font-mono text-gray-400">
+        <span class="text-caption font-mono text-medium-emphasis">
           Art. 32 Fracc. I
         </span>
       </div>
     </div>
   </section>
 </template>
+
+<style scoped>
+.pld-umbrales {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 12px;
+}
+
+.pld-umbral {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+}
+
+.pld-umbral--alerta {
+  border-color: var(--color-danger);
+}
+
+.pld-umbral h3 {
+  margin: 0;
+}
+
+.pld-monto-input {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--color-border);
+}
+</style>

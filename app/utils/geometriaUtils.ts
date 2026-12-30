@@ -2,6 +2,17 @@ import type { OrientacionColindancia } from '~/types/predios'
 
 const RADIO_TIERRA_METROS = 6378137 // Radio medio WGS84
 
+export function obtenerLadosPoligono(anillo: [number, number][]): [[number, number], [number, number]][] {
+  if (anillo.length < 3) return []
+
+  const lados: [[number, number], [number, number]][] = []
+  anillo.forEach((inicio, indice) => {
+    const fin = anillo[(indice + 1) % anillo.length]!
+    if (inicio[0] !== fin[0] || inicio[1] !== fin[1]) lados.push([inicio, fin])
+  })
+  return lados
+}
+
 /**
  * Convierte grados sexagesimales a radianes
  */

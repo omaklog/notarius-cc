@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { computed, ref, watch } from 'vue'
 import { usePldStore } from '~/stores/pld'
 import type { PldResultadoConsulta, PldCondicionPep, PldListaCatalogo } from '~/types/pld'
@@ -312,46 +313,23 @@ function formatSize(bytes: number): string {
     scrollable
     @update:model-value="emit('update:modelValue', $event)"
   >
-    <v-card class="overflow-hidden rounded-xl border border-[#CBD2DC] shadow-2xl">
-      <!-- Cabecera Institucional Azul Marino (#1B3A5F) -->
-      <div class="bg-[#1B3A5F] text-white px-6 py-4 border-b border-[#12283F] flex items-start justify-between">
-        <div class="flex items-start gap-3.5 pr-4">
-          <div class="w-10 h-10 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center shrink-0 mt-0.5 shadow-inner">
-            <v-icon icon="mdi-shield-check" color="#F4E8D6" size="24" />
+    <v-card class="overflow-hidden rounded-xl border border-[#CBD2DC] shadow-2xl notaria-content--compliance">
+      <NotariaModalHeader
+        title="Cotejo en Listas Oficiales de Restricción — Prevención de Lavado de Dinero"
+        icon="mdi-shield-check"
+        closable
+        close-label="Cerrar modal"
+        @close="cerrar"
+      >
+        <template #description>
+          <div class="d-flex flex-wrap align-center ga-2">
+            <v-chip size="x-small" variant="tonal">LFPIORPI Art. 18</v-chip>
+            <span>{{ comparecienteNombre }}</span>
+            <span>RFC: <strong>{{ comparecienteRfc || 'Sin RFC' }}</strong></span>
+            <span v-if="comparecienteRol">Rol: {{ comparecienteRol }}</span>
           </div>
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <h2 class="text-base sm:text-lg font-semibold tracking-tight text-white leading-tight font-sans">
-                Cotejo en Listas Oficiales de Restricción — Prevención de Lavado de Dinero
-              </h2>
-              <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-[#A9762E] text-white border border-[#A9762E]/60">
-                LFPIORPI Art. 18
-              </span>
-            </div>
-            <div class="mt-1 flex items-center gap-2 text-xs font-mono text-[#CBD2DC] flex-wrap">
-              <span class="inline-flex items-center gap-1 text-white font-medium">
-                <v-icon icon="mdi-account" color="#A9762E" size="14" />
-                {{ comparecienteNombre }}
-              </span>
-              <span>•</span>
-              <span class="text-[#F4E8D6]">RFC: <strong class="text-white">{{ comparecienteRfc || 'Sin RFC' }}</strong></span>
-              <span v-if="comparecienteRol">•</span>
-              <span v-if="comparecienteRol" class="inline-flex items-center px-1.5 py-0.5 rounded bg-white/10 text-white/90 text-[11px]">
-                Rol: {{ comparecienteRol }}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          class="text-white/70 hover:text-white hover:bg-white/10 p-1.5 rounded-lg transition-colors shrink-0"
-          title="Cerrar modal"
-          @click="cerrar"
-        >
-          <v-icon icon="mdi-close" size="20" />
-        </button>
-      </div>
+        </template>
+      </NotariaModalHeader>
 
       <!-- Cuerpo con Scroll -->
       <v-card-text class="pa-6 space-y-5 bg-white max-h-[75vh]">

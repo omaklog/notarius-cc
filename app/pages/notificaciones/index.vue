@@ -1,57 +1,47 @@
 <template>
-  <v-container fluid class="pa-6">
-    <!-- Breadcrumb & Header Stitch Layout -->
-    <div class="d-flex flex-column flex-md-row justify-space-between align-start align-md-center ga-4 mb-5">
+  <v-container fluid class="pa-0">
+    <div class="d-flex flex-wrap justify-space-between align-center ga-3 mb-6">
       <div>
-        <nav class="text-caption text-grey mb-1 d-flex align-center ga-1">
-          <span>Inicio</span>
-          <v-icon size="14">mdi-chevron-right</v-icon>
-          <span>Comunicación & Clientes</span>
-          <v-icon size="14">mdi-chevron-right</v-icon>
-          <span class="text-primary font-weight-medium">Notificaciones y Avisos</span>
-        </nav>
-        <h1 class="text-h4 font-weight-bold text-primary tracking-tight">
+        <h1 class="notaria-page-title notaria-page-title--responsive notaria-weight-bold">
           Centro de Notificaciones y Avisos a Comparecientes
         </h1>
-        <p class="text-body-2 text-grey-darken-1 mt-1" style="max-width: 800px;">
-          Seguimiento de citatorios a firma, acuses de cotejo, recordatorios de pago y avisos de folio real por WhatsApp, SMS y Correo Electrónico.
+        <p class="notaria-lead mt-1">
+          Seguimiento de citatorios a firma, acuses de cotejo, recordatorios de pago y avisos de folio real por WhatsApp y correo electrónico.
         </p>
       </div>
 
       <!-- Botones de Acción Primaria -->
-      <div class="d-flex align-center ga-3 shrink-0">
+      <div class="d-flex flex-wrap align-center ga-2 ml-auto justify-end">
         <v-btn
           data-testid="btn-configurar-plantillas"
           variant="outlined"
           color="primary"
-          class="rounded-lg text-none font-weight-medium"
+          class="text-none font-weight-medium"
           prepend-icon="mdi-tune"
           @click="modalPlantillasVisible = true"
         >
           Configurar Plantillas
-          <v-chip size="x-small" variant="flat" color="surface-light" class="ml-2 font-monospace">
-            12 oficiales
-          </v-chip>
         </v-btn>
 
         <v-btn
           data-testid="btn-redactar-notificacion"
           color="primary"
           variant="flat"
-          class="rounded-lg text-none font-weight-medium shadow-sm"
+          class="text-none font-weight-medium"
           prepend-icon="mdi-pencil-plus-outline"
           @click="modalRedactarVisible = true"
         >
-          + Redactar Notificación
+          Redactar Notificación
         </v-btn>
+        <TotalesButton v-model="mostrarTotales" :panel-id="totalesId" />
       </div>
     </div>
 
     <!-- 4 Tarjetas de Métricas Notariales (KPIs) -->
-    <NotificacionesKpisBar :kpis="kpis" />
+    <NotificacionesKpisBar v-show="mostrarTotales" :id="totalesId" :kpis="kpis" />
 
     <!-- 2 Columnas Operativas: Tabla de Bitácora + Visor de Mensaje -->
-    <v-row density="comfortable" class="mt-2" style="min-height: 580px;">
+    <v-row density="comfortable" class="mt-2">
       <!-- Columna Izquierda: Tabla interactiva -->
       <v-col cols="12" :lg="notificacionSeleccionada ? 7 : 12" class="d-flex flex-column">
         <NotificacionesTable
@@ -113,6 +103,10 @@ import NotificacionesTable from '~/components/notificaciones/NotificacionesTable
 import NotificacionesVisorDrawer from '~/components/notificaciones/NotificacionesVisorDrawer.vue'
 import RedactarNotificacionModal from '~/components/notificaciones/modal/RedactarNotificacionModal.vue'
 import ConfigurarPlantillasModal from '~/components/notificaciones/modal/ConfigurarPlantillasModal.vue'
+import TotalesButton from '~/components/layout/TotalesButton.vue'
+import { useTotalesColapsables } from '~/composables/useTotalesColapsables'
+
+const { mostrarTotales, totalesId } = useTotalesColapsables()
 
 definePageMeta({
   title: 'Notificaciones y Avisos',
@@ -171,7 +165,7 @@ async function onReenviar(itemOcanal?: NotificacionBitacoraItem | CanalNotificac
     canalAlternativo = itemOcanal
   }
 
-  if (!targetItem?.id) return
+  if (!targetItem?.id || targetItem.canal === 'sms') return
 
   const res = await reenviarNotificacion(targetItem.id, canalAlternativo)
   if (res.ok) {

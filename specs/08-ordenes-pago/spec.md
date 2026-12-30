@@ -62,7 +62,6 @@ Como Notario Titular o contador general de la notaría, quiero supervisar en una
 **Acceptance Scenarios**:
 1. **Given** el usuario con permisos de tesorería o administración, **When** ingresa a `/ordenes-pago`, **Then** visualiza tarjetas KPI con: Total Monto por Pagar, Total Pagado en el Mes, Órdenes Pendientes y Líneas de Captura por Vencer en 48 hrs.
 2. **Given** una línea de captura cuya fecha de vencimiento es igual o anterior al día actual sin haberse pagado, **When** se consulta el tablero, **Then** se marca en rojo con alerta de "Línea de captura vencida".
-3. **Given** la necesidad de corte de caja del día, **When** el usuario pulsa "Exportar Relación de Pagos", **Then** el sistema genera una relación descargable con los folios de línea de captura, bancos y montos liquidados.
 
 ---
 
@@ -94,7 +93,7 @@ Como Notario Titular o contador general de la notaría, quiero supervisar en una
   - `fecha_pago`: Fecha en que se liquidó.
   - `pagado_por`: Usuario que registró/confirmó el pago.
   - `comprobante_documento_id`: Referencia al archivo en `expediente_documentos`.
-  - `quien_cubre`: Quién suministró los fondos (`adquirente`, `enajenante`, `notaria_fondo_revolvente`, `banco_acreedor`).
+  - `quien_cubre`: Columna histórica de la base de datos. Las altas desde el módulo usan el valor predeterminado `adquirente` y las ediciones conservan el valor guardado.
   - `observaciones`: Notas internas.
 - **FR-003**: El sistema DEBE calcular dinámicamente el semáforo de vigencia de la línea de captura:
   - `verde`: Restan más de 3 días para el vencimiento de la línea.
@@ -108,7 +107,7 @@ Como Notario Titular o contador general de la notaría, quiero supervisar en una
 - **FR-007**: El sistema DEBE proveer el tablero consolidado en `/ordenes-pago` (`app/pages/ordenes-pago/index.vue`) con KPIs de montos pendientes/pagados y filtros de tesorería.
 - **FR-008**: El sistema NO DEBE bloquear la protocolización formal en `fn_validar_protocolizacion` ante órdenes de pago de derechos pendientes; en su lugar, DEBE desplegar una alerta informativa en la cabecera de la escritura y en la pestaña de órdenes de pago advirtiendo sobre derechos pendientes de liquidación.
 - **FR-009**: Las órdenes de pago de derechos DEBEN originarse mediante captura asistida bajo demanda cuando el gestor, cajero o portal oficial de la dependencia emite la línea de captura gubernamental, capturando su vigencia, dependencia y monto exacto.
-- **FR-010**: El módulo DEBE enfocarse estrictamente en la gestión de egresos y líneas de captura de dinero de paso hacia dependencias oficiales, registrando en cada orden quién fondeó el pago (`adquirente`, `enajenante`, `notaria_fondo_revolvente`, `banco_acreedor`), reservando la cuenta corriente de anticipos, cobros y liquidación al cliente para el módulo de Honorarios.
+- **FR-010**: El módulo DEBE gestionar los egresos y las líneas de captura de dinero de paso hacia dependencias oficiales. La cuenta corriente de anticipos, cobros y liquidación al cliente corresponde al módulo de Honorarios. El contrato de captura y consulta omite `quien_cubre`.
 
 ---
 

@@ -150,6 +150,10 @@ describe('Directorio de Comparecientes (index.vue)', () => {
     expect(wrapper.text()).toContain('Fernando Garza Villarreal')
     expect(wrapper.text()).toContain('Inmobiliaria Altavista SA de CV')
     expect(wrapper.text()).toContain('GAVF780412MN8')
+
+    const tabla = wrapper.get('[role="region"][aria-label="Listado de comparecientes"]')
+    expect(tabla.attributes('tabindex')).toBe('0')
+    expect(tabla.findAll('thead th')).toHaveLength(7)
   })
 
   it('calcula las métricas de personas físicas y morales', async () => {

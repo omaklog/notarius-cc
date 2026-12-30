@@ -1,7 +1,7 @@
 <template>
   <div class="reporte-general-escrituras">
     <!-- Barra de Herramientas y Filtros -->
-    <v-card variant="outlined" class="pa-4 mb-4 rounded-lg bg-surface">
+    <v-card variant="outlined" class="pa-4 mb-4">
       <div class="d-flex flex-column flex-md-row align-md-center justify-space-between ga-3">
         <!-- Buscador -->
         <div style="max-width: 400px; width: 100%;">
@@ -9,6 +9,7 @@
             :model-value="busqueda"
             density="compact"
             variant="outlined"
+            aria-label="Buscar escrituras"
             placeholder="Buscar por instrumento, acto, redactor o volumen..."
             prepend-inner-icon="mdi-magnify"
             clearable
@@ -28,6 +29,9 @@
             color="primary"
             variant="outlined"
             divided
+            aria-label="Filtrar por estatus"
+            class="overflow-x-auto"
+            style="max-width: 100%;"
             @update:model-value="onActualizarFiltroEstatus"
           >
             <v-btn value="todas" class="text-none text-caption font-weight-medium">
@@ -49,10 +53,11 @@
           <!-- Botón Refrescar -->
           <v-btn
             icon="mdi-refresh"
-            variant="tonal"
+            variant="outlined"
             density="compact"
             color="primary"
             :loading="cargando"
+            aria-label="Refrescar listado"
             title="Refrescar listado"
             @click="emit('refrescar')"
           />
@@ -74,11 +79,11 @@
     </v-card>
 
     <!-- Resumen Métricas Rápidas -->
-    <div class="d-flex align-center justify-space-between mb-3 px-1">
-      <div class="text-caption text-grey-darken-1">
+    <div class="d-flex flex-wrap align-center justify-space-between ga-2 mb-3 px-1">
+      <div class="text-caption text-medium-emphasis">
         Mostrando <strong>{{ escrituras.length }}</strong> escrituras registradas
       </div>
-      <div class="d-flex align-center ga-3 text-caption">
+      <div class="d-flex flex-wrap align-center ga-3 text-caption">
         <span class="d-flex align-center">
           <v-icon icon="mdi-clipboard-clock-outline" size="14" color="warning" class="mr-1" />
           Trámites activos en gestoría: <strong>{{ totalTramitesAsignados }}</strong>
@@ -91,29 +96,34 @@
     </div>
 
     <!-- Tabla Principal de Escrituras -->
-    <v-card variant="outlined" class="rounded-lg bg-surface overflow-hidden">
-      <v-table hover density="comfortable">
+    <v-card variant="outlined" class="notaria-table-card bg-surface overflow-hidden">
+      <v-table
+        v-tabla-desplazable="'Reporte general de escrituras'"
+        class="notaria-table"
+        hover
+        density="comfortable"
+      >
         <thead>
-          <tr class="bg-grey-lighten-4">
-            <th class="text-left font-weight-bold text-caption text-uppercase" style="width: 120px;">
+          <tr>
+            <th scope="col" class="text-left" style="width: 120px;">
               Instrumento
             </th>
-            <th class="text-left font-weight-bold text-caption text-uppercase" style="width: 90px;">
+            <th scope="col" class="text-left" style="width: 90px;">
               Volumen
             </th>
-            <th class="text-left font-weight-bold text-caption text-uppercase" style="width: 140px;">
+            <th scope="col" class="text-left" style="width: 140px;">
               Fecha Firma
             </th>
-            <th class="text-left font-weight-bold text-caption text-uppercase">
+            <th scope="col" class="text-left">
               Acto Jurídico
             </th>
-            <th class="text-left font-weight-bold text-caption text-uppercase">
+            <th scope="col" class="text-left">
               Abogado Redactor
             </th>
-            <th class="text-center font-weight-bold text-caption text-uppercase" style="width: 130px;">
+            <th scope="col" class="text-center" style="width: 130px;">
               Estatus
             </th>
-            <th class="text-center font-weight-bold text-caption text-uppercase" style="width: 170px;">
+            <th scope="col" class="text-center" style="width: 170px;">
               Gestoría (Asig / Lib)
             </th>
           </tr>
@@ -123,14 +133,14 @@
           <tr v-if="cargando">
             <td colspan="7" class="text-center py-8">
               <v-progress-circular indeterminate color="primary" size="32" class="mr-2" />
-              <span class="text-caption text-grey-darken-1">Cargando reporte de escrituras y gestoría...</span>
+              <span class="text-caption text-medium-emphasis">Cargando reporte de escrituras y gestoría...</span>
             </td>
           </tr>
 
           <!-- Estado Vacío -->
           <tr v-else-if="escrituras.length === 0">
-            <td colspan="7" class="text-center py-8 text-grey-darken-1">
-              <v-icon icon="mdi-file-search-outline" size="36" class="mb-2 text-grey-lighten-1 d-block mx-auto" />
+            <td colspan="7" class="text-center py-8 text-medium-emphasis">
+              <v-icon icon="mdi-file-search-outline" size="36" class="mb-2 text-medium-emphasis d-block mx-auto" />
               <div class="text-subtitle-2 font-weight-bold">No se encontraron escrituras</div>
               <div class="text-caption">Intente ajustando el filtro de estatus o el término de búsqueda.</div>
             </td>
@@ -139,8 +149,8 @@
           <!-- Lista de Escrituras -->
           <tr v-for="esc in escrituras" :key="esc.id" class="escritura-row">
             <td class="font-weight-bold text-primary">
-              № {{ esc.instrumento }}
-              <div class="text-caption text-grey-darken-1 font-weight-regular">
+              {{ esc.instrumento }}
+              <div class="text-caption text-medium-emphasis font-weight-regular">
                 Año {{ esc.anio }}
               </div>
             </td>
@@ -151,19 +161,19 @@
               <span v-if="esc.fecha_celebracion" class="text-body-2">
                 {{ formatearFecha(esc.fecha_celebracion) }}
               </span>
-              <span v-else class="text-caption text-grey-darken-1 font-italic">
+              <span v-else class="text-caption text-medium-emphasis font-italic">
                 Pendiente de firma
               </span>
             </td>
             <td>
-              <div class="font-weight-medium text-grey-darken-3">
+              <div class="font-weight-medium text-high-emphasis">
                 {{ esc.acto_nombre }}
               </div>
             </td>
             <td>
               <div class="d-flex align-center">
-                <v-icon icon="mdi-account-outline" size="14" class="mr-1 text-grey-darken-1" />
-                <span class="text-body-2 text-grey-darken-3">{{ esc.redactor_nombre }}</span>
+                <v-icon icon="mdi-account-outline" size="14" class="mr-1 text-medium-emphasis" />
+                <span class="text-body-2 text-high-emphasis">{{ esc.redactor_nombre }}</span>
               </div>
             </td>
             <td class="text-center">
@@ -193,7 +203,7 @@
                   </template>
                 </v-tooltip>
 
-                <span class="text-grey-darken-1">/</span>
+                <span class="text-medium-emphasis">/</span>
 
                 <v-tooltip text="Trámites concluidos y liberados" location="top">
                   <template #activator="{ props: tooltipProps }">
@@ -220,6 +230,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { vTablaDesplazable } from '~/directives/tablaDesplazable'
 import type { ReporteEscrituraGeneralItem } from '~/types/reportes'
 
 const props = withDefaults(
@@ -294,9 +305,3 @@ function formatearFecha(fechaStr?: string): string {
   return fechaStr
 }
 </script>
-
-<style scoped>
-.escritura-row:hover {
-  background-color: rgba(27, 58, 95, 0.03);
-}
-</style>

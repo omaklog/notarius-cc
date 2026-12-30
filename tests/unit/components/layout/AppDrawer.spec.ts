@@ -1,15 +1,26 @@
-import { mount } from '@vue/test-utils'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { setActivePinia } from 'pinia'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { VApp } from 'vuetify/components'
+import { ref } from 'vue'
 import AppDrawer from '@/components/layout/AppDrawer.vue'
 import { useLayoutPreferencesStore } from '@/stores/layoutPreferences.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { createTestPinia, createTestRouter, createTestVuetify, setViewportWidth } from '../../test-utils'
 
+enableAutoUnmount(afterEach)
+
 vi.mock('#imports', () => ({
   useSupabaseClient: () => ({}),
   useSupabaseUser: () => ({ value: null }),
+}))
+
+const modulosActivos = ref({ pld: true, avisos_sat: true })
+
+vi.mock('~/composables/useModulosCumplimiento', () => ({
+  useModulosCumplimiento: () => ({
+    estaActivo: (modulo: keyof typeof modulosActivos.value) => modulosActivos.value[modulo],
+  }),
 }))
 
 function mockMatchMedia(isDesktop: boolean) {
@@ -68,31 +79,29 @@ async function mountDrawer(
 }
 
 describe('AppDrawer', () => {
+  beforeEach(() => {
+    modulosActivos.value = { pld: true, avisos_sat: true }
+  })
+
   afterEach(() => {
     vi.restoreAllMocks()
   })
 
-  it('expands the group of the active route by default', async () => {
+  it('shows permitted modules as direct links', async () => {
     const { wrapper } = await mountDrawer('/escrituras')
 
-    const operacionGroup = wrapper
-      .findAllComponents({ name: 'VListGroup' })
-      .find((g) => g.props('value') === 'Operación')
-
-    expect(operacionGroup?.props('modelValue') ?? operacionGroup?.vm.isOpen).toBeTruthy()
-    expect(wrapper.text()).toContain('Escrituras')
+    const navegacion = wrapper.get('nav[aria-label="Navegación principal"]')
+    expect(wrapper.get('.v-navigation-drawer__content').element.firstElementChild).toBe(navegacion.element)
+    expect(navegacion.get('a[href="/escrituras"]').text()).toBe('Escrituras')
+    expect(navegacion.get('a[href="/honorarios"]').text()).toBe('Honorarios')
+    expect(wrapper.findComponent({ name: 'VListGroup' }).exists()).toBe(false)
   })
 
-  it('highlights the active item with the primary color, never bronze/secondary', async () => {
-    const { wrapper } = await mountDrawer('/escrituras')
-
-    const activeItem = wrapper
-      .findAllComponents({ name: 'VListItem' })
-      .find((item) => item.props('title') === 'Escrituras')
-
-    expect(activeItem?.props('active')).toBe(true)
-    expect(activeItem?.props('color')).toBe('primary')
-    expect(activeItem?.props('color')).not.toBe('secondary')
+  it('keeps the parent module highlighted on detail pages', async () => {
+    const { wrapper } = await mountDrawer('/escrituras/instrumento-42')
+    const activo = wrapper.get('a[href="/escrituras"]')
+    expect(activo.classes()).toContain('v-list-item--active')
+    expect(activo.attributes('aria-current')).toBe('location')
   })
 
   it('does not mark an inactive item as active', async () => {
@@ -115,6 +124,7 @@ describe('AppDrawer', () => {
     expect(drawer.props('permanent')).toBe(true)
     expect(drawer.props('temporary')).toBe(false)
     expect(drawer.props('rail')).toBe(true)
+    expect(wrapper.get('a[href="/escrituras"]').attributes('aria-label')).toBe('Escrituras')
   })
 
   it('behaves as temporary overlay on mobile, closed by default', async () => {
@@ -148,21 +158,38 @@ describe('AppDrawer', () => {
     expect(wrapper.text()).not.toContain('Administración general')
   })
 
-  it('hides an entire group when none of its items are permitted', async () => {
+  it('shows only the links that the user has permission for', async () => {
     const { wrapper } = await mountDrawer('/', {
       permisos: [{ modulo: 'escrituras', accion: 'ver', alcance: 'todas' }],
     })
 
-    const groupLabels = wrapper.findAllComponents({ name: 'VListGroup' }).map((g) => g.props('value'))
-
-    expect(groupLabels).toContain('Operación')
-    expect(groupLabels).not.toContain('Sistema')
-    expect(groupLabels).not.toContain('Finanzas')
+    expect(wrapper.findAll('nav a').map((link) => link.text())).toEqual(['Escrituras'])
   })
 
-  it('shows nothing when the user has no permissions at all', async () => {
+  it('shows no module links when the user has no permissions', async () => {
     const { wrapper } = await mountDrawer('/', { permisos: [] })
 
-    expect(wrapper.findAllComponents({ name: 'VListGroup' })).toHaveLength(0)
+    expect(wrapper.find('nav[aria-label="Navegación principal"]').exists()).toBe(false)
+  })
+
+  it.each([
+    [false, false], [true, false], [false, true], [true, true],
+  ])('refleja PLD %s y Avisos %s independientemente', async (pld, avisos) => {
+    modulosActivos.value = { pld, avisos_sat: avisos }
+    const { wrapper } = await mountDrawer('/')
+    const etiquetas = wrapper.findAllComponents({ name: 'VListItem' }).map(item => item.props('title'))
+
+    expect(etiquetas.includes('Cumplimiento PLD/UIF')).toBe(pld)
+    expect(etiquetas.includes('Avisos SAT/UIF')).toBe(avisos)
+    expect(etiquetas).toContain('Escrituras')
+  })
+
+  it('oculta un módulo activo que el usuario no puede consultar', async () => {
+    const { wrapper } = await mountDrawer('/avisos-sat', {
+      permisos: [{ modulo: 'avisos_sat', accion: 'ver', alcance: 'propias' }],
+    })
+
+    expect(wrapper.text()).toContain('Avisos SAT/UIF')
+    expect(wrapper.text()).not.toContain('Cumplimiento PLD/UIF')
   })
 })

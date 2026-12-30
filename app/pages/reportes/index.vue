@@ -1,42 +1,35 @@
 <template>
-  <div class="reportes-page pa-4 pa-md-6">
-    <!-- Encabezado Institucional de la Página -->
-    <div class="d-flex align-center justify-space-between mb-6 flex-wrap ga-3">
-      <div class="d-flex align-center">
-        <v-avatar color="primary" size="48" class="mr-3 elevation-1">
-          <v-icon icon="mdi-chart-box-outline" color="white" size="28" />
-        </v-avatar>
-        <div>
-          <h1 class="text-h5 font-weight-bold text-grey-darken-4 mb-0">
-            Centro de Reportes Notariales
-          </h1>
-          <p class="text-body-2 text-grey-darken-1 mb-0">
-            Métricas de operación, auditoría de gestoría, índices del protocolo y control financiero.
-          </p>
-        </div>
-      </div>
-    </div>
+  <v-container fluid class="pa-0">
+    <header class="mb-6">
+      <h1 class="notaria-page-title mb-1">
+        Centro de Reportes Notariales
+      </h1>
+      <p class="notaria-lead mb-0">
+        Métricas de operación, auditoría de gestoría, índices del protocolo y control financiero.
+      </p>
+    </header>
 
     <!-- Navegación por Pestañas Principales -->
-    <v-card variant="outlined" class="rounded-lg mb-6 bg-surface">
+    <v-card variant="outlined" class="mb-6">
       <v-tabs
         v-model="tabActiva"
+        class="notaria-detail-tabs"
         color="primary"
         align-tabs="start"
         density="comfortable"
         show-arrows
       >
-        <v-tab value="dashboard" class="text-none font-weight-medium">
+        <v-tab value="dashboard">
           <v-icon start icon="mdi-view-dashboard-outline" />
           Dashboard Ejecutivo
         </v-tab>
 
-        <v-tab value="general" class="text-none font-weight-medium">
+        <v-tab value="general">
           <v-icon start icon="mdi-table-large" />
           Reporte General de Escrituras
         </v-tab>
 
-        <v-tab value="indices" class="text-none font-weight-medium">
+        <v-tab value="indices">
           <v-icon start icon="mdi-book-open-page-variant-outline" />
           Índices por Volumen
         </v-tab>
@@ -45,7 +38,6 @@
         <v-tab
           v-if="puedeVerFinanzas"
           value="finanzas"
-          class="text-none font-weight-medium"
         >
           <v-icon start icon="mdi-cash-multiple" />
           Finanzas y Honorarios
@@ -104,9 +96,40 @@
         <VolumenesCardsGrid
           :volumenes="volumenes"
           :cargando="cargandoVolumenes"
+          :error-carga="errorVolumenes"
+          :puede-gestionar="puedeGestionarVolumenes"
+          @recargar="cargarVolumenes"
+          @solicitar-estado="volumenPorCambiar = $event"
           :volumen-seleccionado-id="volumenActivo"
           @seleccionar-volumen="onAbrirVolumen"
         />
+
+        <v-dialog
+          :model-value="volumenPorCambiar !== null"
+          :persistent="guardandoEstado"
+          :aria-labelledby="tituloCambioEstadoId"
+          max-width="460"
+          @update:model-value="!$event && (volumenPorCambiar = null)"
+        >
+          <v-card v-if="volumenPorCambiar">
+            <v-sheet theme="notariaLight" color="primary">
+              <v-card-title :id="tituloCambioEstadoId" class="pa-4 text-wrap text-white">
+                {{ volumenPorCambiar.cerrado ? 'Reabrir' : 'Cerrar' }} volumen {{ volumenPorCambiar.volumen }}
+              </v-card-title>
+            </v-sheet>
+            <v-card-text>
+              {{ volumenPorCambiar.cerrado
+                ? 'El volumen volverá a aparecer entre los activos.'
+                : 'Si el volumen ya se reportó o entregó, puedes moverlo al histórico. Su índice seguirá disponible.' }}
+            </v-card-text>
+            <v-card-actions class="justify-end pa-4">
+              <v-btn variant="text" :disabled="guardandoEstado" @click="volumenPorCambiar = null">Cancelar</v-btn>
+              <v-btn color="primary" variant="flat" :loading="guardandoEstado" @click="onCambiarEstado">
+                {{ volumenPorCambiar.cerrado ? 'Reabrir volumen' : 'Cerrar volumen' }}
+              </v-btn>
+            </v-card-actions>
+          </v-card>
+        </v-dialog>
 
         <!-- Modal de Captura de Foliado por Volumen -->
         <VolumenDetalleFoliadoModal
@@ -154,11 +177,12 @@
         </v-btn>
       </template>
     </v-snackbar>
-  </div>
+  </v-container>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, useId } from 'vue'
+import type { VolumenIndiceCard } from '~/types/reportes'
 import { useReportesNotariales } from '~/composables/useReportesNotariales'
 import { useAuth } from '~/composables/useAuth'
 
@@ -189,6 +213,9 @@ const {
   volumenActivo,
   escriturasDelVolumen,
   cargandoVolumenes,
+  errorVolumenes,
+  puedeGestionarVolumenes,
+  cambiarEstadoVolumen,
   cargandoDetalleVolumen,
   guardandoFoliado,
   finanzas,
@@ -207,6 +234,9 @@ const {
 const tabActiva = ref('dashboard')
 const modalFoliadoVisible = ref(false)
 const modalImpresionVisible = ref(false)
+const volumenPorCambiar = ref<VolumenIndiceCard | null>(null)
+const tituloCambioEstadoId = useId()
+const guardandoEstado = ref(false)
 
 const snackbarVisible = ref(false)
 const snackbarMensaje = ref('')
@@ -225,6 +255,22 @@ async function onCambioPeriodo(payload: { mes: number; anio: number }) {
 async function onAbrirVolumen(vol: number) {
   modalFoliadoVisible.value = true
   await seleccionarVolumen(vol)
+}
+
+async function onCambiarEstado() {
+  const volumen = volumenPorCambiar.value
+  if (!volumen || guardandoEstado.value) return
+  guardandoEstado.value = true
+  try {
+    await cambiarEstadoVolumen(volumen)
+    notificar(volumen.cerrado ? 'Volumen reabierto' : 'Volumen cerrado')
+  } catch (error: unknown) {
+    const mensaje = (error as { message?: string })?.message
+    notificar(mensaje || 'No se pudo cambiar el estado del volumen', 'error')
+  } finally {
+    volumenPorCambiar.value = null
+    guardandoEstado.value = false
+  }
 }
 
 async function onGuardarFoliado(payload: {
@@ -256,10 +302,3 @@ onMounted(async () => {
   ])
 })
 </script>
-
-<style scoped>
-.reportes-page {
-  max-width: 1400px;
-  margin: 0 auto;
-}
-</style>

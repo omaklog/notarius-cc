@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { computed, ref } from 'vue'
 import type { PersonaFisicaOption } from './RepresentantesSection.vue'
 
@@ -187,10 +188,7 @@ function getCriterioTitulo(criterio: string): string {
     <!-- Modal Declarar Beneficiario -->
     <v-dialog v-model="showAddDialog" max-width="560">
       <v-card>
-        <v-card-title class="pa-4 bg-secondary text-white d-flex align-center">
-          <v-icon icon="mdi-shield-account" class="mr-2" />
-          <span class="text-subtitle-1 font-weight-bold">Declarar Beneficiario Controlador</span>
-        </v-card-title>
+        <NotariaModalHeader title="Declarar Beneficiario Controlador" icon="mdi-shield-account" />
         <v-card-text class="pa-4">
           <v-alert v-if="formError" type="error" density="compact" variant="tonal" class="mb-3">
             {{ formError }}

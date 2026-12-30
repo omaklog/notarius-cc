@@ -294,6 +294,16 @@ confirmar que el listado se acota correctamente en cada caso.
   no está disponible para una escritura, específicamente qué condición
   falta (consistente con FR-011), sin requerir que el usuario lo intente
   para descubrirlo.
+- **FR-023**: La cabecera del detalle de escritura DEBE seguir la referencia de
+  Stitch **Detalle de Escritura — Cabecera Ultra-Compacta (Variante 2)**.
+  Instrumento, volumen y estado comparten el encabezado. La fecha de
+  celebración, el acto jurídico y el total de comparecientes vinculados se
+  muestran en una barra de datos compacta. Las pestañas usan texto en caja
+  mixta y subrayado activo. Sus encabezados siguen la escala tipográfica de
+  [Pestañas del detalle de escritura](../../design-system.md#32-pestañas-del-detalle-de-escritura).
+
+  La [especificación de Georreferenciación](../09-georreferenciacion/spec.md)
+  define el editor en pantalla completa y sus reglas de mapa, colindancias y guardado.
 
 **Diseño de interfaz con Stitch**
 

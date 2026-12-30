@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { ref, watch } from 'vue'
 
 export interface PersonaFisicaOption {
@@ -183,10 +184,7 @@ function eliminarRepresentante(index: number): void {
     <!-- Modal para Agregar Representante -->
     <v-dialog v-model="showAddDialog" max-width="560">
       <v-card>
-        <v-card-title class="pa-4 bg-primary text-white d-flex align-center">
-          <v-icon icon="mdi-account-tie" class="mr-2" />
-          <span class="text-subtitle-1 font-weight-bold">Vincular Apoderado Legal</span>
-        </v-card-title>
+        <NotariaModalHeader title="Vincular Apoderado Legal" icon="mdi-account-tie" />
         <v-card-text class="pa-4">
           <v-alert v-if="formError" type="error" density="compact" variant="tonal" class="mb-3">
             {{ formError }}

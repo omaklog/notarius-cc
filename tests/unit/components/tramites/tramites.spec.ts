@@ -323,7 +323,7 @@ describe('Composable useTramites', () => {
     expect(pasos[1].dependencia_sigla).toBe('RPP')
   })
 
-  it('cargarPasosCatalogo activa el fallback canónico de los 17 pasos si la base de datos está vacía', async () => {
+  it('cargarPasosCatalogo activa el fallback canónico de los 19 pasos si la base de datos está vacía', async () => {
     mockFrom.mockImplementation((table: string) => {
       if (table === 'cat_pasos_tramite') {
         return {
@@ -344,11 +344,11 @@ describe('Composable useTramites', () => {
     const { cargarPasosCatalogo, pasosCatalogo } = useTramites()
     const pasos = await cargarPasosCatalogo()
 
-    expect(pasos.length).toBe(17)
-    expect(pasosCatalogo.value.length).toBe(17)
+    expect(pasos.length).toBe(19)
+    expect(pasosCatalogo.value.length).toBe(19)
   })
 
-  it('obtenerPasosPorDependencia distribuye los 17 pasos oficiales correctamente entre las autoridades autorizadas', () => {
+  it('obtenerPasosPorDependencia distribuye los 19 pasos oficiales correctamente entre las autoridades autorizadas', () => {
     const { obtenerPasosPorDependencia, pasosCatalogo } = useTramites()
     pasosCatalogo.value = [] // Forzar uso del catálogo por omisión
 
@@ -374,16 +374,17 @@ describe('Composable useTramites', () => {
     ])
 
     // Catastro Municipal: ING. TRAM. MUN., RECHAZO MUNICIPAL, O.P. MUNICIPAL
-    expect(pasosCatMun.length).toBe(3)
-    expect(pasosCatMun.map((p) => p.nombre)).toEqual(['ING. TRAM. MUN.', 'RECHAZO MUNICIPAL', 'O.P. MUNICIPAL'])
+    expect(pasosCatMun.length).toBe(4)
+    expect(pasosCatMun.map((p) => p.nombre)).toEqual(['ING. TRAM. MUN.', 'RECHAZO MUNICIPAL', 'O.P. MUNICIPAL', 'Cédula Catastral Municipal'])
 
     // RPP: ORD. DE PAG. R.P.P., INGRESO A R.P.P., RECHAZO R.P.P., REINGRESO A R.P.P
-    expect(pasosRPP.length).toBe(4)
+    expect(pasosRPP.length).toBe(5)
     expect(pasosRPP.map((p) => p.nombre)).toEqual([
       'ORD. DE PAG. R.P.P.',
       'INGRESO A R.P.P.',
       'RECHAZO R.P.P.',
-      'REINGRESO A R.P.P'
+      'REINGRESO A R.P.P',
+      'Inscripción en R.P.P.'
     ])
 
     // Control Interno: SALIDA DE R.P.P, 1ER TEST AL CLIENTE
@@ -393,7 +394,7 @@ describe('Composable useTramites', () => {
     // INFONAVIT sin pasos predeterminados
     expect(pasosInfonavit.length).toBe(0)
 
-    // Total de los 17 pasos
+    // Total de los 19 pasos
     const totalPasos =
       pasosNotaria.length +
       pasosCatEstatal.length +
@@ -401,7 +402,7 @@ describe('Composable useTramites', () => {
       pasosRPP.length +
       pasosControl.length +
       pasosInfonavit.length
-    expect(totalPasos).toBe(17)
+    expect(totalPasos).toBe(19)
   })
 
   it('cargarTarjetasDependencias mapea datos de la vista agregada por autoridad', async () => {
@@ -494,7 +495,6 @@ describe('Composable useTramites', () => {
       escritura_id: 'esc-1',
       paso_id: 2,
       dependencia_clave: 1,
-      folio_volante: 'VOL-4412',
       notas: 'Ingreso inicial para cédula'
     })
 
@@ -502,7 +502,7 @@ describe('Composable useTramites', () => {
     expect(insertedRow.escritura_id).toBe('esc-1')
     expect(insertedRow.paso_id).toBe(2)
     expect(insertedRow.dependencia_clave).toBe(1)
-    expect(insertedRow.folio_volante).toBe('VOL-4412')
+    expect(insertedRow).not.toHaveProperty('folio_volante')
     expect(insertedRow.notas).toBe('Ingreso inicial para cédula')
   })
 
@@ -545,79 +545,31 @@ describe('Composable useTramites', () => {
     expect(insertedRow.dependencia_clave).toBe(1)
   })
 
-  it('agregarPasoHistorial sincroniza automáticamente con tramites_escritura cuando recibe IDs UUID válidos', async () => {
-    let insertedTramite: any = null
-    const mockDepUuid = 'a1111111-1111-1111-1111-111111111111'
-    const mockEscUuid = 'bcabd52d-9771-4696-a5f9-95a6cb61df63'
-    const mockTipoUuid = 'c2222222-2222-2222-2222-222222222222'
-
-    mockFrom.mockImplementation((table: string) => {
-      if (table === 'tramite_pasos_escritura') {
-        return {
-          insert: (payload: any) => ({
-            select: () => ({
-              single: () => Promise.resolve({ data: { id: 'reg-nuevo-sync', ...payload, dependencia_id: mockDepUuid }, error: null })
-            })
-          }),
-          select: () => ({
-            eq: () => ({
-              order: () => Promise.resolve({ data: [], error: null })
-            })
-          })
-        }
-      }
-      if (table === 'tramites_escritura') {
-        return {
-          select: () => ({
-            eq: () => ({
-              eq: () => ({
-                limit: () => Promise.resolve({ data: [], error: null })
-              }),
-              order: () => Promise.resolve({ data: [], error: null })
-            })
-          }),
-          insert: (payload: any) => {
-            insertedTramite = payload
-            return Promise.resolve({ data: { id: 'tra-sync-1', ...payload }, error: null })
-          }
-        }
-      }
-      if (table === 'cat_tipos_tramite_notarial') {
-        return {
-          select: () => ({
-            eq: () => ({
-              eq: () => ({
-                limit: () => Promise.resolve({
-                  data: [{ id: mockTipoUuid, fase_default: 'previo', dias_habiles_compromiso: 10 }],
-                  error: null
-                })
-              })
-            })
-          })
-        }
-      }
-      return {
-        select: () => ({
-          eq: () => Promise.resolve({ data: [], error: null })
+  it('agregarPasoHistorial guarda el vínculo con el trámite seleccionado', async () => {
+    const tramiteId = 'c2222222-2222-2222-2222-222222222222'
+    const insertar = vi.fn((payload) => ({
+      select: () => ({
+        single: () => Promise.resolve({ data: { id: 'paso-1', ...payload }, error: null })
+      })
+    }))
+    mockFrom.mockImplementation(() => ({
+      insert: insertar,
+      select: () => ({
+        eq: () => ({
+          order: () => Promise.resolve({ data: [], error: null })
         })
-      }
-    })
+      })
+    }))
 
     const { agregarPasoHistorial } = useTramites()
     await agregarPasoHistorial({
-      escritura_id: mockEscUuid,
+      escritura_id: 'bcabd52d-9771-4696-a5f9-95a6cb61df63',
+      tramite_id: tramiteId,
       paso_id: 2,
       dependencia_clave: 1,
-      dependencia_id: mockDepUuid,
-      folio_volante: 'VOL-SYNC-100',
-      notas: 'Apertura de expediente'
+      dependencia_id: 'a1111111-1111-1111-1111-111111111111'
     })
 
-    expect(insertedTramite).toBeDefined()
-    expect(insertedTramite.escritura_id).toBe(mockEscUuid)
-    expect(insertedTramite.dependencia_id).toBe(mockDepUuid)
-    expect(insertedTramite.tipo_tramite_id).toBe(mockTipoUuid)
-    expect(insertedTramite.folio_dependencia).toBe('VOL-SYNC-100')
-    expect(insertedTramite.estado).toBe('ingresado_dependencia')
+    expect(insertar).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ tramite_id: tramiteId }))
   })
 })

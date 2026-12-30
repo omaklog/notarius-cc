@@ -2,20 +2,20 @@
   <v-card
     v-if="notificacion"
     variant="outlined"
-    class="rounded-xl border shadow-sm h-100 d-flex flex-column overflow-hidden bg-surface"
+    class="rounded-lg h-100 d-flex flex-column overflow-hidden bg-surface"
   >
     <!-- Encabezado del Visor -->
-    <div class="pa-4 border-b bg-surface-light d-flex align-center justify-space-between">
+    <div class="pa-4 border-b bg-surface-variant d-flex align-center justify-space-between">
       <div>
         <div class="d-flex align-center ga-2 mb-1">
           <v-chip size="x-small" color="secondary" variant="tonal" class="font-weight-bold">
             {{ etiquetaEvento(notificacion.tipo_evento) }}
           </v-chip>
-          <span v-if="notificacion.escrituras?.instrumento" class="text-caption font-monospace text-grey-darken-1">
+          <span v-if="notificacion.escrituras?.instrumento" class="text-caption font-mono text-medium-emphasis">
             Inst. #{{ notificacion.escrituras.instrumento }}
           </span>
         </div>
-        <h3 class="text-subtitle-1 font-weight-bold text-primary">
+        <h3 class="notaria-section-title notaria-weight-bold text-primary">
           {{ notificacion.asunto || 'Aviso Notarial' }}
         </h3>
       </div>
@@ -24,7 +24,7 @@
           icon="mdi-close"
           variant="text"
           size="small"
-          color="grey-darken-1"
+          aria-label="Cerrar visor"
           @click="$emit('close')"
         />
       </div>
@@ -35,14 +35,14 @@
       <!-- Tarjeta del Destinatario -->
       <div class="pa-3 rounded-lg bg-surface border d-flex align-center justify-space-between">
         <div class="d-flex align-center ga-3">
-          <v-avatar color="primary" size="36" class="text-white text-caption font-weight-bold">
+          <v-avatar color="primary" variant="tonal" size="36" class="text-caption font-weight-bold">
             {{ iniciales(notificacion.destinatario_nombre) }}
           </v-avatar>
           <div>
             <div class="text-subtitle-2 font-weight-bold text-primary">
               {{ notificacion.destinatario_nombre }}
             </div>
-            <div class="text-caption text-grey-darken-1 d-flex align-center ga-1">
+            <div class="text-caption text-medium-emphasis d-flex align-center ga-1">
               <v-icon size="14" :color="colorCanal(notificacion.canal)">
                 {{ iconoCanal(notificacion.canal) }}
               </v-icon>
@@ -65,7 +65,7 @@
 
       <!-- Previsualización del Mensaje según Canal -->
       <div>
-        <div class="text-caption text-grey font-weight-bold text-uppercase mb-2 d-flex align-center ga-1">
+        <div class="text-caption text-medium-emphasis font-weight-bold text-uppercase mb-2 d-flex align-center ga-1">
           <v-icon size="14">mdi-text-box-search-outline</v-icon>
           <span>Previsualización de Mensaje Saliente</span>
         </div>
@@ -75,16 +75,12 @@
           v-if="notificacion.canal === 'whatsapp'"
           class="whatsapp-bubble pa-4 rounded-lg border position-relative"
         >
-          <div class="whatsapp-header border-b pb-2 mb-2">
-            <div class="text-caption font-weight-bold text-primary">
-              NOTARÍA PÚBLICA 42 DE LA CIUDAD DE MÉXICO
-            </div>
-            <div class="text-caption text-green-darken-3 font-italic">
-              Protocolo Notarial Digital · Asistente Oficial
-            </div>
+          <div class="d-flex align-center ga-2 border-b pb-2 mb-3 text-caption font-weight-medium">
+            <v-icon icon="mdi-whatsapp" size="16" color="success" />
+            <span>WhatsApp</span>
           </div>
 
-          <div class="text-body-2 text-pre-wrap text-grey-darken-3 mb-3">
+          <div class="text-body-2 text-pre-wrap mb-3">
             {{ notificacion.cuerpo_renderizado }}
           </div>
 
@@ -104,7 +100,7 @@
             </v-btn>
           </div>
 
-          <div class="text-right text-caption text-grey mt-2">
+          <div class="text-right text-caption text-medium-emphasis mt-2">
             {{ formatearFechaHora(notificacion.created_at) }} · Enviado mediante enlace seguro
           </div>
         </div>
@@ -112,25 +108,25 @@
         <!-- Vista Correo Electrónico -->
         <div
           v-else-if="notificacion.canal === 'correo'"
-          class="email-container pa-4 rounded-lg border bg-surface-light"
+          class="email-container pa-4 rounded-lg border bg-surface-variant"
         >
           <div class="border-b pb-2 mb-3 text-caption">
             <div><strong>De:</strong> notificaciones@notaria42.com.mx</div>
             <div><strong>Para:</strong> {{ notificacion.destinatario_nombre }} &lt;{{ notificacion.destinatario_contacto }}&gt;</div>
             <div v-if="notificacion.asunto"><strong>Asunto:</strong> {{ notificacion.asunto }}</div>
           </div>
-          <div class="text-body-2 text-pre-wrap text-grey-darken-3">
+          <div class="text-body-2 text-pre-wrap">
             {{ notificacion.cuerpo_renderizado }}
           </div>
         </div>
 
-        <!-- Vista SMS -->
+        <!-- Vista histórica de SMS -->
         <div
           v-else
-          class="sms-container pa-3 rounded-lg border bg-grey-lighten-4"
+          class="sms-container pa-3 rounded-lg border bg-surface-variant"
         >
-          <div class="text-caption text-grey mb-1">Mensaje de Texto SMS (160 caracteres estándar)</div>
-          <div class="text-body-2 text-grey-darken-3">
+          <div class="text-caption text-medium-emphasis mb-1">SMS histórico</div>
+          <div class="text-body-2">
             {{ notificacion.cuerpo_renderizado }}
           </div>
         </div>
@@ -138,7 +134,7 @@
 
       <!-- Archivos Adjuntos -->
       <div v-if="notificacion.archivos_adjuntos && notificacion.archivos_adjuntos.length > 0">
-        <div class="text-caption text-grey font-weight-bold text-uppercase mb-2 d-flex align-center ga-1">
+        <div class="text-caption text-medium-emphasis font-weight-bold text-uppercase mb-2 d-flex align-center ga-1">
           <v-icon size="14">mdi-paperclip</v-icon>
           <span>Archivos Adjuntos ({{ notificacion.archivos_adjuntos.length }})</span>
         </div>
@@ -155,7 +151,7 @@
                 <div class="text-body-2 font-weight-medium text-truncate">
                   {{ adjunto.nombre }}
                 </div>
-                <div v-if="adjunto.tamano_bytes" class="text-caption text-grey">
+                <div v-if="adjunto.tamano_bytes" class="text-caption text-medium-emphasis">
                   {{ (adjunto.tamano_bytes / 1024).toFixed(1) }} KB
                 </div>
               </div>
@@ -174,12 +170,12 @@
 
       <!-- Cadena de Custodia & Metadatos de Auditoría -->
       <div class="border-t pt-3">
-        <div class="text-caption text-grey font-weight-bold text-uppercase mb-2">
+        <div class="text-caption text-medium-emphasis font-weight-bold text-uppercase mb-2">
           Cadena de Custodia & Auditoría
         </div>
-        <div class="pa-3 rounded-lg bg-surface-light border text-caption text-grey-darken-2 d-flex flex-column ga-1 font-monospace">
+        <div class="pa-3 rounded-lg bg-surface-variant border text-caption text-medium-emphasis d-flex flex-column ga-1 font-mono">
           <div class="d-flex justify-space-between">
-            <span class="text-grey">Intentos de Envío:</span>
+            <span class="text-medium-emphasis">Intentos de Envío:</span>
             <span class="font-weight-bold">{{ notificacion.intentos_envio || 1 }}</span>
           </div>
           <div v-if="notificacion.error_detalle" class="d-flex justify-space-between text-error">
@@ -187,7 +183,7 @@
             <span class="text-truncate" style="max-width: 200px;">{{ notificacion.error_detalle }}</span>
           </div>
           <div class="d-flex justify-space-between">
-            <span class="text-grey">Fecha Registro:</span>
+            <span class="text-medium-emphasis">Fecha Registro:</span>
             <span>{{ formatearFechaHora(notificacion.created_at) }}</span>
           </div>
         </div>
@@ -195,7 +191,7 @@
     </div>
 
     <!-- Footer con Reenvío en 1 Clic -->
-    <div class="pa-3 border-t bg-surface-light d-flex align-center justify-space-between ga-2">
+    <div v-if="notificacion.canal !== 'sms'" class="pa-3 border-t bg-surface-variant d-flex align-center justify-space-between flex-wrap ga-2">
       <!-- Selector de canal alternativo si falló -->
       <v-menu v-if="notificacion.estatus === 'fallido'">
         <template #activator="{ props: menuProps }">
@@ -223,15 +219,9 @@
             prepend-icon="mdi-email-outline"
             @click="$emit('reenviar', 'correo')"
           />
-          <v-list-item
-            v-if="notificacion.canal !== 'sms'"
-            title="Reenviar por SMS"
-            prepend-icon="mdi-message-text-outline"
-            @click="$emit('reenviar', 'sms')"
-          />
         </v-list>
       </v-menu>
-      <div v-else class="text-caption text-grey d-flex align-center ga-1">
+      <div v-else class="text-caption text-medium-emphasis d-flex align-center ga-1">
         <v-icon size="14" color="success">mdi-shield-check</v-icon>
         <span>Canal Oficial Certificado</span>
       </div>
@@ -253,7 +243,7 @@
   <v-card
     v-else
     variant="outlined"
-    class="rounded-xl border pa-8 h-100 d-flex flex-column align-center justify-center text-center text-grey bg-surface"
+    class="rounded-lg pa-8 h-100 d-flex flex-column align-center justify-center text-center text-medium-emphasis bg-surface"
   >
     <v-icon size="48" color="grey-lighten-1" class="mb-2">mdi-email-open-outline</v-icon>
     <div class="text-subtitle-1 font-weight-medium">Seleccione una Notificación</div>
@@ -265,6 +255,7 @@
 import { computed } from 'vue'
 import type {
   NotificacionBitacoraItem,
+  CanalBitacoraNotificacion,
   CanalNotificacion,
   EstatusNotificacion,
   TipoEventoNotarial,
@@ -307,7 +298,7 @@ function iniciales(nombre?: string): string {
     .toUpperCase()
 }
 
-function iconoCanal(canal: CanalNotificacion): string {
+function iconoCanal(canal: CanalBitacoraNotificacion): string {
   switch (canal) {
     case 'whatsapp': return 'mdi-whatsapp'
     case 'correo': return 'mdi-email-outline'
@@ -316,7 +307,7 @@ function iconoCanal(canal: CanalNotificacion): string {
   }
 }
 
-function colorCanal(canal: CanalNotificacion): string {
+function colorCanal(canal: CanalBitacoraNotificacion): string {
   switch (canal) {
     case 'whatsapp': return 'success'
     case 'correo': return 'primary'
@@ -388,8 +379,8 @@ function formatearFechaHora(fechaIso?: string): string {
 
 <style scoped>
 .whatsapp-bubble {
-  background-color: #e7f0eb;
-  border-color: #c5ded0;
+  background-color: color-mix(in srgb, var(--color-success) 9%, var(--color-surface));
+  border-color: var(--color-border);
 }
 .text-pre-wrap {
   white-space: pre-wrap;

@@ -194,6 +194,7 @@ export const usePldStore = defineStore('pld', () => {
     }
 
     if (uploadRes.error) {
+      error.value = uploadRes.error.message
       throw uploadRes.error
     }
 
@@ -235,23 +236,32 @@ export const usePldStore = defineStore('pld', () => {
     loading.value = true
     error.value = null
     try {
-      const { data, error: err } = await supabase
-        .from('pld_consultas')
-        .upsert({
-          escritura_id: payload.escrituraId,
-          compareciente_id: payload.comparecienteId,
-          lista_id: payload.listaId,
-          resultado: payload.resultado,
-          evidencia_storage_path: payload.evidenciaStoragePath,
-          evidencia_nombre_original: payload.evidenciaNombreOriginal,
-          evidencia_hash: payload.evidenciaHash,
-          evidencia_size: payload.evidenciaSize,
-          justificacion_descarte: payload.justificacionDescarte,
-          documento_contraste_path: payload.documentoContrastePath,
-          notas: payload.notas,
-          metodo: payload.metodo || 'manual',
-          consulta_original_fecha: new Date().toISOString()
-        }, { onConflict: 'escritura_id,compareciente_id,lista_id' })
+      const anterior = Object.values(consultasMap.value[payload.comparecienteId] ?? {}).find(
+        (consulta) => consulta.escritura_id === payload.escrituraId && consulta.lista_id === payload.listaId,
+      )
+      const evidenciaAnterior = anterior?.evidencia_storage_path === payload.evidenciaStoragePath ? anterior : undefined
+      const cambios = {
+        resultado: payload.resultado,
+        evidencia_storage_path: payload.evidenciaStoragePath,
+        evidencia_nombre_original: payload.evidenciaNombreOriginal,
+        evidencia_hash: payload.evidenciaHash,
+        evidencia_size: payload.evidenciaSize,
+        justificacion_descarte: payload.justificacionDescarte,
+        documento_contraste_path: payload.documentoContrastePath,
+        notas: payload.notas,
+        metodo: evidenciaAnterior?.metodo ?? payload.metodo ?? 'manual',
+        consulta_original_fecha: evidenciaAnterior?.consulta_original_fecha ?? new Date().toISOString(),
+      }
+      const tabla = supabase.from('pld_consultas')
+      const guardado = anterior
+        ? tabla.update(cambios).eq('id', anterior.id)
+        : tabla.insert({
+            escritura_id: payload.escrituraId,
+            compareciente_id: payload.comparecienteId,
+            lista_id: payload.listaId,
+            ...cambios,
+          })
+      const { data, error: err } = await guardado
         .select('*, lista:pld_listas_catalogo(*)')
         .single()
 
@@ -293,9 +303,10 @@ export const usePldStore = defineStore('pld', () => {
 
   // 10. Actualizar monto liquidado en efectivo (Art. 32)
   const guardarMontoEfectivo = async (escrituraId: string, montoEfectivo: number) => {
+    error.value = null
     try {
       // Upsert inicial o update del monto_efectivo
-      await supabase
+      const { error: err } = await supabase
         .from('pld_evaluaciones_escritura')
         .upsert({
           escritura_id: escrituraId,
@@ -303,6 +314,8 @@ export const usePldStore = defineStore('pld', () => {
           uma_valor_aplicado: evaluacionActual.value?.uma_valor_aplicado || 113.14,
           uma_fecha_aplicada: evaluacionActual.value?.uma_fecha_aplicada || new Date().toISOString().split('T')[0]
         }, { onConflict: 'escritura_id' })
+
+      if (err) throw err
 
       return await evaluarEscritura(escrituraId)
     } catch (e: any) {

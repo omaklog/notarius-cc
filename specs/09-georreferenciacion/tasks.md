@@ -54,3 +54,9 @@
 
 - [x] T015 Ejecutar suite completa `npm test` verificando que todas las suites pasen al 100%.
 - [x] T016 Actualizar documentación y walkthrough con el nuevo módulo de georreferenciación.
+
+## Phase 6: Ajustes del mapa y de pantalla completa
+
+- [x] T017 Habilitar el arrastre directo de vértices en polígonos recién cerrados y guardados en `PredioMapaLeaflet.vue`. Verificar cierre, actualización del contorno y encuadre en `tests/unit/components/georreferenciacion/PredioMapaLeaflet.spec.ts` (FR-GEO-04).
+- [x] T018 Mostrar la línea y distancia durante la medición, y suspender el arrastre de vértices mientras esté activa. Cubrir el arrastre, los dos clics y la reactivación de los vértices en `tests/unit/components/georreferenciacion/PredioMapaLeaflet.spec.ts` (FR-GEO-04, FR-GEO-18).
+- [x] T019 Reservar **Citar para ubicación**, **Cédula PDF** y **Eliminar lote** para la vista normal. Mostrar **Editar datos del predio** solo con el panel cerrado. Verificar la visibilidad al alternar de vista, cerrar y reabrir el panel en `tests/unit/components/escrituras/tabs/GeorreferenciacionTab.spec.ts` (FR-GEO-11, FR-GEO-12, FR-GEO-17).

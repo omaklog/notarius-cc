@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { ref } from 'vue'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import RedactarNotificacionModal from '../../../../app/components/notificaciones/modal/RedactarNotificacionModal.vue'
 import { createTestVuetify } from '../../test-utils'
 import type { PlantillaNotificacion } from '~/types/notificaciones'
@@ -83,6 +83,32 @@ describe('RedactarNotificacionModal', () => {
     }))
     expect(wrapper.emitted('enviado')).toBeTruthy()
 
+    wrapper.unmount()
+  })
+
+  it('adjunta la foto de cámara a la notificación y la descarta al cerrar el aviso', async () => {
+    const wrapper = mount(RedactarNotificacionModal, {
+      global: { plugins: [vuetify] },
+      props: { modelValue: true },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    const camara = document.body.querySelector<HTMLInputElement>('input[capture="environment"]')!
+    const foto = new File(['foto'], 'recibo.jpg', { type: 'image/jpeg' })
+    const adjunto = { nombre: foto.name, url: 'https://storage.local/recibo.jpg', tamano_bytes: foto.size, tipo_mime: foto.type }
+    mockSubir.mockResolvedValueOnce(adjunto)
+    Object.defineProperty(camara, 'files', { value: [foto] })
+    camara.dispatchEvent(new Event('change'))
+    await flushPromises()
+
+    expect(mockSubir).toHaveBeenLastCalledWith(foto)
+    expect(wrapper.vm.form.archivos_adjuntos).toEqual([adjunto])
+    expect(document.body.textContent).toContain('recibo.jpg')
+
+    await wrapper.setProps({ modelValue: false })
+    await wrapper.setProps({ modelValue: true })
+    expect(wrapper.vm.form.archivos_adjuntos).toEqual([])
     wrapper.unmount()
   })
 

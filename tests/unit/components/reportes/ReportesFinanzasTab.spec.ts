@@ -40,7 +40,7 @@ describe('ReportesFinanzasTab', () => {
     expect(text).toContain('Saldo Pendiente de Cobranza')
 
     // Fila deudor
-    expect(text).toContain('№ 1045')
+    expect(wrapper.get('tbody tr td').text()).toBe('1045')
     expect(text).toContain('Constructora del Caribe S.A.')
     expect(text).toContain('Honorarios por protocolización de régimen en condominio')
     expect(text).toContain('$50,000')

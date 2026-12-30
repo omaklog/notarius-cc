@@ -96,6 +96,10 @@ describe('TramitesDashboard (/tramites/index.vue)', () => {
 
     expect(wrapper.text()).toContain('Instrumento 48102')
     expect(wrapper.text()).toContain('VOL-98124')
+
+    const tabla = wrapper.get('[role="region"][aria-label="Listado de trámites"]')
+    expect(tabla.attributes('tabindex')).toBe('0')
+    expect(tabla.findAll('thead th')).toHaveLength(8)
     expect(wrapper.text()).toContain('Certificado de Gravámenes')
     expect(wrapper.text()).toContain('RPP')
   })

@@ -8,18 +8,6 @@ export interface ArchivoParaZip {
   data: Uint8Array | string;
 }
 
-export interface OpcionesDescargaZip {
-  escrituraNumero?: string | number;
-  archivos: Array<{
-    nombre: string;
-    categoria: string;
-    origen?: string;
-    compareciente?: string | null;
-    cotejado?: boolean;
-    data: Uint8Array | string;
-  }>;
-}
-
 /**
  * Tabla precomputada CRC-32 para checksum estándar de ZIP
  */
@@ -141,81 +129,32 @@ export function crearArchivoZip(archivos: ArchivoParaZip[]): Uint8Array {
   return result;
 }
 
-/**
- * Organiza los documentos de un expediente en una estructura canónica por carpetas
- * e incluye el manifiesto de auditoría en JSON y texto legible.
- */
-export function estructurarExpedienteParaZip(opciones: OpcionesDescargaZip): Uint8Array {
-  const archivosParaZip: ArchivoParaZip[] = [];
-  const categoriasMap: Record<string, string> = {
-    inmueble: "01_Inmueble_Objeto",
-    compareciente: "02_Comparecientes_KYC",
-    fiscal: "03_Fiscales_Pagos",
-    interno: "04_Internos_Tramite",
-  };
+const carpetasExpediente: Record<string, string> = {
+  inmueble: "01_Inmueble_Objeto",
+  compareciente: "02_Comparecientes_KYC",
+  fiscal: "03_Fiscales_Pagos",
+  interno: "04_Internos_Tramite",
+};
 
-  const inventario: Array<{
-    archivo: string;
-    categoria: string;
-    origen?: string;
-    compareciente?: string | null;
-    cotejado: boolean;
-  }> = [];
-
-  for (const doc of opciones.archivos) {
-    const carpeta = categoriasMap[doc.categoria] || "04_Internos_Tramite";
-    const rutaEnZip = `${carpeta}/${doc.nombre}`;
-
-    archivosParaZip.push({
-      path: rutaEnZip,
-      data: doc.data,
-    });
-
-    inventario.push({
-      archivo: rutaEnZip,
-      categoria: doc.categoria,
-      origen: doc.origen,
-      compareciente: doc.compareciente,
-      cotejado: !!doc.cotejado,
-    });
-  }
-
-  // 1. Manifiesto JSON
-  const manifiestoJson = JSON.stringify({
-    sistema: "Notaría Pública No. 42 — Sistema Notarial Notarius",
-    escritura_numero: opciones.escrituraNumero || "N/A",
-    fecha_empaque: new Date().toISOString(),
-    total_documentos: inventario.length,
-    documentos: inventario,
-  }, null, 2);
-
-  archivosParaZip.push({
-    path: "manifiesto_expediente.json",
-    data: manifiestoJson,
+export function estructurarExpedienteParaZip(
+  documentos: { nombre: string; categoria: string; data: Uint8Array | string }[]
+): Uint8Array {
+  const rutas = new Set<string>();
+  const archivos = documentos.map(({ categoria, nombre, data }) => {
+    const carpeta = Object.hasOwn(carpetasExpediente, categoria)
+      ? carpetasExpediente[categoria]
+      : carpetasExpediente.interno;
+    const nombreSeguro = nombre.replace(/[\\/]/g, "_");
+    const base = nombreSeguro && nombreSeguro !== "." && nombreSeguro !== ".." ? nombreSeguro : "Archivo";
+    const punto = base.lastIndexOf(".");
+    const raiz = punto > 0 ? base.slice(0, punto) : base;
+    const extension = punto > 0 ? base.slice(punto) : "";
+    let path = `${carpeta}/${base}`;
+    for (let n = 2; rutas.has(path.toLowerCase()); n++) {
+      path = `${carpeta}/${raiz} (${n})${extension}`;
+    }
+    rutas.add(path.toLowerCase());
+    return { path, data };
   });
-
-  // 2. Manifiesto TXT formal
-  const manifiestoTxt = [
-    "==================================================================",
-    "          NOTARÍA PÚBLICA NO. 42 — EXPEDIENTE DIGITAL",
-    "==================================================================",
-    `Escritura: ${opciones.escrituraNumero || "S/N"}`,
-    `Fecha de empaquetado: ${new Date().toLocaleString("es-MX")}`,
-    `Total de documentos integrados: ${inventario.length}`,
-    "------------------------------------------------------------------",
-    "ÍNDICE DE DOCUMENTOS Y FE DE COTEJO NOTARIAL:",
-    ...inventario.map((item, idx) => 
-      `${idx + 1}. [${item.cotejado ? "COTEJADO CONTRA ORIGINAL" : "COPIA SIMPLE"}] ${item.archivo} (${item.compareciente ? "Compareciente: " + item.compareciente : "Instrumento"})`
-    ),
-    "==================================================================",
-    "Cotejo y conservación conforme al Art. 17 LFPIORPI y Ley Notarial.",
-    "==================================================================",
-  ].join("\n");
-
-  archivosParaZip.push({
-    path: "manifiesto_expediente.txt",
-    data: manifiestoTxt,
-  });
-
-  return crearArchivoZip(archivosParaZip);
+  return crearArchivoZip(archivos);
 }

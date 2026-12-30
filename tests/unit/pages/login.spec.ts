@@ -94,4 +94,17 @@ describe('pages/login.vue', () => {
     )
     expect(mockNavigateTo).not.toHaveBeenCalled()
   })
+
+  it('renders institutional branding pillars and toggles access help notice', async () => {
+    const wrapper = mountLoginPage()
+    expect(wrapper.text()).toContain('Protocolo y Fe Pública Digital')
+    expect(wrapper.text()).toContain('Cumplimiento Normativo PLD / UIF')
+    expect(wrapper.text()).not.toContain('Acceso gestionado por Administración General')
+
+    const helpBtn = wrapper.find('.login-help-link')
+    expect(helpBtn.exists()).toBe(true)
+    await helpBtn.trigger('click')
+
+    expect(wrapper.text()).toContain('Acceso gestionado por Administración General')
+  })
 })

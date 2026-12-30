@@ -13,7 +13,7 @@ vi.mock('#imports', () => ({
     rpc: mockRpc,
     from: () => ({
       update: () => ({
-        eq: mockUpdate,
+        eq: () => ({ select: () => ({ maybeSingle: mockUpdate }) }),
       }),
     }),
   }),
@@ -30,7 +30,7 @@ describe('ProtocolizarButton.vue', () => {
   it('muestra el botón de protocolización bloqueada y abre el diálogo con causales cuando existen motivos', async () => {
     mockRpc.mockResolvedValue({
       data: [
-        'Hay comparecientes con screening PLD incompleto o con cotejos vencidos (> 90 días).',
+        'Hay comparecientes con coincidencia confirmada. Reactiva Cumplimiento PLD en Administración General para revisar este impedimento.',
         'Existen trámites previos obligatorios sin concluir (Art. 104 Ley Notarial).'
       ],
       error: null,
@@ -62,6 +62,8 @@ describe('ProtocolizarButton.vue', () => {
 
     expect(document.body.textContent).toContain('Protocolización Bloqueada')
     expect(document.body.textContent).toContain('Existen trámites previos obligatorios sin concluir')
+    expect(document.body.textContent).toContain('Reactiva Cumplimiento PLD en Administración General')
+    wrapper.unmount()
   })
 
   it('muestra el botón de protocolizar habilitado cuando no existen motivos de bloqueo y emite protocolizada', async () => {
@@ -69,7 +71,7 @@ describe('ProtocolizarButton.vue', () => {
       data: [],
       error: null,
     })
-    mockUpdate.mockResolvedValue({ error: null })
+    mockUpdate.mockResolvedValue({ data: { id: 'esc-123' }, error: null })
 
     const wrapper = mount(ProtocolizarButton, {
       props: {
@@ -92,5 +94,21 @@ describe('ProtocolizarButton.vue', () => {
     await flushPromises()
 
     expect(wrapper.emitted('protocolizada')).toBeTruthy()
+  })
+
+  it('informa la falta de configuración y deja la protocolización bloqueada', async () => {
+    mockRpc.mockResolvedValue({
+      data: null,
+      error: { message: 'La disponibilidad de Cumplimiento PLD aún no está configurada.' },
+    })
+    const wrapper = mount(ProtocolizarButton, {
+      props: { escrituraId: 'esc-123' },
+      global: { plugins: [vuetify] },
+    })
+
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Protocolización Bloqueada')
+    expect(wrapper.text()).not.toContain('Protocolizar')
   })
 })

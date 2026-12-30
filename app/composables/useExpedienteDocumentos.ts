@@ -1,6 +1,7 @@
 import { ref } from "vue";
 import { useSupabaseClient } from "#imports";
 import type { CategoriaDocumental, ExpedienteItemConsolidado } from "~/types/expedientes";
+import { separarNombreArchivo } from "~/utils/formatosExpediente";
 
 export interface ExpedienteDocumentoItem {
   id: string;
@@ -71,21 +72,19 @@ export function useExpedienteDocumentos() {
     error.value = null;
 
     try {
-      const extension = params.nombreArchivo.split(".").pop() || "jpg";
-      const timestamp = Date.now();
-      const storagePath = `${params.entidadTipo}s/${params.entidadId}/${params.categoria}/${timestamp}_${params.lado || "doc"}.${extension}`;
+      const { extension } = separarNombreArchivo(params.nombreArchivo);
+      const sufijo = crypto.getRandomValues(new Uint32Array(2)).join("-");
+      const storagePath = `${params.entidadTipo}s/${params.entidadId}/${params.categoria}/${sufijo}_${params.lado || "doc"}${extension}`;
 
       // Subir archivo al bucket de expedientes
       const { data: storageData, error: storageError } = await supabase.storage
         .from("expedientes")
         .upload(storagePath, params.archivo, {
           contentType: (params.archivo as any).type || "image/jpeg",
-          upsert: true,
+          upsert: false,
         });
 
-      if (storageError) {
-        console.warn("Storage warning:", storageError.message);
-      }
+      if (storageError) throw storageError;
 
       const finalPath = storageData?.path || storagePath;
 
@@ -152,6 +151,14 @@ export function useExpedienteDocumentos() {
     return (data as ExpedienteEscrituraVistaItem[]) || [];
   }
 
+  async function retirarDocumentoEscritura(escrituraId: string, documentoId: string): Promise<void> {
+    const { error } = await supabase.rpc("fn_retirar_documento_expediente", {
+      p_escritura_id: escrituraId,
+      p_documento_id: documentoId,
+    });
+    if (error) throw error;
+  }
+
   return {
     subiendo,
     error,
@@ -159,5 +166,6 @@ export function useExpedienteDocumentos() {
     obtenerUrlFirmada,
     listarDocumentosEntidad,
     listarExpedienteEscritura,
+    retirarDocumentoEscritura,
   };
 }

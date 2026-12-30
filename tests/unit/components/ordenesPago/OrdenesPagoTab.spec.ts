@@ -89,9 +89,9 @@ describe('OrdenesPagoTab.vue', () => {
     })
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Total Derechos Oficiales')
-    expect(wrapper.text()).toContain('Monto Pagado / Conciliado')
-    expect(wrapper.text()).toContain('Saldo Pendiente de Liquidar')
+    expect(wrapper.text()).toContain('Total ordenado')
+    expect(wrapper.text()).toContain('Pagado / Conciliado')
+    expect(wrapper.text()).toContain('Pendiente por pagar')
     expect(mockCargarDependencias).toHaveBeenCalled()
     expect(mockCargarOrdenes).toHaveBeenCalled()
   })
@@ -108,7 +108,6 @@ describe('OrdenesPagoTab.vue', () => {
         estado: 'pendiente',
         fecha_emision_linea: '2026-09-16',
         fecha_vencimiento_linea: '2026-09-25',
-        quien_cubre: 'adquirente',
         semaforo: 'verde',
         created_at: '2026-09-16T10:00:00Z',
         updated_at: '2026-09-16T10:00:00Z',
@@ -130,6 +129,15 @@ describe('OrdenesPagoTab.vue', () => {
     expect(wrapper.text()).toContain('Esta condición no bloquea la protocolización')
     expect(wrapper.text()).toContain('ORD-2026-0001')
     expect(wrapper.text()).toContain('Derechos de Inscripción RPP')
+
+    const dependencia = wrapper.findAllComponents({ name: 'VSelect' }).find(input => input.props('label') === 'Dependencia')
+    expect(dependencia).toBeDefined()
+    await dependencia!.setValue('dep-2')
+    expect(wrapper.text()).not.toContain('ORD-2026-0001')
+    expect(wrapper.text()).toContain('Sin órdenes con estos filtros')
+
+    await dependencia!.setValue(null)
+    expect(wrapper.text()).toContain('ORD-2026-0001')
   })
 
   it('muestra mensaje de éxito cuando todos los derechos están pagados', async () => {
@@ -143,7 +151,6 @@ describe('OrdenesPagoTab.vue', () => {
         monto: 18450,
         estado: 'pagado',
         fecha_emision_linea: '2026-09-16',
-        quien_cubre: 'adquirente',
         semaforo: 'azul',
         created_at: '2026-09-16T10:00:00Z',
         updated_at: '2026-09-16T10:00:00Z',
@@ -173,9 +180,10 @@ describe('OrdenesPagoTab.vue', () => {
     })
     await flushPromises()
 
-    const btnNueva = wrapper.find('button.v-btn--elevated')
-    expect(btnNueva.exists()).toBe(true)
-    expect(btnNueva.text()).toContain('Nueva Orden de Pago')
+    const btnNueva = wrapper.findAll('button').find(btn => btn.text() === 'Nueva Orden de Pago')
+    expect(btnNueva).toBeDefined()
+    await btnNueva!.trigger('click')
+    expect(wrapper.vm.modalFormVisible).toBe(true)
   })
 
   it('abre el modal de notificaciones con la orden correspondiente al presionar Notificar', async () => {
@@ -187,7 +195,6 @@ describe('OrdenesPagoTab.vue', () => {
         dependencia_id: 'dep-1',
         concepto: 'Derechos de Inscripción RPP',
         monto: 3450,
-        quien_cubre: 'cliente',
         estado: 'pendiente',
         created_at: '2026-08-01',
         updated_at: '2026-08-01',

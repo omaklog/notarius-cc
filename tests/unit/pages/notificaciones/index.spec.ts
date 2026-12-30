@@ -36,7 +36,6 @@ vi.mock('~/composables/useNotificaciones', () => ({
       tasa_entrega_porcentaje: 98,
       total_whatsapp: 1290,
       total_correo: 500,
-      total_sms: 52,
       total_fallidos: 18,
       pendientes_reintento: 18,
     }),
@@ -60,8 +59,9 @@ describe('pages/notificaciones/index.vue', () => {
     vi.clearAllMocks()
   })
 
-  it('renderiza la cabecera, métricas de KPIs y la bitácora', async () => {
+  it('mantiene la bitácora visible y permite consultar los totales', async () => {
     const wrapper = mount(NotificacionesIndex, {
+      attachTo: document.body,
       global: {
         plugins: [vuetify],
         stubs: {
@@ -73,15 +73,23 @@ describe('pages/notificaciones/index.vue', () => {
 
     await flushPromises()
 
+    const boton = wrapper.get('button[aria-controls][aria-expanded="false"]')
+    const panel = wrapper.get(`[id="${boton.attributes('aria-controls')}"]`)
+    expect(panel.isVisible()).toBe(false)
+    expect(wrapper.text()).toContain('Dr. Mauricio Gómez Alcántara')
+
+    await boton.trigger('click')
+
+    expect(panel.isVisible()).toBe(true)
+    expect(panel.text()).toContain('Total Enviados (Mes)')
     const text = wrapper.text()
     expect(text).toContain('Centro de Notificaciones y Avisos a Comparecientes')
-    expect(text).toContain('Total Enviados (Mes)')
-    expect(text).toContain('Dr. Mauricio Gómez Alcántara')
-    expect(text).toContain('+ Redactar Notificación')
+    expect(wrapper.get('[data-testid="btn-redactar-notificacion"]').text()).toBe('Redactar Notificación')
     expect(text).toContain('Configurar Plantillas')
+    wrapper.unmount()
   })
 
-  it('abre el modal de redacción al hacer clic en + Redactar Notificación', async () => {
+  it('abre el modal de redacción al hacer clic en Redactar Notificación', async () => {
     const wrapper = mount(NotificacionesIndex, {
       global: {
         plugins: [vuetify],

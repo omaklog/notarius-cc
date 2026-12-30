@@ -1,17 +1,17 @@
 <template>
-  <v-container fluid class="pa-6 tramites-page">
+  <v-container fluid class="pa-0 tramites-page">
     <!-- Encabezado del Módulo -->
     <div class="d-flex align-center justify-space-between flex-wrap gap-3 mb-6">
       <div>
         <div class="text-caption text-medium-emphasis mb-1">
           Operación Notarial · Despacho y Gestoría Externa
         </div>
-        <h1 class="text-h4 font-weight-bold text-primary">
+        <h1 class="notaria-page-title notaria-weight-bold">
           Trámites Notariales y Términos Oficiales
         </h1>
       </div>
 
-      <div class="d-flex align-center gap-2">
+      <div class="d-flex align-center ga-2 ml-auto justify-end flex-wrap">
         <v-btn
           color="primary"
           variant="outlined"
@@ -21,11 +21,12 @@
         >
           Actualizar
         </v-btn>
+        <TotalesButton v-model="mostrarTotales" :panel-id="totalesId" />
       </div>
     </div>
 
     <!-- Barra de Tarjetas KPIs / Semáforo de Términos -->
-    <v-row density="comfortable" class="mb-4">
+    <v-row v-show="mostrarTotales" :id="totalesId" density="comfortable" class="mb-4">
       <v-col cols="12" sm="6" md="3">
         <v-card
           variant="outlined"
@@ -120,49 +121,43 @@
       v-model="filtros"
       :dependencias="dependencias"
       @update:model-value="aplicarFiltros"
-      @limpiar="recargar"
-    />
-
-    <!-- Filtro Rápido de Custodia Actual (T020) -->
-    <v-card variant="outlined" class="mb-4 pa-3 bg-surface rounded-lg">
-      <div class="d-flex align-center justify-space-between flex-wrap gap-3">
-        <div class="d-flex align-center gap-2 flex-wrap">
-          <span class="text-caption font-weight-bold text-grey-darken-2 mr-1">
-            <v-icon icon="mdi-account-switch" size="16" class="mr-1 text-primary" />
-            Custodia Actual:
-          </span>
-          <v-btn-toggle
-            v-model="filtroCustodia"
-            mandatory
-            density="compact"
-            color="primary"
+      @limpiar="limpiarCustodia"
+    >
+      <v-divider class="my-3" />
+      <v-row density="comfortable" align="center">
+        <v-col cols="12" sm="6">
+          <v-select
+            :model-value="filtroCustodia"
+            :items="opcionesCustodia"
+            item-title="label"
+            item-value="value"
+            label="Custodia Actual"
             variant="outlined"
-          >
-            <v-btn value="todos" size="small">Todos</v-btn>
-            <v-btn value="gestor" size="small" prepend-icon="mdi-briefcase-account">En manos del Gestor</v-btn>
-            <v-btn value="redactor" size="small" prepend-icon="mdi-file-document-edit">En manos del Redactor</v-btn>
-            <v-btn value="solventacion" size="small" color="warning" prepend-icon="mdi-alert-circle">Detenido / Solventación</v-btn>
-            <v-btn value="concluidos" size="small" color="success" prepend-icon="mdi-check-circle">Concluidos</v-btn>
-          </v-btn-toggle>
-        </div>
-
-        <div style="min-width: 250px;">
+            density="compact"
+            hide-details
+            clearable
+            @update:model-value="filtroCustodia = $event ?? 'todos'"
+          />
+        </v-col>
+        <v-col cols="12" sm="6">
           <v-text-field
             v-model="buscadorCustodio"
-            placeholder="Buscar por custodio..."
+            label="Buscar por custodio..."
             density="compact"
             variant="outlined"
             hide-details
             clearable
             prepend-inner-icon="mdi-account-search"
           />
-        </div>
-      </div>
-    </v-card>
+        </v-col>
+      </v-row>
+    </TramitesFiltros>
 
     <!-- Tabla General de Trámites -->
-    <v-card variant="outlined" class="rounded-lg">
+    <v-card variant="outlined" class="notaria-table-card">
       <v-data-table
+        v-tabla-desplazable="'Listado de trámites'"
+        class="notaria-table"
         :headers="headers"
         :items="tramitesFiltrados"
         :loading="cargando"
@@ -177,7 +172,7 @@
             class="text-decoration-none"
           >
             <div class="font-weight-bold text-primary">
-              Instrumento {{ item.escritura_instrumento || 'S/N' }}
+              <span class="d-sr-only">Instrumento </span>{{ item.escritura_instrumento || 'S/N' }}
             </div>
             <div class="text-caption text-medium-emphasis">
               Exp: {{ item.escritura_expediente || 'S/E' }} · {{ item.acto_nombre || 'Acto notarial' }}
@@ -218,9 +213,7 @@
 
         <!-- Dependencia -->
         <template #item.dependencia_sigla="{ item }">
-          <v-chip size="small" variant="outlined" color="primary" class="font-weight-medium">
-            {{ item.dependencia_sigla || 'Dependencia' }}
-          </v-chip>
+          <DependenciaChip :texto="item.dependencia_sigla || 'Dependencia'" />
         </template>
 
         <!-- Custodia Actual -->
@@ -288,6 +281,7 @@
 </template>
 
 <script setup lang="ts">
+import DependenciaChip from '~/components/tramites/DependenciaChip.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useTramites } from '~/composables/useTramites'
 import { calcularSemaforoTramite } from '~/utils/diasHabiles'
@@ -299,6 +293,11 @@ import type {
   EstadoTramite,
   SemaforoTramite
 } from '~/types/tramites'
+import { vTablaDesplazable } from '~/directives/tablaDesplazable'
+import TotalesButton from '~/components/layout/TotalesButton.vue'
+import { useTotalesColapsables } from '~/composables/useTotalesColapsables'
+
+const { mostrarTotales, totalesId } = useTotalesColapsables()
 
 const {
   tramites,
@@ -317,7 +316,7 @@ const filtros = ref<FiltrosTramites>({
 })
 
 const headers = [
-  { title: 'Instrumento Notarial', key: 'escritura', minWidth: '180px' },
+  { title: 'Instrumento', key: 'escritura', minWidth: '180px' },
   { title: 'Folio / Volante', key: 'folio_dependencia', width: '170px' },
   { title: 'Trámite y Fase', key: 'tipo_tramite_nombre', minWidth: '220px' },
   { title: 'Dependencia', key: 'dependencia_sigla', width: '130px' },
@@ -327,7 +326,14 @@ const headers = [
   { title: 'Acción', key: 'acciones', sortable: false, align: 'end' as const, width: '130px' }
 ]
 
-const filtroCustodia = ref<'todos' | 'gestor' | 'redactor' | 'solventacion' | 'concluidos'>('todos')
+const opcionesCustodia = [
+  { label: 'Todos', value: 'todos' },
+  { label: 'En manos del Gestor', value: 'gestor' },
+  { label: 'En manos del Redactor', value: 'redactor' },
+  { label: 'Detenido / Solventación', value: 'solventacion' },
+  { label: 'Concluidos', value: 'concluidos' },
+] as const
+const filtroCustodia = ref<(typeof opcionesCustodia)[number]['value']>('todos')
 const buscadorCustodio = ref('')
 
 const conteoVerde = computed(() => {
@@ -394,6 +400,11 @@ async function recargar() {
   await cargarTodosTramites(filtros.value)
 }
 
+function limpiarCustodia() {
+  filtroCustodia.value = 'todos'
+  buscadorCustodio.value = ''
+}
+
 function filtrarPorSemaforo(sem: SemaforoTramite | null) {
   filtros.value.semaforo = sem
   aplicarFiltros()
@@ -455,22 +466,22 @@ function formatFecha(fecha?: string | null): string {
 
 <style scoped>
 .tramites-page {
-  background-color: #f0f2f4;
+  background-color: var(--color-paper);
   min-height: 100vh;
 }
 
 .kpi-card {
   border-radius: 8px;
-  background-color: #ffffff;
+  background-color: var(--color-surface);
 }
 
 .kpi-card:hover {
-  border-color: #1b3a5f;
-  box-shadow: 0 4px 12px rgba(27, 58, 95, 0.08);
+  border-color: rgb(var(--v-theme-primary));
+  box-shadow: 0 4px 12px rgb(var(--v-theme-primary) / 0.08);
 }
 
 .kpi-seleccionado {
-  border: 2px solid #1b3a5f !important;
-  background-color: rgba(27, 58, 95, 0.03) !important;
+  border: 2px solid rgb(var(--v-theme-primary)) !important;
+  background-color: var(--color-surface-variant) !important;
 }
 </style>

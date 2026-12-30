@@ -92,6 +92,39 @@ describe('server/api/notificaciones/reenviar.post', () => {
     await expect(handler(event)).rejects.toThrowError('Identificador de notificación no proporcionado')
   })
 
+  it('rechaza SMS como canal alternativo de un aviso operativo', async () => {
+    const event = createMockEvent({
+      notificacion_id: 'notif-uuid-456',
+      canal_alternativo: 'sms',
+    })
+
+    await expect(handler(event)).rejects.toMatchObject({ statusCode: 400 })
+    expect(mockSelect).not.toHaveBeenCalled()
+    expect(mockUpdate).not.toHaveBeenCalled()
+  })
+
+  it.each([undefined, 'correo', 'whatsapp'])(
+    'protege un SMS histórico incluso si se solicita reenviarlo por %s',
+    async (canal_alternativo) => {
+      mockSelect.mockReturnValueOnce({
+        eq: vi.fn().mockReturnValue({
+          single: vi.fn().mockResolvedValue({
+            data: { id: 'notif-historica', canal: 'sms' },
+            error: null,
+          }),
+        }),
+      })
+
+      const event = createMockEvent({ notificacion_id: 'notif-historica', canal_alternativo })
+
+      await expect(handler(event)).rejects.toMatchObject({
+        statusCode: 400,
+        statusMessage: 'Las notificaciones de canales históricos son solo de consulta.',
+      })
+      expect(mockUpdate).not.toHaveBeenCalled()
+    },
+  )
+
   it('reenvía exitosamente e incrementa intentos_envio', async () => {
     const event = createMockEvent({ notificacion_id: 'notif-uuid-456' })
 

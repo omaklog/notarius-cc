@@ -342,7 +342,7 @@ defineExpose({ onSubmit })
       <div class="mb-4">
         <div class="d-flex align-center mb-2">
           <v-icon icon="mdi-account" color="primary" class="mr-2" size="small" />
-        <span class="text-subtitle-2 font-weight-bold text-primary">1. Datos Personales y Filiación</span>
+        <span class="notaria-card-title text-primary">1. Datos Personales y Filiación</span>
       </div>
       <v-divider class="mb-3" />
 
@@ -419,7 +419,7 @@ defineExpose({ onSubmit })
     <div class="mb-4">
       <div class="d-flex align-center mb-2">
         <v-icon icon="mdi-card-account-details-outline" color="primary" class="mr-2" size="small" />
-        <span class="text-subtitle-2 font-weight-bold text-primary">2. Identificación Oficial y Poblacional</span>
+        <span class="notaria-card-title text-primary">2. Identificación Oficial y Poblacional</span>
       </div>
       <v-divider class="mb-3" />
 
@@ -518,7 +518,7 @@ defineExpose({ onSubmit })
     <div class="mb-4">
       <div class="d-flex align-center mb-2">
         <v-icon icon="mdi-ring" color="primary" class="mr-2" size="small" />
-        <span class="text-subtitle-2 font-weight-bold text-primary">3. Estado Civil y Régimen Matrimonial</span>
+        <span class="notaria-card-title text-primary">3. Estado Civil y Régimen Matrimonial</span>
       </div>
       <v-divider class="mb-3" />
 
@@ -559,7 +559,7 @@ defineExpose({ onSubmit })
     <div class="mb-4">
       <div class="d-flex align-center mb-2">
         <v-icon icon="mdi-map-marker-outline" color="primary" class="mr-2" size="small" />
-        <span class="text-subtitle-2 font-weight-bold text-primary">4. Ocupación y Domicilio</span>
+        <span class="notaria-card-title text-primary">4. Ocupación y Domicilio</span>
       </div>
       <v-divider class="mb-3" />
 
@@ -652,7 +652,7 @@ defineExpose({ onSubmit })
     <div class="mb-4">
       <div class="d-flex align-center mb-2">
         <v-icon icon="mdi-phone-outline" color="primary" class="mr-2" size="small" />
-        <span class="text-subtitle-2 font-weight-bold text-primary">5. Canales de Contacto</span>
+        <span class="notaria-card-title text-primary">5. Canales de Contacto</span>
       </div>
       <v-divider class="mb-3" />
 

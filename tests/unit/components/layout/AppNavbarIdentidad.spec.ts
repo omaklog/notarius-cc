@@ -64,7 +64,8 @@ describe('AppNavbar with useConfiguracionNotarial (Identidad Notarial)', () => {
   it('muestra dinámicamente el nombre institucional y logotipo de la notaría configurada', async () => {
     const wrapper = await mountNavbar()
 
-    expect(wrapper.text()).toContain('Notaría Pública No. 128 del Estado de México')
+    expect(wrapper.text()).toContain('Notaría 128 · Estado de México')
+    expect(wrapper.get('.navbar-brand__name').attributes('title')).toBe('Notaría Pública No. 128 del Estado de México')
 
     const avatar = wrapper.findComponent({ name: 'VAvatar' })
     expect(avatar.exists()).toBe(true)
@@ -72,7 +73,7 @@ describe('AppNavbar with useConfiguracionNotarial (Identidad Notarial)', () => {
     expect(mockCargarConfiguracion).toHaveBeenCalled()
   })
 
-  it('muestra el icono mdi-domain cuando logotipo_url es nulo', async () => {
+  it('muestra el icono institucional cuando logotipo_url es nulo', async () => {
     mockConfiguracion.value = {
       id: '00000000-0000-0000-0000-000000000001',
       numero_notaria: 44,
@@ -83,7 +84,7 @@ describe('AppNavbar with useConfiguracionNotarial (Identidad Notarial)', () => {
 
     const wrapper = await mountNavbar()
 
-    expect(wrapper.text()).toContain('Notaría Pública No. 44 del Jalisco')
-    expect(wrapper.find('.mdi-domain').exists()).toBe(true)
+    expect(wrapper.text()).toContain('Notaría 44 · Jalisco')
+    expect(wrapper.find('.mdi-bank').exists()).toBe(true)
   })
 })

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { ref, watch } from "vue";
 import type { TipoDocumentoExhibido } from "~/types/expedientes";
 import { useExpedientes } from "~/composables/useExpedientes";
@@ -75,23 +76,13 @@ async function handleGuardarCotejo(): Promise<void> {
     @update:model-value="emit('update:modelValue', $event)"
   >
     <v-card class="bg-white">
-      <v-card-title class="pa-4 bg-grey-lighten-4 border-b d-flex align-center justify-space-between">
-        <div class="d-flex align-center ga-2">
-          <v-avatar color="#A9762E" variant="tonal" size="36">
-            <v-icon size="20" color="#A9762E">mdi-seal</v-icon>
-          </v-avatar>
-          <div>
-            <div class="text-subtitle-1 font-weight-bold" style="color: #1B3A5F;">
-              Asentar Fe Notarial de Cotejo
-            </div>
-            <div class="text-caption text-medium-emphasis">
-              Certificación notarial de documento exhibido físicamente
-            </div>
-          </div>
-        </div>
-
-        <v-btn icon="mdi-close" variant="text" size="small" @click="emit('update:modelValue', false)" />
-      </v-card-title>
+      <NotariaModalHeader
+        title="Asentar Fe Notarial de Cotejo"
+        icon="mdi-seal"
+        description="Certificación notarial de documento exhibido físicamente"
+        closable
+        @close="emit('update:modelValue', false)"
+      />
 
       <v-card-text class="pa-4">
         <!-- Alerta de responsabilidad notarial -->
@@ -163,9 +154,9 @@ async function handleGuardarCotejo(): Promise<void> {
         </v-btn>
 
         <v-btn
-          color="#1B3A5F"
+          color="primary"
           variant="elevated"
-          class="text-white font-weight-medium"
+          class="font-weight-medium"
           :loading="guardando"
           prepend-icon="mdi-stamp"
           @click="handleGuardarCotejo"

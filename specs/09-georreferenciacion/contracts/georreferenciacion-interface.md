@@ -24,7 +24,7 @@ export interface ColindanciaItem {
 
 export interface GeoJSONPolygon {
   type: 'Polygon'
-  coordinates: number[][][] // [[[lng, lat], [lng, lat], ...]]
+  coordinates: [number, number][][] // [[[lng, lat], [lng, lat], ...]]
 }
 
 export interface GeoJSONPoint {
@@ -44,8 +44,8 @@ export interface PredioItem {
   colindancias: ColindanciaItem[]
   foto_fachada_url: string | null
   foto_fachada_storage_path: string | null
-  created_at: string
-  updated_at: string
+  created_at?: string
+  updated_at?: string
 }
 ```
 
@@ -67,6 +67,12 @@ export interface UsePrediosReturn {
 }
 ```
 
+`guardarPredio` devuelve `null` y expone el requisito pendiente en `error` si
+el anillo exterior no tiene área positiva o si hay menos de tres
+colindancias con texto en `colinda_con`. El diálogo que compara el número
+de lados y registros pertenece a la interfaz. La confirmación en el diálogo
+conserva la validación del guardado.
+
 ## 3. Contrato del Tab `GeorreferenciacionTab.vue`
 
 ```typescript
@@ -74,10 +80,17 @@ export interface UsePrediosReturn {
 const props = defineProps<{
   escrituraId: string
   actoJuridicoId?: string
+  instrumento?: number | string | null
+  readOnly?: boolean
+  isFullscreen?: boolean
 }>()
 
 // Emits
 const emit = defineEmits<{
   'status-change': []
+  'cambio-cumplimiento': []
+  'abrir-fullscreen': []
+  'cerrar-fullscreen': []
+  'toggle-fullscreen': []
 }>()
 ```

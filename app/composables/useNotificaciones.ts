@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { useSupabaseClient } from '#imports'
+import { CANALES_NOTIFICACION } from '~/types/notificaciones'
 import type {
   NotificacionBitacoraItem,
   PlantillaNotificacion,
@@ -11,6 +12,8 @@ import type {
   ArchivoAdjuntoNotificacion,
 } from '~/types/notificaciones'
 
+const VIGENCIA_ADJUNTO_SEGUNDOS = 7 * 24 * 60 * 60
+
 export function useNotificaciones() {
   const supabase = useSupabaseClient()
 
@@ -21,7 +24,6 @@ export function useNotificaciones() {
     tasa_entrega_porcentaje: 100,
     total_whatsapp: 0,
     total_correo: 0,
-    total_sms: 0,
     total_fallidos: 0,
     pendientes_reintento: 0,
   })
@@ -97,6 +99,7 @@ export function useNotificaciones() {
       const { data, error: err } = await supabase
         .from('plantillas_notificaciones')
         .select('*')
+        .in('canal', CANALES_NOTIFICACION)
         .order('nombre', { ascending: true })
 
       if (err) {
@@ -117,6 +120,7 @@ export function useNotificaciones() {
       const { data, error: err } = await supabase
         .from('notificaciones_bitacora')
         .select('canal, estatus')
+        .in('canal', CANALES_NOTIFICACION)
         .order('created_at', { ascending: false })
 
       if (err || !data) {
@@ -127,7 +131,6 @@ export function useNotificaciones() {
       const fallidos = data.filter((d: any) => d.estatus === 'fallido').length
       const whatsapp = data.filter((d: any) => d.canal === 'whatsapp').length
       const correo = data.filter((d: any) => d.canal === 'correo').length
-      const sms = data.filter((d: any) => d.canal === 'sms').length
       const exitosos = data.filter((d: any) => ['enviado', 'entregado', 'leido'].includes(d.estatus)).length
       const pendientes = data.filter((d: any) => ['pendiente', 'fallido'].includes(d.estatus)).length
 
@@ -138,7 +141,6 @@ export function useNotificaciones() {
         tasa_entrega_porcentaje: tasa,
         total_whatsapp: whatsapp,
         total_correo: correo,
-        total_sms: sms,
         total_fallidos: fallidos,
         pendientes_reintento: pendientes,
       }
@@ -261,44 +263,22 @@ export function useNotificaciones() {
   async function subirArchivoAdjunto(
     file: File
   ): Promise<ArchivoAdjuntoNotificacion> {
-    try {
-      const extension = file.name.split('.').pop() || 'dat'
-      const nombreArchivo = `${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${extension}`
-      const ruta = `expedientes/notificaciones/${nombreArchivo}`
+    const extension = file.name.match(/\.([a-z0-9]+)$/i)?.[1] ?? 'dat'
+    const sufijo = crypto.getRandomValues(new Uint32Array(2)).join('-')
+    const ruta = `expedientes/notificaciones/${sufijo}.${extension}`
+    const bucket = supabase.storage.from('expedientes')
 
-      const { error: uploadError } = await supabase.storage
-        .from('expedientes')
-        .upload(ruta, file, { upsert: true })
+    const { error: errorSubida } = await bucket.upload(ruta, file)
+    if (errorSubida) throw errorSubida
 
-      if (uploadError) {
-        // Fallback para pruebas / entornos locales sin bucket
-        const fakeUrl = `https://storage.notaria.local/expedientes/notificaciones/${file.name}`
-        return {
-          nombre: file.name,
-          url: fakeUrl,
-          tamano_bytes: file.size,
-          tipo_mime: file.type,
-        }
-      }
+    const { data, error: errorEnlace } = await bucket.createSignedUrl(ruta, VIGENCIA_ADJUNTO_SEGUNDOS)
+    if (errorEnlace) throw errorEnlace
 
-      const { data: publicUrlData } = supabase.storage
-        .from('expedientes')
-        .getPublicUrl(ruta)
-
-      return {
-        nombre: file.name,
-        url: publicUrlData.publicUrl,
-        tamano_bytes: file.size,
-        tipo_mime: file.type,
-      }
-    } catch (err) {
-      // Mock fallback seguro
-      return {
-        nombre: file.name,
-        url: URL.createObjectURL ? URL.createObjectURL(file) : `https://storage.local/${file.name}`,
-        tamano_bytes: file.size,
-        tipo_mime: file.type,
-      }
+    return {
+      nombre: file.name,
+      url: data.signedUrl,
+      tamano_bytes: file.size,
+      tipo_mime: file.type,
     }
   }
 

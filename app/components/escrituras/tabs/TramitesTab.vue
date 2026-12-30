@@ -1,366 +1,170 @@
 <template>
   <div class="tramites-tab">
+    <EscrituraTabHeader
+      title="Trámites del instrumento"
+      description="Consulta las fases, dependencias y movimientos de gestoría de la escritura."
+    >
+      <template #actions>
+        <TotalesButton v-model="mostrarTotales" :panel-id="totalesId" />
+      </template>
+    </EscrituraTabHeader>
     <!-- Barra de Métricas y KPIs de la Escritura -->
-    <v-row density="comfortable" class="mb-3">
+    <v-row v-show="mostrarTotales" :id="totalesId" density="comfortable" class="mb-3">
       <v-col cols="6" sm="3">
-        <v-card variant="outlined" class="pa-3 text-center metric-card">
-          <div class="text-caption text-medium-emphasis">Total Trámites</div>
-          <div class="text-h6 font-weight-bold text-primary">{{ tramites.length }}</div>
+        <v-card variant="outlined" class="escritura-tab-card pa-3 h-100">
+          <div class="notaria-metric-label">Total Trámites</div>
+          <div class="notaria-metric-value notaria-metric-value--compact text-primary">{{ tramites.length }}</div>
         </v-card>
       </v-col>
       <v-col cols="6" sm="3">
-        <v-card variant="outlined" class="pa-3 text-center metric-card">
-          <div class="text-caption text-medium-emphasis">En Trámite</div>
-          <div class="text-h6 font-weight-bold text-info">{{ conteoEnTramite }}</div>
+        <v-card variant="outlined" class="escritura-tab-card pa-3 h-100">
+          <div class="notaria-metric-label">En Trámite</div>
+          <div class="notaria-metric-value notaria-metric-value--compact text-info">{{ conteoEnTramite }}</div>
         </v-card>
       </v-col>
       <v-col cols="6" sm="3">
-        <v-card variant="outlined" class="pa-3 text-center metric-card">
-          <div class="text-caption text-medium-emphasis">Concluidos</div>
-          <div class="text-h6 font-weight-bold text-success">{{ conteoConcluidos }}</div>
+        <v-card variant="outlined" class="escritura-tab-card pa-3 h-100">
+          <div class="notaria-metric-label">Concluidos</div>
+          <div class="notaria-metric-value notaria-metric-value--compact text-success">{{ conteoConcluidos }}</div>
         </v-card>
       </v-col>
       <v-col cols="6" sm="3">
-        <v-card variant="outlined" class="pa-3 text-center metric-card">
-          <div class="text-caption text-medium-emphasis">Prevenidos / Urgentes</div>
-          <div :class="['text-h6 font-weight-bold', conteoPrevenidos > 0 ? 'text-error' : 'text-grey']">
+        <v-card variant="outlined" class="escritura-tab-card pa-3 h-100">
+          <div class="notaria-metric-label">Prevenidos / Urgentes</div>
+          <div :class="['notaria-metric-value notaria-metric-value--compact', conteoPrevenidos > 0 ? 'text-error' : 'text-grey']">
             {{ conteoPrevenidos }}
           </div>
         </v-card>
       </v-col>
     </v-row>
 
-    <!-- Gestoría y Trámites por Dependencia Oficial -->
-    <div class="mb-6">
-      <div class="d-flex align-center justify-space-between w-100 mb-3 flex-wrap gap-2">
-        <div class="mr-3">
-          <div class="text-subtitle-1 font-weight-bold text-grey-darken-4 d-flex align-center">
-            <v-icon icon="mdi-office-building-cog" color="primary" size="22" class="mr-2" />
-            <span>Gestoría y Trámites ante Dependencias Oficiales</span>
-          </div>
-          <div class="text-caption text-grey-darken-1">
-            Seguimiento procesal de volantes, ingresos, prevención de rechazos y obtención de cédulas oficiales por autoridad.
-          </div>
-        </div>
-
-        <v-btn
-          color="primary"
-          variant="flat"
-          density="comfortable"
-          class="text-capitalize px-4 ml-auto flex-shrink-0"
-          prepend-icon="mdi-bank-plus"
-          @click="abrirIniciarNuevaDependencia"
-        >
-          + Iniciar Gestión en Dependencia
-        </v-btn>
-      </div>
-
-      <TramitesDependenciasCards
-        ref="dependenciasCardsRef"
-        :escritura-id="escrituraId"
-        @solicitar-orden-pago="onSolicitarOrdenPago"
-        @paso-agregado="onPasoAgregado"
-      />
-    </div>
-
-    <!-- Pipeline Visual de Fases Procesales -->
-    <TramitesTimeline
-      :tramites="tramites"
-      v-model:fase-seleccionada="faseFiltro"
-    />
-
-    <!-- Barra de Herramientas y Filtro de Fases -->
-    <v-card variant="outlined" class="mb-4 pa-3 bg-surface rounded-lg">
-      <div class="d-flex align-center justify-space-between flex-wrap gap-2">
-        <div class="d-flex align-center gap-2">
-          <v-btn-toggle
-            v-model="faseFiltro"
-            mandatory="false"
-            density="compact"
-            color="primary"
-            variant="outlined"
-          >
-            <v-btn :value="null" size="small">Todos</v-btn>
-            <v-btn value="previo" size="small">Previos</v-btn>
-            <v-btn value="firma_otorgamiento" size="small">Firma</v-btn>
-            <v-btn value="posterior_fiscal" size="small">Posterior</v-btn>
-            <v-btn value="inscripcion_definitiva" size="small">Inscripción</v-btn>
-            <v-btn value="entrega_cliente" size="small">Entrega</v-btn>
-          </v-btn-toggle>
-
-          <v-chip v-if="faseFiltro" size="small" closable @click:close="faseFiltro = null">
-            Filtro activo
-          </v-chip>
-        </div>
-
-        <div class="d-flex align-center gap-2">
+    <section>
+      <div class="d-flex align-center justify-space-between flex-wrap ga-3 mb-3">
+        <h3 class="notaria-section-title ma-0">Gestoría y trámites por dependencia</h3>
+        <div class="d-flex flex-wrap ga-2">
           <v-btn
             v-if="tramites.length === 0"
-            color="secondary"
             variant="outlined"
+            color="primary"
             size="small"
+            class="text-none"
             prepend-icon="mdi-magic-staff"
             :loading="generandoPlantilla"
             @click="generarPlantilla"
           >
-            Sugerir Trámites por Acto
+            Sugerir trámites por acto
           </v-btn>
-
           <v-btn
             color="primary"
             variant="flat"
             size="small"
-            prepend-icon="mdi-plus"
-            @click="abrirNuevoTramite"
+            class="text-none"
+            prepend-icon="mdi-bank-plus"
+            @click="dialogoDependencia = true"
           >
-            Registrar Volante / Trámite
+            Iniciar gestión en dependencia
           </v-btn>
         </div>
       </div>
-    </v-card>
 
-    <!-- Tabla Detallada de Trámites -->
-    <v-card variant="outlined" class="rounded-lg">
-      <v-data-table
-        :headers="headers"
-        :items="tramitesFiltrados"
-        :loading="cargando"
-        density="comfortable"
-        hover
-        no-data-text="No hay trámites registrados para esta escritura."
+      <TramitesDependenciasCards
+        :key="escrituraId"
+        :escritura-id="escrituraId"
+        :tramites="tramitesConSemaforo"
+        :resumen-movimientos="resumenMovimientos"
+        @paso-agregado="recargarTramites"
       >
-        <!-- Columna Folio / Volante -->
-        <template #item.folio_dependencia="{ item }">
-          <div class="d-flex align-center">
-            <v-icon
-              :icon="item.folio_dependencia ? 'mdi-barcode-scan' : 'mdi-file-outline'"
-              size="18"
-              class="mr-2 text-medium-emphasis"
-            />
-            <div>
-              <div class="font-weight-medium text-body-2">
-                {{ item.folio_dependencia || 'Sin volante' }}
-              </div>
-              <div class="text-caption text-medium-emphasis">
-                {{ formatFecha(item.fecha_ingreso || item.fecha_solicitud) }}
-              </div>
-            </div>
-          </div>
-        </template>
-
-        <!-- Columna Trámite y Fase -->
-        <template #item.tipo_tramite_nombre="{ item }">
-          <div>
-            <div class="font-weight-bold text-body-2 text-primary">
-              {{ item.tipo_tramite_nombre || 'Trámite Notarial' }}
-            </div>
-            <div class="d-flex align-center gap-1 mt-1">
-              <v-chip size="x-small" variant="tonal" color="primary">
-                {{ labelFase(item.fase) }}
-              </v-chip>
-              <v-chip
-                v-if="item.fase === 'previo' && item.estado !== 'concluido_favorable'"
-                size="x-small"
-                color="warning"
-                variant="flat"
-              >
-                Requerido previo
-              </v-chip>
-            </div>
-          </div>
-        </template>
-
-        <!-- Columna Dependencia -->
-        <template #item.dependencia_sigla="{ item }">
-          <div>
-            <span class="font-weight-medium">{{ item.dependencia_sigla || 'Dependencia' }}</span>
-            <div v-if="item.cat_dependencias_oficiales?.portal_web" class="text-caption">
-              <a
-                :href="item.cat_dependencias_oficiales.portal_web"
-                target="_blank"
-                rel="noopener"
-                class="text-decoration-none text-primary"
-              >
-                Portal oficial <v-icon icon="mdi-open-in-new" size="12" />
-              </a>
-            </div>
-          </div>
-        </template>
-
-        <!-- Columna Custodia Actual -->
-        <template #item.custodia="{ item }">
-          <CustodiaTramiteBadge
-            :rol-custodio="item.custodia_actual_rol"
-            :custodio-nombre="item.custodio_nombre || item.responsable_nombre || 'Sin Asignar'"
-            :detenido-por-solventacion="item.detenido_por_solventacion"
-            :horas-en-custodia="item.horas_en_custodia || 0"
-            compacto
-          />
-        </template>
-
-        <!-- Columna Semáforo de Plazos -->
-        <template #item.semaforo="{ item }">
-          <div>
-            <v-chip
-              :color="item.semaforoColor"
-              size="small"
-              variant="flat"
-              class="font-weight-medium"
-            >
-              <v-icon
-                start
-                size="14"
-                :icon="iconoSegunSemaforo(item.semaforo)"
-              />
-              {{ item.semaforoEtiqueta }}
+        <template #default="{ tramite, resumenMovimiento }">
+          <div class="d-flex align-center flex-wrap ga-2 text-caption text-medium-emphasis">
+            <v-chip label size="small" variant="flat" :color="colorSegunEstado(tramite.estado)" class="tramite-marca font-weight-medium">
+              {{ resumenMovimiento?.ultimoPaso || tramite.tipo_tramite_nombre || 'Trámite notarial' }}
+              · {{ labelEstado(tramite.estado) }}
             </v-chip>
-            <div v-if="item.fecha_limite_estimada" class="text-caption text-medium-emphasis mt-1">
-              Límite: {{ formatFecha(item.fecha_limite_estimada) }}
-            </div>
+            <span v-if="resumenMovimiento && tramite.tipo_tramite_nombre && resumenMovimiento.ultimoPaso !== tramite.tipo_tramite_nombre">
+              {{ tramite.tipo_tramite_nombre }}
+            </span>
+            <span v-if="tramite.folio_dependencia" class="font-mono">
+              Folio: <strong class="text-primary">{{ tramite.folio_dependencia }}</strong>
+            </span>
+            <span v-if="tramite.estado === 'concluido_favorable' && tramite.fecha_conclusion" class="font-mono">
+              Cierre: {{ formatFecha(tramite.fecha_conclusion) }}
+            </span>
+            <span v-else class="font-mono">{{ formatFecha(resumenMovimiento?.fecha || tramite.fecha_ingreso || tramite.fecha_solicitud) }}</span>
+            <span>{{ labelFase(tramite.fase) }}</span>
+            <v-chip v-if="tramite.fecha_limite_estimada" size="x-small" variant="tonal" :color="tramite.semaforoColor">
+              {{ tramite.semaforoEtiqueta }} · {{ formatFecha(tramite.fecha_limite_estimada) }}
+            </v-chip>
+            <v-chip v-if="tramite.orden_pago_id" size="x-small" variant="tonal" color="primary">
+              Orden vinculada
+            </v-chip>
+            <CustodiaTramiteBadge
+              v-if="tramite.custodia_actual_rol || tramite.custodio_nombre || tramite.responsable_nombre"
+              :rol-custodio="tramite.custodia_actual_rol"
+              :custodio-nombre="tramite.custodio_nombre || tramite.responsable_nombre || 'Sin asignar'"
+              :detenido-por-solventacion="tramite.detenido_por_solventacion"
+              :horas-en-custodia="tramite.horas_en_custodia || 0"
+              compacto
+            />
           </div>
         </template>
-
-        <!-- Columna Estado -->
-        <template #item.estado="{ item }">
-          <v-chip
-            :color="colorSegunEstado(item.estado)"
-            size="small"
-            variant="tonal"
-            class="font-weight-medium"
-          >
-            {{ labelEstado(item.estado) }}
-          </v-chip>
+        <template #acciones="{ tramite }">
+          <v-menu location="bottom end">
+            <template #activator="{ props: menuProps }">
+              <v-btn
+                v-bind="menuProps"
+                icon="mdi-dots-vertical"
+                variant="text"
+                size="small"
+                :aria-label="`Acciones de ${tramite.tipo_tramite_nombre || 'trámite'}`"
+              />
+            </template>
+            <v-list density="compact">
+              <v-list-item title="Editar trámite" prepend-icon="mdi-pencil-outline" @click="abrirEditarTramite(tramite)" />
+              <v-list-item title="Gestionar custodia" prepend-icon="mdi-swap-horizontal" @click="abrirTurnado(tramite)" />
+              <v-list-item title="Bitácora de custodia" prepend-icon="mdi-history" @click="abrirBitacora(tramite)" />
+              <v-list-item
+                v-if="tramite.estado !== 'concluido_favorable' && tramite.estado !== 'rechazado_cancelado'"
+                title="Marcar como concluido"
+                prepend-icon="mdi-check"
+                @click="marcarConcluido(tramite)"
+              />
+              <v-list-item
+                v-if="tramite.estado === 'concluido_favorable'"
+                title="Reabrir trámite"
+                prepend-icon="mdi-lock-open-outline"
+                @click="reabrirTramite(tramite)"
+              />
+              <v-list-item
+                v-if="tramite.estado !== 'concluido_favorable' && tramite.estado !== 'rechazado_cancelado'"
+                :title="tramite.estado === 'prevenido_observado' ? 'Subsanar prevención' : 'Registrar prevención'"
+                prepend-icon="mdi-alert-circle-outline"
+                @click="abrirPrevencion(tramite)"
+              />
+              <v-list-item title="Eliminar trámite" prepend-icon="mdi-delete-outline" @click="confirmarEliminar(tramite)" />
+            </v-list>
+          </v-menu>
         </template>
+      </TramitesDependenciasCards>
+    </section>
 
-        <!-- Columna Orden de Pago (Módulo 08) -->
-        <template #item.orden_pago_id="{ item }">
-          <v-chip
-            v-if="item.orden_pago_id"
-            color="success"
-            size="x-small"
-            variant="outlined"
-            prepend-icon="mdi-cash-check"
-          >
-            Derechos Pagados
-          </v-chip>
-          <span v-else class="text-caption text-medium-emphasis">
-            Sin orden vinculada
-          </span>
-        </template>
+    <TramiteNuevaDependenciaModal
+      v-model="dialogoDependencia"
+      :dependencias-disponibles="dependenciasDisponibles"
+      @seleccionada="abrirNuevoTramite"
+    />
 
-        <!-- Columna Acciones -->
-        <template #item.acciones="{ item }">
-          <div class="d-flex align-center justify-end gap-1">
-            <!-- Turnado y Cadena de Custodia (Pasar Estafeta) -->
-            <v-tooltip :text="item.detenido_por_solventacion ? 'Solventar y Re-turnar al Gestor' : (item.custodia_actual_rol === 'gestor' ? 'Devolver / Gestionar Custodia' : 'Turnar a Gestor Notarial')" location="top">
-              <template #activator="{ props: tooltipProps }">
-                <v-btn
-                  v-bind="tooltipProps"
-                  :icon="item.detenido_por_solventacion ? 'mdi-alert-circle-check' : 'mdi-swap-horizontal-bold'"
-                  variant="text"
-                  size="small"
-                  :color="item.detenido_por_solventacion ? 'warning' : 'indigo'"
-                  @click="abrirTurnado(item)"
-                />
-              </template>
-            </v-tooltip>
-
-            <!-- Ver Bitácora de Turnado -->
-            <v-tooltip text="Ver Bitácora de Custodia" location="top">
-              <template #activator="{ props: tooltipProps }">
-                <v-btn
-                  v-bind="tooltipProps"
-                  icon="mdi-history"
-                  variant="text"
-                  size="small"
-                  color="blue-grey"
-                  @click="abrirBitacora(item)"
-                />
-              </template>
-            </v-tooltip>
-
-            <!-- Marcar Concluido si está en proceso o ingresado -->
-            <v-tooltip text="Marcar Concluido Favorable" location="top">
-              <template #activator="{ props: tooltipProps }">
-                <v-btn
-                  v-if="item.estado !== 'concluido_favorable'"
-                  v-bind="tooltipProps"
-                  icon="mdi-check"
-                  variant="text"
-                  size="small"
-                  color="success"
-                  @click="marcarConcluido(item)"
-                />
-              </template>
-            </v-tooltip>
-
-            <!-- Gestionar Prevención -->
-            <v-tooltip :text="item.estado === 'prevenido_observado' ? 'Subsanar Prevención' : 'Registrar Prevención'" location="top">
-              <template #activator="{ props: tooltipProps }">
-                <v-btn
-                  v-bind="tooltipProps"
-                  :icon="item.estado === 'prevenido_observado' ? 'mdi-check-decagram' : 'mdi-alert-circle-outline'"
-                  variant="text"
-                  size="small"
-                  :color="item.estado === 'prevenido_observado' ? 'primary' : 'warning'"
-                  @click="abrirPrevencion(item)"
-                />
-              </template>
-            </v-tooltip>
-
-            <!-- Editar -->
-            <v-tooltip text="Editar trámite y volante" location="top">
-              <template #activator="{ props: tooltipProps }">
-                <v-btn
-                  v-bind="tooltipProps"
-                  icon="mdi-pencil-outline"
-                  variant="text"
-                  size="small"
-                  color="primary"
-                  @click="abrirEditarTramite(item)"
-                />
-              </template>
-            </v-tooltip>
-
-            <!-- Eliminar -->
-            <v-tooltip text="Eliminar trámite" location="top">
-              <template #activator="{ props: tooltipProps }">
-                <v-btn
-                  v-bind="tooltipProps"
-                  icon="mdi-delete-outline"
-                  variant="text"
-                  size="small"
-                  color="error"
-                  @click="confirmarEliminar(item)"
-                />
-              </template>
-            </v-tooltip>
-          </div>
-        </template>
-      </v-data-table>
-    </v-card>
-
-    <!-- Modales -->
     <TramiteFormModal
       v-model="dialogoFormulario"
       :escritura-id="escrituraId"
       :tramite="tramiteSeleccionado"
-      @saved="onTramiteGuardado"
+      :dependencia-inicial-id="dependenciaInicialId"
+      @saved="recargarTramites"
     />
 
     <TramitePrevencionModal
       v-model="dialogoPrevencion"
       :tramite="tramiteSeleccionado"
-      @saved="onTramiteGuardado"
-    />
-
-    <OrdenPagoFormModal
-      v-model="dialogoOrdenPago"
-      :escritura-id="escrituraId"
-      :dependencias="dependenciasParaOrdenPago"
-      :dependencia-id-preseleccionada="ordenPagoPreseleccionada?.dependenciaId"
-      :concepto-preseleccionado="ordenPagoPreseleccionada?.concepto"
-      @saved="onOrdenPagoGuardada"
+      @saved="recargarTramites"
     />
 
     <!-- Modal de Turnado y Custodia -->
@@ -386,9 +190,7 @@
     <!-- Diálogo de Confirmación de Eliminación -->
     <v-dialog v-model="dialogoEliminar" max-width="450px">
       <v-card>
-        <v-card-title class="text-h6 text-error pa-4">
-          ¿Eliminar Trámite Notarial?
-        </v-card-title>
+        <NotariaModalHeader title="¿Eliminar Trámite Notarial?" />
         <v-card-text class="pa-4 pt-0">
           Se eliminará el trámite <strong>{{ tramiteAEliminar?.tipo_tramite_nombre }}</strong> y su historial asociado. Esta acción no se puede deshacer.
         </v-card-text>
@@ -407,23 +209,29 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
+import EscrituraTabHeader from '~/components/escrituras/EscrituraTabHeader.vue'
+import { ref, computed, watch } from 'vue'
 import { useTramites } from '~/composables/useTramites'
-import { useOrdenesPago } from '~/composables/useOrdenesPago'
 import { calcularSemaforoTramite } from '~/utils/diasHabiles'
 import TramitesDependenciasCards from '~/components/tramites/TramitesDependenciasCards.vue'
-import TramitesTimeline from '~/components/tramites/TramitesTimeline.vue'
+import TramiteNuevaDependenciaModal from '~/components/tramites/TramiteNuevaDependenciaModal.vue'
 import TramiteFormModal from '~/components/tramites/TramiteFormModal.vue'
 import TramitePrevencionModal from '~/components/tramites/TramitePrevencionModal.vue'
-import OrdenPagoFormModal from '~/components/ordenesPago/OrdenPagoFormModal.vue'
 import CustodiaTramiteBadge from '~/components/tramites/CustodiaTramiteBadge.vue'
 import TurnadoTramiteModal from '~/components/tramites/TurnadoTramiteModal.vue'
 import BitacoraTurnadoDrawer from '~/components/tramites/BitacoraTurnadoDrawer.vue'
 import type {
+  DependenciaOficial,
   FaseProcesal,
   EstadoTramite,
+  ResumenMovimientosTramite,
   TramiteResumen
 } from '~/types/tramites'
+import TotalesButton from '~/components/layout/TotalesButton.vue'
+import { useTotalesColapsables } from '~/composables/useTotalesColapsables'
+
+const { mostrarTotales, totalesId } = useTotalesColapsables()
 
 const props = defineProps<{
   escrituraId: string
@@ -432,14 +240,24 @@ const props = defineProps<{
 
 const {
   tramites,
-  cargando,
+  dependencias,
+  tiposTramite,
+  cargarCatalogos,
+  cargarPasosCatalogo,
+  cargarTarjetasDependencias,
+  cargarResumenMovimientosEscritura,
   cargarTramitesEscritura,
   cambiarEstadoTramite,
   eliminarTramite,
   generarPlantillaTramites
 } = useTramites()
 
-const faseFiltro = ref<FaseProcesal | null>(null)
+const resumenMovimientos = ref<Record<string, ResumenMovimientosTramite>>({})
+const dialogoDependencia = ref(false)
+const dependenciaInicialId = ref<string | null>(null)
+const dependenciasDisponibles = computed(() =>
+  dependencias.value.filter(dep => tiposTramite.value.some(tipo => tipo.dependencia_id === dep.id))
+)
 const dialogoFormulario = ref(false)
 const dialogoPrevencion = ref(false)
 const dialogoEliminar = ref(false)
@@ -475,17 +293,6 @@ async function onTurnadoExitoso() {
   await cargarTramitesEscritura(props.escrituraId)
 }
 
-const headers = [
-  { title: 'Folio / Volante', key: 'folio_dependencia', width: '180px' },
-  { title: 'Trámite y Fase', key: 'tipo_tramite_nombre', minWidth: '220px' },
-  { title: 'Dependencia', key: 'dependencia_sigla', width: '150px' },
-  { title: 'Custodia Actual', key: 'custodia', width: '190px' },
-  { title: 'Semáforo y Plazo', key: 'semaforo', width: '160px' },
-  { title: 'Estado', key: 'estado', width: '140px' },
-  { title: 'Derechos', key: 'orden_pago_id', width: '130px' },
-  { title: 'Acciones', key: 'acciones', sortable: false, align: 'end' as const, width: '210px' }
-]
-
 const conteoEnTramite = computed(() => {
   return tramites.value.filter(
     (t) => t.estado === 'en_proceso' || t.estado === 'ingresado_dependencia' || t.estado === 'solicitado'
@@ -502,13 +309,8 @@ const conteoPrevenidos = computed(() => {
   ).length
 })
 
-const tramitesFiltrados = computed(() => {
-  let lista = tramites.value
-  if (faseFiltro.value) {
-    lista = lista.filter((t) => t.fase === faseFiltro.value)
-  }
-
-  return lista.map((t) => {
+const tramitesConSemaforo = computed(() =>
+  tramites.value.map((t) => {
     const sem = calcularSemaforoTramite(t.fecha_limite_estimada, t.estado)
     return {
       ...t,
@@ -516,100 +318,38 @@ const tramitesFiltrados = computed(() => {
       semaforoEtiqueta: sem.etiqueta
     }
   })
-})
+)
 
-const { dependencias: dependenciasOrdenPago, cargarDependencias: cargarDepsOP } = useOrdenesPago()
-const { togglePasoEscritura, dependencias: dependenciasTramites } = useTramites()
-const dialogoOrdenPago = ref(false)
-const pasoActivoParaOP = ref<number | null>(null)
-const ordenPagoPreseleccionada = ref<{
-  dependenciaId?: string
-  concepto?: string
-  pasoId?: number
-} | null>(null)
-const dependenciasCardsRef = ref<any>(null)
-
-const dependenciasParaOrdenPago = computed(() => {
-  if (dependenciasOrdenPago.value && dependenciasOrdenPago.value.length > 0) {
-    return dependenciasOrdenPago.value
-  }
-  return dependenciasTramites.value || []
-})
-
-watch(dialogoOrdenPago, (abierto) => {
-  if (!abierto) {
-    ordenPagoPreseleccionada.value = null
-    pasoActivoParaOP.value = null
-  }
-})
-
-function abrirIniciarNuevaDependencia() {
-  dependenciasCardsRef.value?.abrirNuevaDependenciaModal()
-}
-
-function onSolicitarOrdenPago(datos: { dependenciaId?: string; concepto?: string; pasoId?: number }) {
-  ordenPagoPreseleccionada.value = datos
-  if (datos.pasoId) {
-    pasoActivoParaOP.value = datos.pasoId
-  }
-  dialogoOrdenPago.value = true
-}
-
-async function onPasoAgregado() {
+async function recargarTramites() {
+  const escrituraId = props.escrituraId
+  if (!escrituraId) return
   await Promise.all([
-    cargarTramites(),
-    dependenciasCardsRef.value?.recargar?.()
+    cargarTramitesEscritura(escrituraId),
+    cargarTarjetasDependencias(escrituraId),
+    cargarResumenMovimientosEscritura(escrituraId).then(resumen => {
+      if (escrituraId === props.escrituraId) resumenMovimientos.value = resumen
+    }).catch(() => {
+      if (escrituraId === props.escrituraId) resumenMovimientos.value = {}
+    })
   ])
 }
 
-function onAbrirOrdenPagoPaso(data: { pasoId: number; dependenciaClave: number; concepto: string; dependenciaId?: string }) {
-  pasoActivoParaOP.value = data.pasoId
-  let depId = data.dependenciaId
-  if (!depId) {
-    const depMatch = dependenciasTramites.value.find((d) => d.clave_numerica === data.dependenciaClave)
-    depId = depMatch?.id
-  }
-  ordenPagoPreseleccionada.value = {
-    dependenciaId: depId,
-    concepto: data.concepto,
-    pasoId: data.pasoId
-  }
-  dialogoOrdenPago.value = true
-}
+watch(() => props.escrituraId, async () => {
+  resumenMovimientos.value = {}
+  if (!props.escrituraId) return
+  await Promise.all([cargarCatalogos(), cargarPasosCatalogo()])
+  await recargarTramites()
+}, { immediate: true })
 
-async function onOrdenPagoGuardada(data: any, ordenId?: string) {
-  if (pasoActivoParaOP.value && ordenId) {
-    await togglePasoEscritura(props.escrituraId, pasoActivoParaOP.value, true, ordenId)
-  }
-  ordenPagoPreseleccionada.value = null
-  pasoActivoParaOP.value = null
-  await Promise.all([
-    cargarTramites(),
-    dependenciasCardsRef.value?.recargar?.()
-  ])
-}
-
-onMounted(async () => {
-  await Promise.all([
-    cargarTramites(),
-    cargarDepsOP(),
-    dependenciasCardsRef.value?.recargar?.()
-  ])
-})
-
-async function cargarTramites() {
-  if (props.escrituraId) {
-    await cargarTramitesEscritura(props.escrituraId)
-  }
-}
-
-function abrirNuevoTramite() {
+function abrirNuevoTramite(dependencia: DependenciaOficial) {
   tramiteSeleccionado.value = null
+  dependenciaInicialId.value = dependencia.id
   dialogoFormulario.value = true
 }
 
 function abrirEditarTramite(tramite: TramiteResumen) {
   tramiteSeleccionado.value = tramite
+  dependenciaInicialId.value = null
   dialogoFormulario.value = true
 }
 
@@ -620,7 +360,12 @@ function abrirPrevencion(tramite: TramiteResumen) {
 
 async function marcarConcluido(tramite: TramiteResumen) {
   await cambiarEstadoTramite(tramite.id, 'concluido_favorable')
-  await cargarTramites()
+  await recargarTramites()
+}
+
+async function reabrirTramite(tramite: TramiteResumen) {
+  await cambiarEstadoTramite(tramite.id, 'en_proceso')
+  await recargarTramites()
 }
 
 function confirmarEliminar(tramite: TramiteResumen) {
@@ -634,7 +379,7 @@ async function ejecutarEliminar() {
   try {
     await eliminarTramite(tramiteAEliminar.value.id)
     dialogoEliminar.value = false
-    await cargarTramites()
+    await recargarTramites()
   } finally {
     eliminando.value = false
   }
@@ -644,17 +389,10 @@ async function generarPlantilla() {
   generandoPlantilla.value = true
   try {
     await generarPlantillaTramites(props.escrituraId)
-    await cargarTramites()
+    await recargarTramites()
   } finally {
     generandoPlantilla.value = false
   }
-}
-
-async function onTramiteGuardado() {
-  await Promise.all([
-    cargarTramites(),
-    dependenciasCardsRef.value?.recargar?.()
-  ])
 }
 
 function labelFase(fase: FaseProcesal): string {
@@ -694,13 +432,6 @@ function colorSegunEstado(estado: EstadoTramite): string {
   return mapa[estado] || 'grey'
 }
 
-function iconoSegunSemaforo(semaforo?: string): string {
-  if (semaforo === 'azul' || semaforo === 'verde') return 'mdi-check-circle'
-  if (semaforo === 'amarillo') return 'mdi-clock-alert-outline'
-  if (semaforo === 'rojo') return 'mdi-alert-circle'
-  return 'mdi-circle-outline'
-}
-
 function formatFecha(fecha?: string | null): string {
   if (!fecha) return ''
   const partes = fecha.split('T')[0].split('-')
@@ -710,14 +441,3 @@ function formatFecha(fecha?: string | null): string {
   return fecha
 }
 </script>
-
-<style scoped>
-.metric-card {
-  border-radius: 8px;
-  background-color: #faf9fc;
-}
-
-.border-warning {
-  border: 1px solid #c98a2c !important;
-}
-</style>

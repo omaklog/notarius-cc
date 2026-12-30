@@ -1,5 +1,7 @@
 # Contract: 06-expedientes Interface
 
+La pestaña consulta `v_expediente_escritura`, carga archivos en `expedientes` y registra descargas. Los tipos y las RPC de evaluación, cotejo y dispensa se conservan por compatibilidad histórica y quedan fuera del flujo de expediente y de protocolización.
+
 ## 1. Tipos TypeScript e Interfaces del Dominio
 
 ```typescript
@@ -103,6 +105,7 @@ export interface ExpedienteItemConsolidado {
   origen_documento: "escritura" | "compareciente";
   compareciente_id?: string | null;
   compareciente_nombre?: string | null;
+  puede_eliminar?: boolean;
 }
 ```
 
@@ -136,3 +139,7 @@ export interface ExpedienteItemConsolidado {
   - `p_documentos_ids: uuid[]`
   - `p_bytes: bigint`
 - **Retorno**: `uuid` (ID del log de auditoría insertado).
+
+### 2.5 `fn_retirar_documento_expediente`
+
+Recibe `p_escritura_id` y `p_documento_id`. Requiere permiso de lectura y edición de la escritura. Registra el retiro de un adjunto propio del instrumento sin cotejo, lo excluye de la vista y conserva el archivo original. Repetir una solicitud autorizada no duplica el registro.

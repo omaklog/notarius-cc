@@ -11,6 +11,20 @@ import type {
 } from '~/types/ordenesPago'
 import { calcularSemaforoLineaCaptura } from '~/utils/ordenesPagoUtils'
 
+const columnasOrdenPago = [
+  'id, folio, escritura_id, tramite_id, dependencia_id',
+  'concepto, monto, linea_captura, fecha_emision_linea, fecha_vencimiento_linea',
+  'estado, metodo_pago, folio_autorizacion_bancaria, fecha_pago, pagado_por, comprobante_documento_id',
+  'observaciones, motivo_cancelacion, created_by, created_at, updated_at',
+].join(', ')
+
+const columnasResumenOrdenPago = [
+  columnasOrdenPago,
+  'escritura_instrumento, escritura_expediente, acto_nombre, tramite_folio',
+  'dependencia_sigla, dependencia_nombre, dependencia_portal_web',
+  'pagado_por_nombre, comprobante_archivo_nombre, comprobante_ruta_storage, dias_restantes, semaforo',
+].join(', ')
+
 export function useOrdenesPago(escrituraId?: MaybeRef<string | undefined>) {
   const supabase = useSupabaseClient()
   const ordenes = ref<OrdenPago[]>([])
@@ -111,7 +125,7 @@ export function useOrdenesPago(escrituraId?: MaybeRef<string | undefined>) {
 
     try {
       const escId = unref(escrituraId)
-      let query = supabase.from('v_ordenes_pago_resumen').select('*')
+      let query = supabase.from('v_ordenes_pago_resumen').select(columnasResumenOrdenPago)
 
       if (escId) {
         query = query.eq('escritura_id', escId)
@@ -123,10 +137,6 @@ export function useOrdenesPago(escrituraId?: MaybeRef<string | undefined>) {
 
       if (filtros?.dependencia_id && filtros.dependencia_id !== 'todas') {
         query = query.eq('dependencia_id', filtros.dependencia_id)
-      }
-
-      if (filtros?.quien_cubre && filtros.quien_cubre !== 'todos') {
-        query = query.eq('quien_cubre', filtros.quien_cubre)
       }
 
       if (filtros?.fecha_desde) {
@@ -146,7 +156,7 @@ export function useOrdenesPago(escrituraId?: MaybeRef<string | undefined>) {
         console.warn('Fallback a tabla ordenes_pago:', qError.message)
         let fallbackQuery = supabase
           .from('ordenes_pago')
-          .select('*, dependencia:cat_dependencias_oficiales(id, sigla, nombre, portal_web)')
+          .select(`${columnasOrdenPago}, dependencia:cat_dependencias_oficiales(id, sigla, nombre, portal_web)`)
         if (escId) fallbackQuery = fallbackQuery.eq('escritura_id', escId)
         const { data: fbData, error: fbError } = await fallbackQuery
         if (fbError) throw fbError
@@ -193,7 +203,7 @@ export function useOrdenesPago(escrituraId?: MaybeRef<string | undefined>) {
     error.value = null
 
     try {
-      const payload: any = {
+      const payload = {
         escritura_id: data.escritura_id,
         tramite_id: data.tramite_id || null,
         dependencia_id: data.dependencia_id,
@@ -202,7 +212,6 @@ export function useOrdenesPago(escrituraId?: MaybeRef<string | undefined>) {
         linea_captura: data.linea_captura ? data.linea_captura.trim() : null,
         fecha_emision_linea: data.fecha_emision_linea || new Date().toISOString().slice(0, 10),
         fecha_vencimiento_linea: data.fecha_vencimiento_linea || null,
-        quien_cubre: data.quien_cubre || 'adquirente',
         observaciones: data.observaciones ? data.observaciones.trim() : null,
       }
 
@@ -213,7 +222,7 @@ export function useOrdenesPago(escrituraId?: MaybeRef<string | undefined>) {
           .from('ordenes_pago')
           .update(payload)
           .eq('id', ordenId)
-          .select()
+          .select(columnasOrdenPago)
           .single()
 
         if (updateErr) throw updateErr
@@ -222,7 +231,7 @@ export function useOrdenesPago(escrituraId?: MaybeRef<string | undefined>) {
         const { data: insertRes, error: insertErr } = await supabase
           .from('ordenes_pago')
           .insert(payload)
-          .select()
+          .select(columnasOrdenPago)
           .single()
 
         if (insertErr) throw insertErr
@@ -313,14 +322,14 @@ export function useOrdenesPago(escrituraId?: MaybeRef<string | undefined>) {
     try {
       const { data, error: qError } = await supabase
         .from('v_ordenes_pago_resumen')
-        .select('*')
+        .select(columnasResumenOrdenPago)
         .eq('id', ordenId)
         .single()
 
       if (qError) {
         const { data: fbData, error: fbError } = await supabase
           .from('ordenes_pago')
-          .select('*, dependencia:cat_dependencias_oficiales(*)')
+          .select(`${columnasOrdenPago}, dependencia:cat_dependencias_oficiales(*)`)
           .eq('id', ordenId)
           .single()
         if (fbError) return null

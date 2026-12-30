@@ -1,73 +1,102 @@
 <template>
-  <div class="georreferenciacion-tab">
-    <!-- Banner de Validación para Actos Traslativos (Regla G de Protocolización) -->
-    <v-alert
-      v-if="tieneGeorreferenciacionValida"
-      type="success"
-      variant="tonal"
-      density="comfortable"
-      class="mb-4"
-      icon="mdi-check-decagram"
+  <div class="georreferenciacion-tab" :class="{ 'georreferenciacion-tab--fullscreen': isFullscreen }">
+    <NotariaModalHeader
+      title="Ubicación del predio"
+      icon="mdi-map-marker-outline"
+      :description="instrumento == null ? undefined : `Instrumento ${instrumento}`"
+      v-if="isFullscreen"
+      class="geo-screen-header"
     >
-      <div class="d-flex align-center justify-space-between flex-wrap gap-2">
-        <div>
-          <strong>Requisito de Protocolización Cumplido:</strong>
-          La escritura cuenta con delimitación geográfica poligonal válida.
-        </div>
-        <v-chip size="small" color="success" variant="flat" class="font-weight-medium">
-          {{ predios.length }} {{ predios.length === 1 ? 'predio registrado' : 'predios registrados' }}
-        </v-chip>
-      </div>
-    </v-alert>
-
-    <v-alert
-      v-else
-      type="warning"
-      variant="tonal"
-      density="comfortable"
-      class="mb-4"
-      icon="mdi-alert-circle-outline"
-    >
-      <div class="d-flex align-center justify-space-between flex-wrap gap-2">
-        <div>
-          <strong>Acto Traslativo de Dominio:</strong>
-          Se requiere delimitar al menos un predio con geometría poligonal en el mapa para habilitar la protocolización de este instrumento.
-        </div>
-        <div class="d-flex align-center gap-2">
-          <v-chip size="small" color="warning" variant="flat" class="font-weight-medium">
-            Pendiente de Delimitar
-          </v-chip>
+      <template #actions>
+        <div class="geo-screen-header__acciones" role="group" aria-label="Acciones de pantalla completa">
+          <label v-if="predioActivo" class="geo-lote-select">
+            <span class="geo-lote-select__etiqueta">Lote:</span>
+            <span class="geo-lote-select__campo">
+              <select
+                aria-label="Lote"
+                :title="predioActivo.id ? predioActivo.etiqueta : predioForm.etiqueta"
+                :value="predioActivo.id"
+                :disabled="guardando || cargando"
+                @change="seleccionarLoteDesdeLista"
+              >
+                <option v-if="!predioActivo.id" value="">{{ predioForm.etiqueta || 'Nuevo predio' }} (Borrador)</option>
+                <option v-for="predio in predios" :key="predio.id" :value="predio.id">{{ predio.etiqueta || 'Sin nombre' }}</option>
+              </select>
+              <v-icon icon="mdi-chevron-down" size="16" aria-hidden="true" />
+            </span>
+          </label>
           <v-btn
+            v-if="!readOnly"
+            variant="outlined"
             size="small"
-            color="warning"
-            variant="tonal"
-            prepend-icon="mdi-map-marker-account-outline"
-            class="text-capitalize font-weight-bold"
-            @click="abrirNotificarUbicacionPredial"
+            class="text-none geo-screen-header__agregar"
+            aria-label="Agregar lote"
+            title="Agregar lote"
+            :disabled="guardando || cargando"
+            @click="agregarNuevoLote"
           >
-            Citar Compareciente
+            <v-icon icon="mdi-plus" size="17" aria-hidden="true" />
+            <span>Agregar lote</span>
           </v-btn>
+          <span class="geo-screen-header__separador" aria-hidden="true" />
+          <v-btn
+            icon="mdi-close"
+            variant="text"
+            class="geo-screen-header__salir"
+            aria-label="Cerrar pantalla completa"
+            title="Salir de pantalla completa"
+            @click="toggleFullscreen"
+          />
         </div>
-      </div>
-    </v-alert>
+      </template>
+    </NotariaModalHeader>
+    <EscrituraTabHeader
+      v-if="!isFullscreen"
+      class="geo-titulo"
+      title="Georreferenciación y polígono catastral"
+      :description="tieneGeorreferenciacionValida
+        ? `Requisito de Protocolización Cumplido · ${predios.length} ${predios.length === 1 ? 'predio registrado' : 'predios registrados'}`
+        : 'Delimita un predio para protocolizar.'"
+    >
+      <template v-if="!cargando" #status>
+        <v-chip :color="tieneGeorreferenciacionValida ? 'success' : 'warning'" size="small" variant="tonal">
+          {{ tieneGeorreferenciacionValida ? 'Predio delimitado' : 'Pendiente de Delimitar' }}
+        </v-chip>
+      </template>
+      <template v-if="predioActivo && !cargando" #actions>
+        <v-btn
+          color="primary"
+          variant="outlined"
+          size="small"
+          prepend-icon="mdi-map-marker-account-outline"
+          class="text-none"
+          aria-label="Citar para Ubicación"
+          title="Citar para Ubicación"
+          :disabled="guardando"
+          @click="abrirNotificarUbicacionPredial"
+        >
+          Citar para Ubicación
+        </v-btn>
+      </template>
+    </EscrituraTabHeader>
 
-    <!-- Barra de Selección de Predios / Subdivisiones -->
-    <v-card variant="outlined" class="pa-3 mb-4 rounded-lg bg-surface">
-      <div class="d-flex align-center justify-space-between flex-wrap gap-3">
-        <!-- Selector de Lotes (Chips) -->
-        <div class="d-flex align-center flex-wrap gap-2">
-          <span class="text-caption font-weight-bold text-grey-darken-2 mr-1">
-            <v-icon icon="mdi-home-city-outline" size="18" class="mr-1 text-primary" />
-            Lotes / Predios:
-          </span>
-
+    <v-card
+      v-if="!isFullscreen && predioActivo"
+      variant="outlined"
+      class="escritura-tab-card geo-toolbar mb-3"
+    >
+      <div class="geo-toolbar__lotes">
+        <div class="geo-lotes" role="group" aria-label="Lotes y predios">
           <v-chip
             v-for="p in predios"
             :key="p.id || p.etiqueta"
+            tag="button"
+            type="button"
             :color="predioActivo?.id === p.id && p.id ? 'primary' : 'default'"
             :variant="predioActivo?.id === p.id && p.id ? 'flat' : 'outlined'"
             filter
             class="font-weight-medium cursor-pointer"
+            :aria-pressed="Boolean(p.id && predioActivo?.id === p.id)"
             @click="alSeleccionarLote(p)"
           >
             <v-icon
@@ -80,7 +109,6 @@
               ({{ formatearNumero(p.superficie_terreno_m2) }} m²)
             </span>
           </v-chip>
-
           <!-- Chip para predio nuevo borrador no guardado -->
           <v-chip
             v-if="predioActivo && !predioActivo.id"
@@ -91,89 +119,34 @@
             <v-icon start icon="mdi-plus" size="16" />
             {{ predioForm.etiqueta || 'Nuevo Predio' }} (Borrador)
           </v-chip>
-
-          <v-btn
-            v-if="!readOnly"
-            variant="tonal"
-            color="primary"
-            size="small"
-            prepend-icon="mdi-plus"
-            class="text-capitalize font-weight-medium ml-1"
-            :disabled="guardando || cargando"
-            @click="agregarNuevoLote"
-          >
-            Agregar Lote / Subdivisión
-          </v-btn>
         </div>
-
-        <!-- Acciones Principales del Predio Activo -->
-        <div v-if="predioActivo" class="d-flex align-center gap-2 flex-wrap">
-          <!-- Botón Cédula Técnica Notarial PDF -->
-          <v-btn
-            color="secondary"
-            variant="tonal"
-            size="small"
-            prepend-icon="mdi-file-pdf-box"
-            class="text-capitalize font-weight-bold"
-            :loading="generandoPdf"
-            :disabled="guardando || cargando"
-            @click="abrirModalReportePdf"
-          >
-            Cédula PDF
-          </v-btn>
-
-          <!-- Botón Citar para Ubicación Predial -->
-          <v-btn
-            color="info"
-            variant="tonal"
-            size="small"
-            prepend-icon="mdi-map-marker-account-outline"
-            class="text-capitalize font-weight-bold"
-            :disabled="guardando || cargando"
-            @click="abrirNotificarUbicacionPredial"
-          >
-            Citar para Ubicación
-          </v-btn>
-
-          <!-- Botón Pantalla Completa -->
-          <v-btn
-            variant="outlined"
-            color="primary"
-            size="small"
-            :prepend-icon="isFullscreen ? 'mdi-fullscreen-exit' : 'mdi-fullscreen'"
-            class="text-capitalize font-weight-medium"
-            @click="toggleFullscreen"
-          >
-            {{ isFullscreen ? 'Salir Pantalla Completa' : 'Pantalla Completa' }}
-          </v-btn>
-
-          <v-btn
-            v-if="!readOnly && predioActivo.id"
-            variant="text"
-            color="error"
-            size="small"
-            prepend-icon="mdi-trash-can-outline"
-            class="text-capitalize"
-            :disabled="guardando"
-            @click="confirmarEliminarLote(predioActivo)"
-          >
-            Eliminar Lote
-          </v-btn>
-
-          <v-btn
-            v-if="!readOnly"
-            color="primary"
-            variant="elevated"
-            size="small"
-            prepend-icon="mdi-content-save-outline"
-            class="text-capitalize font-weight-bold"
-            :loading="guardando"
-            :disabled="guardando || cargando"
-            @click="guardarPredioActual"
-          >
-            Guardar Predio
-          </v-btn>
-        </div>
+        <v-btn
+          v-if="!readOnly"
+          variant="text"
+          color="primary"
+          size="small"
+          prepend-icon="mdi-plus"
+          class="text-none"
+          :disabled="guardando || cargando"
+          @click="agregarNuevoLote"
+        >
+          Agregar lote
+        </v-btn>
+      </div>
+      <div class="geo-toolbar__actions">
+        <v-btn
+          v-if="predioActivo"
+          variant="outlined"
+          color="primary"
+          size="small"
+          class="geo-fullscreen text-none"
+          aria-label="Pantalla completa"
+          title="Pantalla completa"
+          @click="toggleFullscreen"
+        >
+          <v-icon icon="mdi-fullscreen" size="18" />
+          <span class="d-none d-sm-inline ml-1">Pantalla completa</span>
+        </v-btn>
       </div>
     </v-card>
 
@@ -184,34 +157,34 @@
     </div>
 
     <!-- Contenido Principal: Mapa + Panel de Datos -->
-    <div v-else-if="predioActivo">
-      <v-row density="comfortable">
+    <div v-else-if="predioActivo" class="geo-workspace">
+      <v-row density="comfortable" class="geo-workspace__row">
         <!-- Columna Izquierda: Mapa Interactivo Leaflet -->
-        <v-col cols="12" :lg="isFullscreen ? 8 : 8">
-          <v-card variant="outlined" class="rounded-lg pa-3 bg-surface d-flex flex-column h-100">
-            <div class="d-flex align-center justify-space-between mb-2">
-              <div class="text-subtitle-2 font-weight-bold text-grey-darken-4 d-flex align-center">
-                <v-icon icon="mdi-map-marker-radius-outline" size="20" class="mr-1.5 text-primary" />
-                <span>Delimitación Poligonal del Terreno</span>
-              </div>
-            </div>
-
+        <v-col cols="12" :lg="isFullscreen ? 12 : 8" class="geo-workspace__mapa">
+          <v-card variant="outlined" class="escritura-tab-card geo-map-card" :class="{ 'geo-map-card--fullscreen': isFullscreen }">
             <!-- Mapa montado bajo ClientOnly para evitar errores SSR de Leaflet -->
-            <div class="flex-grow-1" :style="{ minHeight: isFullscreen ? '620px' : '500px' }">
+            <div class="geo-map" :class="{ 'geo-map--fullscreen': isFullscreen }">
               <ClientOnly>
                 <PredioMapaLeaflet
                   ref="mapaRef"
                   v-model="coordenadasAnillo"
                   :predios="predios"
                   :predio-activo-id="predioActivo.id"
+                  :seleccion-mapa="seleccionMapa"
                   :editable="!readOnly"
+                  :fullscreen="isFullscreen"
                   @change="alModificarCoordenadas"
-                />
+                  @inicio-dibujo="despejarMapaParaDibujar"
+                  @cancelar-dibujo="restaurarPanelAlCancelarDibujo"
+                >
+                  <template #overlay>
+                    <div ref="geoMapOverlay" class="geo-map-overlay" />
+                  </template>
+                </PredioMapaLeaflet>
                 <template #fallback>
                   <v-sheet
-                    :height="isFullscreen ? 620 : 500"
-                    color="grey-lighten-4"
-                    class="d-flex flex-column align-center justify-center rounded-lg border border-dashed border-grey-lighten-2"
+                    color="surface-variant"
+                    class="geo-map__placeholder d-flex flex-column align-center justify-center rounded-lg border border-dashed border-grey-lighten-2"
                   >
                     <v-progress-circular indeterminate color="primary" size="36" class="mb-2" />
                     <span class="text-caption text-grey-darken-1">Cargando mapa interactivo...</span>
@@ -219,104 +192,203 @@
                 </template>
               </ClientOnly>
             </div>
+          </v-card>
 
-            <!-- Ficha Técnica Inferior de Superficie -->
-            <v-sheet
-              color="grey-lighten-5"
-              class="pa-3 mt-3 rounded-lg border border-grey-lighten-2 d-flex align-center justify-space-between flex-wrap gap-2"
-            >
-              <div class="d-flex align-center gap-2">
-                <v-icon icon="mdi-ruler-square" size="22" color="primary" />
+          <Teleport :to="geoPanelAcciones ?? 'body'" :disabled="isFullscreen || !geoPanelAcciones">
+            <v-card :tag="isFullscreen ? 'footer' : 'div'" variant="outlined" class="geo-map-footer" :class="{ 'geo-map-footer--panel': !isFullscreen }">
+              <div v-if="isFullscreen" class="geo-map-footer__summary">
+                <v-icon :color="requisitoGuardado ? 'warning' : 'success'" icon="mdi-circle" size="8" />
                 <div>
-                  <div class="text-caption text-grey-darken-1">Superficie Terreno Calculada:</div>
-                  <div class="text-subtitle-2 font-weight-bold text-grey-darken-4">
-                    {{ predioForm.superficie_terreno_m2 ? formatearNumero(predioForm.superficie_terreno_m2) + ' m²' : '0.00 m²' }}
-                    <span class="text-caption text-primary font-weight-regular ml-1">
-                      (Cálculo aproximado satelital)
-                    </span>
-                  </div>
+                  <strong>{{ predioForm.superficie_terreno_m2
+                    ? `${formatearNumero(predioForm.superficie_terreno_m2)} m² calculados`
+                    : 'Sin superficie calculada' }}</strong>
+                  <span v-if="!readOnly && !cargando && requisitoGuardado" role="status"> {{ requisitoGuardado }}</span>
                 </div>
               </div>
-
-              <div v-if="coordenadasAnillo.length >= 3" class="text-caption text-grey-darken-2">
-                Polígono cerrado con orientación geográfica
+              <p v-if="!isFullscreen && !readOnly && requisitoGuardado" class="geo-save-hint text-caption" role="status">
+                {{ requisitoGuardado }}
+              </p>
+              <div class="geo-secondary-actions" role="group" aria-label="Acciones del predio">
+                <!-- Reservar la posición del botón para la animación de cierre del panel. -->
+                <v-btn
+                  v-if="isFullscreen"
+                  :id="geoDetailsButtonId"
+                  variant="outlined"
+                  color="primary"
+                  size="small"
+                  class="text-none geo-icono-movil"
+                  :style="{ visibility: detallesFullscreen ? 'hidden' : undefined }"
+                  :prepend-icon="readOnly ? 'mdi-form-textbox' : 'mdi-pencil-outline'"
+                  :aria-label="readOnly ? 'Ver datos del predio' : 'Editar datos del predio'"
+                  :title="readOnly ? 'Ver datos del predio' : 'Editar datos del predio'"
+                  :aria-expanded="detallesFullscreen"
+                  :aria-controls="geoDetailsId"
+                  @click="mostrarDetalles(true)"
+                >
+                  <span>{{ readOnly ? 'Ver datos del predio' : 'Editar datos del predio' }}</span>
+                </v-btn>
+                <v-btn
+                  v-if="!readOnly"
+                  variant="flat"
+                  color="primary"
+                  size="small"
+                  prepend-icon="mdi-content-save-outline"
+                  class="text-none geo-guardar-predio"
+                  :loading="guardando"
+                  :disabled="guardando || cargando || Boolean(requisitoGuardado)"
+                  @click="guardarPredioActual()"
+                >
+                  Guardar Predio
+                </v-btn>
               </div>
-              <div v-else class="text-caption text-warning d-flex align-center">
-                <v-icon icon="mdi-alert" size="16" class="mr-1" />
-                Se requieren al menos 3 vértices para calcular el área
-              </div>
-            </v-sheet>
-          </v-card>
+            </v-card>
+          </Teleport>
         </v-col>
 
-        <!-- Columna Derecha: Ficha Técnica, Fachada y Colindancias -->
-        <v-col cols="12" :lg="isFullscreen ? 4 : 4">
-          <div class="d-flex flex-column gap-3">
-            <!-- Tarjeta: Datos Generales del Lote -->
-            <v-card variant="outlined" class="pa-4 rounded-lg bg-surface">
-              <div class="text-subtitle-2 font-weight-bold text-grey-darken-4 mb-3 d-flex align-center">
-                <v-icon icon="mdi-information-outline" size="18" class="mr-1.5 text-primary" />
-                <span>Datos del Lote / Fracción</span>
+        <!-- Panel de datos del predio, compartido con pantalla completa -->
+        <v-col :hidden="isFullscreen" class="geo-details-column" cols="12" lg="4">
+          <Teleport :to="geoMapOverlay ?? 'body'" :disabled="!isFullscreen || !geoMapOverlay">
+            <section
+              :id="geoDetailsId"
+              :hidden="isFullscreen && !detallesFullscreen"
+              class="geo-details-panel"
+              :class="{ 'geo-details-floating': isFullscreen }"
+              aria-label="Datos del predio"
+              @keydown.esc="cerrarDetallesConEscape"
+            >
+              <header class="geo-details-panel__header">
+                <h3 class="notaria-card-title text-primary ma-0">Datos del predio</h3>
+                <v-btn
+                  v-if="isFullscreen"
+                  icon="mdi-close"
+                  variant="text"
+                  size="small"
+                  density="compact"
+                  aria-label="Cerrar datos del predio"
+                  @click="mostrarDetalles(false)"
+                />
+                <div v-else class="geo-acciones-cabecera">
+                  <v-btn
+                    color="primary"
+                    variant="outlined"
+                    size="small"
+                    prepend-icon="mdi-file-pdf-box"
+                    class="text-none"
+                    aria-label="Cédula PDF"
+                    title="Cédula PDF"
+                    :loading="generandoPdf"
+                    :disabled="guardando || cargando"
+                    @click="abrirModalReportePdf"
+                  >
+                    Cédula PDF
+                  </v-btn>
+                  <v-btn
+                    v-if="!readOnly && predioActivo.id"
+                    color="error"
+                    variant="outlined"
+                    size="small"
+                    prepend-icon="mdi-trash-can-outline"
+                    class="text-none"
+                    aria-label="Eliminar Lote"
+                    :disabled="guardando"
+                    @click="confirmarEliminarLote(predioActivo)"
+                  >
+                    Eliminar lote
+                  </v-btn>
+                </div>
+              </header>
+              <v-tabs v-model="seccionDetalles" aria-label="Secciones de datos del predio" class="geo-detail-tabs" :height="32">
+                <v-tab :id="`${geoDetailsId}-tab-datos`" :aria-controls="`${geoDetailsId}-datos`" value="datos">Datos</v-tab>
+                <v-tab :id="`${geoDetailsId}-tab-colindancias`" :aria-controls="`${geoDetailsId}-colindancias`" value="colindancias">Colindancias</v-tab>
+                <v-tab :id="`${geoDetailsId}-tab-fachada`" :aria-controls="`${geoDetailsId}-fachada`" value="fachada">Fachada</v-tab>
+              </v-tabs>
+              <div class="geo-details">
+                <!-- Tarjeta: Datos Generales del Lote -->
+                <v-card v-show="seccionDetalles === 'datos'" :id="`${geoDetailsId}-datos`" role="tabpanel"
+                  :aria-labelledby="`${geoDetailsId}-tab-datos`" variant="outlined" class="escritura-tab-card geo-main-fields pa-4"
+                >
+                  <div v-if="!isFullscreen" class="geo-main-fields__wide geo-area-calculada">
+                    <div>
+                      <div class="notaria-metric-label">Superficie calculada del polígono</div>
+                      <strong v-if="predioForm.superficie_terreno_m2" class="geo-area-calculada__valor">
+                        {{ formatearNumero(predioForm.superficie_terreno_m2) }} m²
+                      </strong>
+                      <span v-else class="text-body-2">Sin superficie calculada</span>
+                    </div>
+                    <v-icon icon="mdi-ruler-square" size="20" aria-hidden="true" />
+                  </div>
+                  <h3 v-else class="notaria-card-title text-primary mt-0 mb-3 d-flex align-center geo-main-fields__wide">
+                    <v-icon icon="mdi-information-outline" size="18" class="mr-1.5 text-primary" />
+                    <span>Datos del lote o fracción</span>
+                  </h3>
+
+                  <v-text-field
+                    v-model="predioForm.etiqueta"
+                    label="Identificador del lote *"
+                    placeholder="Ej: Predio Principal, Lote 4B, Fracción Norte"
+                    variant="outlined"
+                    density="compact"
+                    class="geo-main-fields__item"
+                    :disabled="readOnly"
+                    hide-details
+                  />
+
+                  <v-text-field
+                    v-model.number="predioForm.superficie_declarada_m2"
+                    :label="isFullscreen ? 'Superficie (m²)' : 'Superficie declarada (m²)'"
+                    placeholder="Ej: 250.00 (Opcional)"
+                    type="number"
+                    step="0.01"
+                    variant="outlined"
+                    density="compact"
+                    class="geo-main-fields__item"
+                    :disabled="readOnly"
+                    hide-details
+                  />
+
+                  <v-textarea
+                    v-model="predioForm.descripcion"
+                    label="Ubicación o referencias"
+                    placeholder="Notas adicionales sobre el predio o acceso..."
+                    variant="outlined"
+                    density="compact"
+                    :rows="isFullscreen ? 2 : 4"
+                    class="geo-main-fields__wide"
+                    :disabled="readOnly"
+                    hide-details
+                  />
+                </v-card>
+
+                <!-- Tarjeta: Medidas y Colindancias Orientadas -->
+                <v-card v-show="seccionDetalles === 'colindancias'" :id="`${geoDetailsId}-colindancias`" role="tabpanel"
+                  :aria-labelledby="`${geoDetailsId}-tab-colindancias`" tabindex="-1" variant="outlined" class="escritura-tab-card pa-4"
+                >
+                  <PredioColindanciasForm
+                    v-model="predioForm.colindancias"
+                    :coordenadas-poligono="coordenadasAnillo"
+                    :editable="!readOnly"
+                    @change="alModificarColindancias"
+                  />
+                </v-card>
+
+                <!-- Tarjeta: Testigo de Fachada (Storage expedientes) -->
+                <v-card v-show="seccionDetalles === 'fachada'" :id="`${geoDetailsId}-fachada`" role="tabpanel"
+                  :aria-labelledby="`${geoDetailsId}-tab-fachada`" variant="outlined" class="escritura-tab-card pa-4"
+                >
+                  <PredioFachadaUpload
+                    :compacto="isFullscreen"
+                    :foto-url="predioForm.foto_fachada_url"
+                    :escritura-id="escrituraId"
+                    :predio-id="predioForm.id"
+                    :editable="!readOnly"
+                    @uploaded="alSubirFachada"
+                    @deleted="alEliminarFachada"
+                  />
+                </v-card>
               </div>
-
-              <v-text-field
-                v-model="predioForm.etiqueta"
-                label="Identificador / Etiqueta del Lote *"
-                placeholder="Ej: Predio Principal, Lote 4B, Fracción Norte"
-                variant="outlined"
-                density="compact"
-                class="mb-3"
-                :disabled="readOnly"
-                hide-details
-              />
-
-              <v-text-field
-                v-model.number="predioForm.superficie_declarada_m2"
-                label="Superficie Declarada en Título (m²)"
-                placeholder="Ej: 250.00 (Opcional)"
-                type="number"
-                step="0.01"
-                variant="outlined"
-                density="compact"
-                class="mb-3"
-                :disabled="readOnly"
-                hide-details
-              />
-
-              <v-textarea
-                v-model="predioForm.descripcion"
-                label="Descripción o Ubicación / Referencias"
-                placeholder="Notas adicionales sobre el predio o acceso..."
-                variant="outlined"
-                density="compact"
-                rows="2"
-                :disabled="readOnly"
-                hide-details
-              />
-            </v-card>
-
-            <!-- Tarjeta: Testigo de Fachada (Storage expedientes) -->
-            <v-card variant="outlined" class="pa-4 rounded-lg bg-surface">
-              <PredioFachadaUpload
-                :foto-url="predioForm.foto_fachada_url"
-                :escritura-id="escrituraId"
-                :predio-id="predioForm.id"
-                :editable="!readOnly"
-                @uploaded="alSubirFachada"
-                @deleted="alEliminarFachada"
-              />
-            </v-card>
-
-            <!-- Tarjeta: Medidas y Colindancias Orientadas -->
-            <v-card variant="outlined" class="pa-4 rounded-lg bg-surface">
-              <PredioColindanciasForm
-                v-model="predioForm.colindancias"
-                :coordenadas-poligono="coordenadasAnillo"
-                :editable="!readOnly"
-                @change="alModificarColindancias"
-              />
-            </v-card>
-          </div>
+              <div v-if="!isFullscreen" ref="geoPanelAcciones" class="geo-panel-acciones" />
+            </section>
+          </Teleport>
         </v-col>
       </v-row>
     </div>
@@ -348,13 +420,41 @@
       </v-btn>
     </v-sheet>
 
+    <v-dialog
+      v-model="avisoColindanciasVisible"
+      role="alertdialog"
+      :aria-labelledby="`${geoDetailsId}-aviso-titulo`"
+      :aria-describedby="`${geoDetailsId}-aviso-texto`"
+      max-width="440"
+      @after-leave="enfocarRevisionColindancias"
+    >
+      <v-card>
+        <NotariaModalHeader
+          title="Revisa las colindancias"
+          icon="mdi-alert-circle-outline"
+          :title-id="`${geoDetailsId}-aviso-titulo`"
+        />
+        <div :id="`${geoDetailsId}-aviso-texto`" class="text-body-2 px-4 py-3 text-center">
+          <p>El polígono tiene <strong>{{ ladosPoligono }} lados</strong> y en la lista hay <strong>{{ totalColindancias }}</strong> {{ totalColindancias === 1 ? 'colindancia' : 'colindancias' }}.</p>
+          <p v-if="colindanciasCapturadas < totalColindancias" class="mt-2">
+            {{ totalColindancias - colindanciasCapturadas === 1 ? 'Falta completar «Colinda con» en una colindancia.' : `Falta completar «Colinda con» en ${totalColindancias - colindanciasCapturadas} colindancias.` }}
+          </p>
+        </div>
+        <v-card-actions class="px-4 pb-4 pt-0 justify-center flex-wrap">
+          <v-btn variant="outlined" color="primary" class="text-none" @click="guardarPredioActual(true)">
+            Guardar de todos modos
+          </v-btn>
+          <v-btn variant="flat" color="primary" class="text-none" @click="revisarColindancias">
+            Revisar colindancias
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
     <!-- Diálogo de Confirmación para Eliminar Lote -->
     <v-dialog v-model="dialogoEliminarVisible" max-width="450">
       <v-card>
-        <v-card-title class="text-h6 font-weight-bold pa-4 text-error d-flex align-center">
-          <v-icon icon="mdi-alert-circle-outline" class="mr-2" />
-          ¿Eliminar este lote?
-        </v-card-title>
+        <NotariaModalHeader title="¿Eliminar este lote?" icon="mdi-alert-circle-outline" />
         <v-card-text class="pa-4 pt-0 text-body-2 text-grey-darken-2">
           ¿Estás seguro de que deseas eliminar el lote
           <strong>"{{ loteAEliminar?.etiqueta }}"</strong>?
@@ -385,60 +485,58 @@
     </v-dialog>
 
     <!-- Modal de Previsualización e Impresión de Cédula PDF -->
-    <v-dialog v-model="modalPdfVisible" max-width="920" scrollable>
+    <v-dialog v-model="modalPdfVisible" max-width="1120" :fullscreen="xs" scrollable>
       <v-card>
-        <v-toolbar color="primary" density="compact" dark class="px-3">
-          <v-icon icon="mdi-file-document-outline" class="mr-2" />
-          <v-toolbar-title class="text-subtitle-2 font-weight-bold">
-            Cédula Técnica Notarial de Georreferenciación — Vista Previa
-          </v-toolbar-title>
-          <v-spacer />
+        <NotariaModalHeader
+          title="Cédula Técnica Notarial de Georreferenciación — Vista Previa"
+          icon="mdi-file-document-outline"
+          closable
+          @close="modalPdfVisible = false"
+        >
+          <template #actions>
+            <!-- Controles de Zoom del croquis con botones de iconos - y + -->
+            <div class="d-flex align-center mr-3">
+              <span class="text-caption mr-2 font-weight-medium">Zoom croquis:</span>
+              <v-btn
+                icon="mdi-minus"
+                size="x-small"
+                variant="tonal"
+                title="Alejar mapa (abarcar más calles)"
+                :disabled="!rangoZoomCroquis || zoomCroquisPdf <= rangoZoomCroquis.minimo || generandoPdf"
+                @click="disminuirZoomPdf"
+              />
+              <v-btn
+                icon="mdi-plus"
+                size="x-small"
+                variant="tonal"
+                class="ml-1"
+                title="Acercar mapa (mayor detalle del predio)"
+                :disabled="!rangoZoomCroquis || zoomCroquisPdf >= rangoZoomCroquis.maximo || generandoPdf"
+                @click="aumentarZoomPdf"
+              />
+            </div>
 
-          <!-- Controles de Zoom del croquis con botones de iconos - y + -->
-          <div class="d-flex align-center mr-3">
-            <span class="text-caption mr-2 font-weight-medium text-grey-lighten-2">Zoom croquis:</span>
             <v-btn
-              icon="mdi-minus"
-              size="x-small"
-              variant="tonal"
-              color="secondary"
-              title="Alejar mapa (abarcar más calles)"
-              :disabled="zoomCroquisPdf <= MIN_ZOOM || generandoPdf"
-              @click="disminuirZoomPdf"
-            />
-            <v-btn
-              icon="mdi-plus"
-              size="x-small"
-              variant="tonal"
-              color="secondary"
-              class="ml-1"
-              title="Acercar mapa (mayor detalle del predio)"
-              :disabled="zoomCroquisPdf >= MAX_ZOOM || generandoPdf"
-              @click="aumentarZoomPdf"
-            />
-          </div>
-
-          <v-btn
-            variant="elevated"
-            color="secondary"
-            size="small"
-            prepend-icon="mdi-printer"
-            class="text-capitalize font-weight-bold mr-2"
-            :loading="generandoPdf"
-            @click="imprimirCedulaPdf"
-          >
-            Imprimir / Descargar PDF
-          </v-btn>
-          <v-btn icon="mdi-close" size="small" variant="text" @click="modalPdfVisible = false" />
-        </v-toolbar>
-        <v-card-text class="pa-4" style="height: 75vh; background-color: #525659;">
+              variant="outlined"
+              size="small"
+              prepend-icon="mdi-printer"
+              class="text-capitalize font-weight-bold mr-2"
+              :loading="generandoPdf"
+              @click="imprimirCedulaPdf"
+            >
+              Imprimir / Descargar PDF
+            </v-btn>
+          </template>
+        </NotariaModalHeader>
+        <v-card-text class="pa-1 pa-sm-3" style="height: 75vh; background-color: #525659;">
           <iframe
             :srcdoc="htmlReportePdf"
+            title="Vista previa de la Cédula Técnica de Georreferenciación"
             class="rounded elevation-2"
             style="width: 100%; height: 100%; border: none; background: white; display: block;"
           />
         </v-card-text>
-        <v-card-actions class="pa-3 bg-surface border-t">
+        <v-card-actions class="pa-3 bg-surface border-t flex-wrap">
           <span class="text-caption text-grey-darken-1 ml-2">
             La cédula técnica incorpora el croquis del polígono, medidas, colindancias y fotografía de fachada.
           </span>
@@ -481,21 +579,27 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch, nextTick } from 'vue'
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick, useId, useTemplateRef } from 'vue'
+import { useDisplay } from 'vuetify'
 import { useSupabaseClient } from '#imports'
 import type { PredioItem, ColindanciaItem, GeoJSONPolygon } from '~/types/predios'
 import { usePredios } from '~/composables/usePredios'
 import { useNotificaciones } from '~/composables/useNotificaciones'
-import { calcularAreaPoligonoM2, calcularCentroide } from '~/utils/geometriaUtils'
+import { calcularAreaPoligonoM2, calcularCentroide, obtenerLadosPoligono } from '~/utils/geometriaUtils'
+import { contarColindanciasCapturadas, validarGuardadoPredio } from '~/utils/validarGuardadoPredio'
 import { generarHtmlCedulaGeorreferenciacion } from '~/utils/pdfCedulaGeorreferenciacion'
+import { useConfiguracionNotarial } from '~/composables/useConfiguracionNotarial'
 import PredioMapaLeaflet from '~/components/georreferenciacion/PredioMapaLeaflet.vue'
 import PredioColindanciasForm from '~/components/georreferenciacion/PredioColindanciasForm.vue'
 import PredioFachadaUpload from '~/components/georreferenciacion/PredioFachadaUpload.vue'
 import RedactarNotificacionModal from '~/components/notificaciones/modal/RedactarNotificacionModal.vue'
+import EscrituraTabHeader from '~/components/escrituras/EscrituraTabHeader.vue'
 
 const props = withDefaults(
   defineProps<{
     escrituraId: string
+    instrumento?: number | string | null
     actoJuridicoId?: string
     readOnly?: boolean
     isFullscreen?: boolean
@@ -516,6 +620,14 @@ const emit = defineEmits<{
 
 const supabase = useSupabaseClient()
 const mapaRef = ref<any>(null)
+const detallesFullscreen = ref(props.isFullscreen)
+const seccionDetalles = ref('datos')
+const geoDetailsId = useId()
+const geoDetailsButtonId = `${geoDetailsId}-boton`
+const geoMapOverlay = useTemplateRef<HTMLElement>('geoMapOverlay')
+const geoPanelAcciones = useTemplateRef<HTMLElement>('geoPanelAcciones')
+let cierreDetalles: Animation | undefined
+let panelMinimizadoParaDibujar = false
 
 const {
   predios,
@@ -528,6 +640,11 @@ const {
   guardarPredio,
   eliminarPredio
 } = usePredios()
+function seleccionarLoteDesdeLista(evento: Event) {
+  const id = (evento.target as HTMLSelectElement).value
+  const lote = predios.value.find(predio => predio.id === id)
+  if (lote) alSeleccionarLote(lote)
+}
 
 // Datos complementarios de la escritura para la Cédula Notarial
 const datosEscritura = ref<any>(null)
@@ -552,19 +669,26 @@ const predioForm = ref<PredioItem>({
 
 // Vértices del polígono actual (anillo exterior [[lng, lat], ...])
 const coordenadasAnillo = ref<[number, number][]>([])
+const seleccionMapa = ref(0)
+const requisitoGuardado = computed(() => validarGuardadoPredio(coordenadasAnillo.value, predioForm.value.colindancias))
+const ladosPoligono = computed(() => obtenerLadosPoligono(coordenadasAnillo.value).length)
+const totalColindancias = computed(() => predioForm.value.colindancias.length)
+const colindanciasCapturadas = computed(() => contarColindanciasCapturadas(predioForm.value.colindancias))
+const avisoColindanciasVisible = ref(false)
+let volverAColindancias = false
 
 // Diálogo de eliminación
 const dialogoEliminarVisible = ref(false)
 const loteAEliminar = ref<PredioItem | null>(null)
 
 // Modal de Cédula PDF
+const { xs } = useDisplay()
 const modalPdfVisible = ref(false)
 const generandoPdf = ref(false)
 const htmlReportePdf = ref('')
-const MIN_ZOOM = 15
-const MAX_ZOOM = 19
-const DEFAULT_ZOOM = 17
-const zoomCroquisPdf = ref<number>(DEFAULT_ZOOM)
+const { cargarConfiguracion, titularCompleto } = useConfiguracionNotarial()
+const rangoZoomCroquis = ref<{ minimo: number; maximo: number; inicial: number } | null>(null)
+const zoomCroquisPdf = ref(0)
 
 // Feedback
 const snackbar = ref({
@@ -679,12 +803,17 @@ async function cargarDatosEscritura() {
 // Redimensionar el mapa cuando cambie el modo pantalla completa
 watch(
   () => props.isFullscreen,
-  () => {
+  (pantallaCompleta) => {
+    cancelarCierreDetalles()
+    panelMinimizadoParaDibujar = false
+    detallesFullscreen.value = pantallaCompleta
     nextTick(() => {
       mapaRef.value?.redimensionarMapa?.()
     })
   }
 )
+
+onBeforeUnmount(cancelarCierreDetalles)
 
 function toggleFullscreen() {
   if (props.isFullscreen) {
@@ -693,6 +822,72 @@ function toggleFullscreen() {
     emit('abrir-fullscreen')
   }
   emit('toggle-fullscreen')
+}
+
+function despejarMapaParaDibujar() {
+  panelMinimizadoParaDibujar = props.isFullscreen && detallesFullscreen.value
+  if (panelMinimizadoParaDibujar) void mostrarDetalles(false, false)
+}
+
+function restaurarPanelAlCancelarDibujo() {
+  if (props.isFullscreen && panelMinimizadoParaDibujar) {
+    cancelarCierreDetalles()
+    void mostrarDetalles(true, false)
+  }
+  panelMinimizadoParaDibujar = false
+}
+
+async function mostrarDetalles(abierto: boolean, devolverFoco = true) {
+  if (cierreDetalles) return
+
+  const panel = document.getElementById(geoDetailsId)
+  const boton = document.getElementById(geoDetailsButtonId)
+  let animacion: Animation | undefined
+
+  if (!abierto && panel && boton && typeof panel.animate === 'function' &&
+      !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    const origen = panel.getBoundingClientRect()
+    const destino = boton.getBoundingClientRect()
+    if (origen.width && origen.height && destino.width && destino.height) {
+      const x = destino.left - origen.left
+      const y = destino.top - origen.top
+      animacion = panel.animate([
+        { transformOrigin: 'top left', transform: 'none', opacity: 1 },
+        {
+          transformOrigin: 'top left',
+          transform: `translate(${x}px, ${y}px) scale(${destino.width / origen.width}, ${destino.height / origen.height})`,
+          opacity: 0,
+        },
+      ], { duration: 280, easing: 'cubic-bezier(0.4, 0, 0.25, 1)', fill: 'forwards' })
+      cierreDetalles = animacion
+      try {
+        await animacion.finished
+      } catch {
+        return
+      }
+      if (cierreDetalles !== animacion) return
+    }
+  }
+
+  detallesFullscreen.value = abierto
+  await nextTick()
+  if (animacion && cierreDetalles === animacion) cancelarCierreDetalles()
+  if (!props.isFullscreen || !devolverFoco) return
+
+  const elemento = abierto ? panel?.querySelector('button') : boton
+  elemento?.focus({ preventScroll: true })
+}
+
+function cancelarCierreDetalles() {
+  cierreDetalles?.cancel()
+  cierreDetalles = undefined
+}
+
+function cerrarDetallesConEscape(event: KeyboardEvent) {
+  if (!props.isFullscreen || !detallesFullscreen.value || event.defaultPrevented) return
+  event.stopPropagation()
+  event.preventDefault()
+  void mostrarDetalles(false)
 }
 
 // Observar cambio en predioActivo de usePredios
@@ -742,6 +937,10 @@ function tieneGeometriaCompleta(item: PredioItem): boolean {
 }
 
 function alSeleccionarLote(p: PredioItem) {
+  if (p.id && p.id === predioActivo.value?.id) {
+    mapaRef.value?.centrarEnPredio?.()
+    return
+  }
   seleccionarPredio(p)
   sincronizarFormularioConActivo(p)
 }
@@ -750,6 +949,7 @@ function agregarNuevoLote() {
   const nuevo = crearPredioVacio(props.escrituraId)
   seleccionarPredio(nuevo)
   sincronizarFormularioConActivo(nuevo)
+  seleccionMapa.value++
 }
 
 function alModificarCoordenadas(coords: [number, number][]) {
@@ -791,11 +991,36 @@ function alEliminarFachada() {
   predioForm.value.foto_fachada_storage_path = null
 }
 
-async function guardarPredioActual() {
+function revisarColindancias() {
+  volverAColindancias = true
+  avisoColindanciasVisible.value = false
+}
+
+async function enfocarRevisionColindancias() {
+  if (!volverAColindancias) return
+  volverAColindancias = false
+
+  seccionDetalles.value = 'colindancias'
+  if (props.isFullscreen) {
+    await mostrarDetalles(true, false)
+  }
+  await nextTick()
+  document.getElementById(`${geoDetailsId}-colindancias`)?.focus({ preventScroll: props.isFullscreen })
+}
+
+async function guardarPredioActual(aceptarDiferencia = false) {
+  if (props.readOnly || guardando.value || cargando.value || requisitoGuardado.value) return
+
   if (!predioForm.value.etiqueta.trim()) {
     mostrarMensaje('Por favor asigna un nombre o etiqueta al lote', 'error')
     return
   }
+
+  if (!aceptarDiferencia && (ladosPoligono.value !== totalColindancias.value || colindanciasCapturadas.value !== totalColindancias.value)) {
+    avisoColindanciasVisible.value = true
+    return
+  }
+  avisoColindanciasVisible.value = false
 
   const payload: Partial<PredioItem> & { escritura_id: string; geometria: GeoJSONPolygon } = {
     id: predioForm.value.id || undefined,
@@ -867,14 +1092,21 @@ async function ejecutarEliminarLote() {
 
 // Generación de Reporte / Cédula Técnica Notarial PDF
 async function abrirModalReportePdf() {
+  rangoZoomCroquis.value = mapaRef.value?.obtenerZoomCroquis?.() ?? null
+  zoomCroquisPdf.value = rangoZoomCroquis.value?.inicial ?? 0
+  await generarVistaPreviaPdf()
+}
+
+async function generarVistaPreviaPdf() {
   generandoPdf.value = true
 
   try {
-    // Capturar mapa base64 con el nivel de zoom configurado
-    let mapaBase64: string | null = null
-    if (mapaRef.value?.capturarMapaBase64) {
-      mapaBase64 = await mapaRef.value.capturarMapaBase64(zoomCroquisPdf.value)
-    }
+    const predio = predioForm.value
+    const [notaria, mapaBase64] = await Promise.all([
+      cargarConfiguracion(),
+      mapaRef.value?.capturarMapaBase64?.(rangoZoomCroquis.value ? zoomCroquisPdf.value : undefined),
+    ])
+    if (predio !== predioForm.value) return
 
     const acto = datosEscritura.value?.actos_juridicos?.nombre || 'Acto Traslativo de Dominio'
 
@@ -884,9 +1116,9 @@ async function abrirModalReportePdf() {
       actoJuridico: acto,
       objeto: datosEscritura.value?.objeto || '',
       fechaCelebracion: datosEscritura.value?.fecha_celebracion || null,
-      notarioTitular: 'Lic. Notario Titular',
-      numeroNotaria: 42,
-      entidadFederativa: 'Ciudad de México',
+      notarioTitular: notaria ? titularCompleto.value : undefined,
+      numeroNotaria: notaria?.numero_notaria,
+      entidadFederativa: notaria?.entidad_federativa,
       etiqueta: predioForm.value.etiqueta || 'Predio Principal',
       descripcion: predioForm.value.descripcion || null,
       superficieCalculadaM2: predioForm.value.superficie_terreno_m2,
@@ -909,16 +1141,16 @@ async function abrirModalReportePdf() {
 }
 
 async function aumentarZoomPdf() {
-  if (zoomCroquisPdf.value < MAX_ZOOM && !generandoPdf.value) {
+  if (rangoZoomCroquis.value && zoomCroquisPdf.value < rangoZoomCroquis.value.maximo && !generandoPdf.value) {
     zoomCroquisPdf.value++
-    await abrirModalReportePdf()
+    await generarVistaPreviaPdf()
   }
 }
 
 async function disminuirZoomPdf() {
-  if (zoomCroquisPdf.value > MIN_ZOOM && !generandoPdf.value) {
+  if (rangoZoomCroquis.value && zoomCroquisPdf.value > rangoZoomCroquis.value.minimo && !generandoPdf.value) {
     zoomCroquisPdf.value--
-    await abrirModalReportePdf()
+    await generarVistaPreviaPdf()
   }
 }
 
@@ -947,6 +1179,465 @@ function formatearNumero(val: number | null | undefined): string {
 .georreferenciacion-tab {
   font-family: inherit;
 }
+
+.georreferenciacion-tab--fullscreen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.geo-screen-header__acciones,
+.geo-lote-select {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+}
+
+.geo-screen-header__acciones {
+  flex: none;
+  gap: 12px;
+}
+
+.geo-lote-select {
+  width: clamp(10.625rem, 18vw, 15rem);
+  min-height: 30px;
+  padding: 2px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 0.75rem;
+}
+
+.geo-lote-select__campo {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.geo-lote-select select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  appearance: none;
+  padding: 2px 18px 2px 0;
+  overflow: hidden;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.geo-lote-select__campo .v-icon {
+  position: absolute;
+  inset: 50% 0 auto auto;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.geo-lote-select option {
+  color: rgb(var(--v-theme-on-surface));
+  background: rgb(var(--v-theme-surface));
+}
+
+.geo-screen-header__agregar.v-btn,
+.geo-screen-header__salir.v-btn {
+  height: 32px;
+  border-radius: 6px;
+}
+
+.geo-screen-header__agregar.v-btn {
+  padding-inline: 10px;
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 0.75rem;
+}
+
+.geo-screen-header__agregar :deep(.v-btn__content) {
+  gap: 6px;
+}
+
+.geo-screen-header__salir.v-btn {
+  width: 32px;
+}
+
+.geo-screen-header__separador {
+  width: 1px;
+  height: 20px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.georreferenciacion-tab--fullscreen .geo-workspace,
+.georreferenciacion-tab--fullscreen .geo-workspace__row,
+.georreferenciacion-tab--fullscreen .geo-workspace__mapa,
+.geo-map-card--fullscreen {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.georreferenciacion-tab--fullscreen .geo-workspace__row {
+  margin: 0;
+  flex-wrap: nowrap;
+}
+
+.georreferenciacion-tab--fullscreen .geo-workspace__mapa {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding: 0;
+}
+
+.geo-toolbar,
+.geo-toolbar__actions,
+.geo-secondary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.geo-toolbar {
+  padding: 8px 12px;
+}
+
+.geo-toolbar__lotes {
+  display: flex;
+  flex: 1 1 13rem;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.geo-save-hint {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.geo-fullscreen.v-btn {
+  min-width: 36px;
+  padding-inline: 8px;
+}
+
+.geo-lotes {
+  display: flex;
+  flex: 1 1 12rem;
+  min-width: 0;
+  gap: 6px;
+  overflow-x: auto;
+  padding-block: 3px;
+}
+
+.geo-lotes .v-chip {
+  flex: none;
+}
+
+.geo-secondary-actions {
+  flex-basis: 100%;
+}
+
+.geo-map {
+  --predio-map-height: clamp(25rem, 58dvh, 39rem);
+}
+
+.georreferenciacion-tab:not(.georreferenciacion-tab--fullscreen) .geo-map-card {
+  display: flex;
+  height: 100%;
+  border-radius: 10px;
+}
+
+.geo-map-card:not(.geo-map-card--fullscreen) .geo-map {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.geo-map--fullscreen {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.geo-map-card--fullscreen.v-card {
+  z-index: 1;
+  padding: 0 !important;
+  border: 0;
+  border-radius: 0;
+  overflow: clip;
+}
+
+.geo-map__placeholder {
+  height: var(--predio-map-height);
+}
+
+.geo-map--fullscreen .geo-map__placeholder {
+  height: 100%;
+}
+
+.geo-map-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 12px;
+}
+
+.geo-map-footer__summary {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex: 1 1 14rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+
+.geo-map-footer__summary span[role='status'] {
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+  margin-inline-start: 4px;
+}
+
+.georreferenciacion-tab--fullscreen .geo-map-footer.v-card {
+  z-index: 2;
+  margin: 0 !important;
+  padding: 6px 10px;
+  padding-block-end: max(10px, env(safe-area-inset-bottom));
+  gap: 5px 12px;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+
+.georreferenciacion-tab--fullscreen .geo-secondary-actions {
+  flex-basis: auto;
+  gap: 5px;
+}
+
+.geo-panel-acciones {
+  margin-block-start: auto;
+}
+
+.geo-map-footer--panel.v-card {
+  padding: 10px;
+  border-width: 1px 0 0;
+  border-radius: 0;
+  background: rgba(var(--v-theme-primary), 0.035);
+}
+
+.geo-map-footer--panel .geo-secondary-actions {
+  display: flex;
+}
+
+.geo-map-footer--panel .geo-guardar-predio {
+  width: 100%;
+}
+
+.geo-map-footer--panel .v-btn {
+  height: auto;
+  min-height: 34px;
+  padding: 4px 6px;
+}
+
+.geo-map-footer--panel :deep(.v-btn__content) {
+  white-space: normal;
+  line-height: 1.2;
+}
+
+.geo-details {
+  min-height: 0;
+}
+
+.geo-details-column[hidden],
+.geo-details-floating[hidden] {
+  display: none;
+}
+
+.geo-map-overlay {
+  position: absolute;
+  z-index: 2;
+  inset-block: var(--geo-panel-top, 8px) var(--geo-panel-bottom, 8px);
+  inset-inline-end: 12px;
+  width: min(390px, calc(100% - 24px));
+  container: geo-panel / size;
+  display: flex;
+  align-items: flex-start;
+  pointer-events: none;
+}
+
+.geo-details-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: rgb(var(--v-theme-surface));
+}
+
+.geo-details-column .geo-details-panel:not(.geo-details-floating) {
+  height: 100%;
+}
+
+.geo-details-floating {
+  width: 100%;
+  max-height: 100%;
+  background: rgba(var(--v-theme-surface), 0.95);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
+  pointer-events: auto;
+}
+
+.geo-details-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+  gap: 8px;
+  padding: 4px 10px;
+  border-block-end: 1px solid var(--color-border);
+}
+
+.geo-titulo :deep(.tab-header__actions),
+.geo-acciones-cabecera {
+  margin-inline-start: auto;
+}
+
+.geo-details-panel:not(.geo-details-floating) .geo-details-panel__header,
+.geo-acciones-cabecera {
+  flex-wrap: wrap;
+}
+
+.geo-acciones-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.geo-detail-tabs {
+  border-block-end: 1px solid var(--color-border);
+}
+
+.geo-detail-tabs :deep(.v-tab) {
+  flex: 1 0 auto;
+  min-width: 0;
+  padding-inline: 8px;
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.geo-main-fields.v-card {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 10px;
+}
+
+.geo-main-fields__wide {
+  grid-column: 1 / -1;
+}
+
+.geo-main-fields__item,
+.geo-main-fields__wide {
+  margin-block-end: 0 !important;
+}
+
+.geo-details-panel:not(.geo-details-floating) .geo-main-fields {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.geo-area-calculada {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid rgba(var(--v-theme-primary), 0.2);
+  border-radius: 8px;
+  color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.075);
+}
+
+.geo-area-calculada__valor {
+  font-size: 1.35rem;
+  line-height: 1.25;
+}
+
+.geo-details > .escritura-tab-card {
+  padding: 10px !important;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent !important;
+}
+
+@container geo-panel (max-height: 235px) {
+  .geo-details > .escritura-tab-card {
+    padding: 6px 8px !important;
+  }
+
+  .geo-details-floating .geo-main-fields.v-card {
+    gap: 6px;
+  }
+
+  .geo-details-floating .geo-main-fields > h3 {
+    display: none !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .georreferenciacion-tab--fullscreen .geo-icono-movil :deep(.v-btn__content > span) {
+    display: none;
+  }
+
+  .georreferenciacion-tab--fullscreen .geo-icono-movil :deep(.v-btn__prepend) {
+    margin-inline: 0;
+  }
+
+  .georreferenciacion-tab--fullscreen .geo-icono-movil.v-btn {
+    min-width: 32px;
+    padding-inline: 6px;
+  }
+}
+
+@media (max-width: 599px) {
+  .geo-map:not(.geo-map--fullscreen) {
+    --predio-map-height: clamp(16rem, 42dvh, 23rem);
+  }
+
+  .geo-lote-select__etiqueta,
+  .geo-screen-header__agregar :deep(.v-btn__content > span) {
+    display: none;
+  }
+
+  .geo-screen-header__acciones {
+    gap: 4px;
+  }
+
+  .geo-lote-select {
+    width: clamp(5.5rem, 27vw, 9rem);
+    padding-inline: 5px;
+  }
+
+  .geo-screen-header__agregar.v-btn {
+    min-width: 32px;
+    padding-inline: 0;
+  }
+
+  .geo-map-overlay {
+    inset-inline-end: 8px;
+    width: calc(100% - 16px);
+  }
+
+  .georreferenciacion-tab--fullscreen .geo-secondary-actions {
+    margin-inline-start: auto;
+  }
+}
+
 .cursor-pointer {
   cursor: pointer;
 }

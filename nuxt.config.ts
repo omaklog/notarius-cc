@@ -1,14 +1,26 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import { fileURLToPath } from 'node:url'
+import {
+  NOTARIA_FONTS,
+  NOTARIA_GOOGLE_FONTS_URL,
+  notariaVuetifyOptions,
+} from './app/theme/notaria.theme'
+
+const devTunnelHost = 'unmocked-uncoinciding-iliana.ngrok-free.dev'
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
 
+  css: ['~/assets/css/notaria-theme.css'],
+
   modules: ['vuetify-nuxt-module', '@pinia/nuxt', '@nuxtjs/supabase', '@nuxt/fonts'],
 
   runtimeConfig: {
     geminiApiKey: process.env.GEMINI_API_KEY || '',
+    public: {
+      devTunnelHost: '',
+    },
   },
 
   supabase: {
@@ -34,6 +46,9 @@ export default defineNuxtConfig({
   // Vite's dependency pre-bundler at all. Aliased to a minimal genuine-ESM
   // reimplementation instead (see app/shims/cookie-esm-shim.mjs).
   vite: {
+    server: {
+      allowedHosts: [devTunnelHost],
+    },
     resolve: {
       alias: {
         cookie: fileURLToPath(new URL('./app/shims/cookie-esm-shim.mjs', import.meta.url)),
@@ -41,61 +56,31 @@ export default defineNuxtConfig({
     },
   },
 
+  $development: {
+    runtimeConfig: {
+      public: { devTunnelHost },
+    },
+  },
+
+  app: {
+    head: {
+      link: [
+        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
+        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
+        {
+          rel: 'stylesheet',
+          href: NOTARIA_GOOGLE_FONTS_URL,
+        },
+      ],
+    },
+  },
+
   fonts: {
-    families: [
-      { name: 'IBM Plex Sans', provider: 'google', weights: [400, 500] },
-      { name: 'IBM Plex Mono', provider: 'google', weights: [400, 500] },
-      { name: 'Libre Caslon Display', provider: 'google', weights: [400] },
-    ],
+    families: [...NOTARIA_FONTS.families],
   },
 
   vuetify: {
     moduleOptions: {},
-    vuetifyOptions: {
-      theme: {
-        defaultTheme: 'notariaLight',
-        themes: {
-          notariaLight: {
-            dark: false,
-            colors: {
-              primary: '#1B3A5F',
-              'primary-darken-1': '#12283F',
-              secondary: '#A9762E',
-              background: '#F0F2F4',
-              surface: '#FFFFFF',
-              success: '#2F6F4E',
-              warning: '#C98A2C',
-              error: '#B23A34',
-              info: '#2F6690',
-            },
-          },
-          notariaDark: {
-            dark: true,
-            colors: {
-              primary: '#5B8DC9',
-              'primary-darken-1': '#7BA5D6',
-              secondary: '#C99A4A',
-              background: '#10161F',
-              surface: '#1A2230',
-              success: '#4F9C74',
-              warning: '#D9A44B',
-              error: '#D9615B',
-              info: '#5B94BE',
-            },
-          },
-        },
-      },
-      defaults: {
-        VBtn: { rounded: 'md' },
-        VCard: { variant: 'outlined', rounded: 'md' },
-        VDialog: {
-          VCard: { color: 'surface', elevation: 8, rounded: 'lg' },
-        },
-        VTextField: { variant: 'outlined', density: 'comfortable' },
-        VSelect: { variant: 'outlined', density: 'comfortable' },
-        VTextarea: { variant: 'outlined', density: 'comfortable' },
-        VDataTable: { density: 'compact' },
-      },
-    },
+    vuetifyOptions: notariaVuetifyOptions,
   },
 })

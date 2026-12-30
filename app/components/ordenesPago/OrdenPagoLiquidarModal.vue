@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { ref, watch } from 'vue'
 import type { OrdenPago, MetodoPagoDerechos } from '~/types/ordenesPago'
 import { formatearMonedaMXN } from '~/utils/ordenesPagoUtils'
 import { useExpedienteDocumentos } from '~/composables/useExpedienteDocumentos'
+import TomarFotoButton from '~/components/layout/TomarFotoButton.vue'
 
 const props = defineProps<{
   modelValue: boolean
@@ -63,15 +65,8 @@ function cerrar() {
   emit('update:modelValue', false)
 }
 
-function onFileChange(event: Event) {
-  const target = event.target as HTMLInputElement
-  if (target?.files && target.files[0]) {
-    archivoComprobante.value = target.files[0]
-  }
-}
-
 async function confirmarLiquidacion() {
-  if (!props.orden) return
+  if (!props.orden || liquidando.value) return
   if (!folioAutorizacion.value || folioAutorizacion.value.trim() === '') {
     errorMsg.value = 'La clave de rastreo SPEI o folio de autorización es obligatoria'
     return
@@ -85,24 +80,20 @@ async function confirmarLiquidacion() {
 
     // Si se adjuntó archivo, subirlo a Supabase Storage y registrar en expediente_documentos
     if (archivoComprobante.value) {
-      try {
-        const docSubido = await subirDocumento({
-          entidadTipo: 'escritura',
-          entidadId: props.escrituraId,
-          categoria: 'comprobante_pago',
-          archivo: archivoComprobante.value,
-          nombreArchivo: archivoComprobante.value.name,
-          metadata: {
-            orden_pago_id: props.orden.id,
-            orden_folio: props.orden.folio,
-            metodo_pago: metodoPago.value,
-            folio_autorizacion: folioAutorizacion.value.trim(),
-          },
-        })
-        comprobanteDocId = docSubido.id
-      } catch (err: any) {
-        console.warn('Aviso: no se pudo guardar el archivo en storage:', err.message)
-      }
+      const docSubido = await subirDocumento({
+        entidadTipo: 'escritura',
+        entidadId: props.escrituraId,
+        categoria: 'comprobante_pago',
+        archivo: archivoComprobante.value,
+        nombreArchivo: archivoComprobante.value.name,
+        metadata: {
+          orden_pago_id: props.orden.id,
+          orden_folio: props.orden.folio,
+          metodo_pago: metodoPago.value,
+          folio_autorizacion: folioAutorizacion.value.trim(),
+        },
+      })
+      comprobanteDocId = docSubido.id
     }
 
     emit(
@@ -119,7 +110,7 @@ async function confirmarLiquidacion() {
 
     cerrar()
   } catch (err: any) {
-    errorMsg.value = err.message || 'Error al asentar la liquidación bancaria'
+    errorMsg.value = `No se pudo guardar el comprobante. ${err instanceof Error ? err.message : 'Intenta de nuevo.'}`
   } finally {
     liquidando.value = false
   }
@@ -134,28 +125,24 @@ async function confirmarLiquidacion() {
     @update:model-value="cerrar"
   >
     <v-card v-if="orden" class="rounded-lg">
-      <v-card-title class="d-flex align-center justify-space-between bg-success text-white px-6 py-4">
-        <div class="d-flex align-center">
-          <v-icon icon="mdi-bank-transfer" class="mr-3" />
-          <span class="text-h6 font-weight-bold">
-            Asentar Pago Bancario — {{ orden.folio }}
-          </span>
-        </div>
-        <v-btn icon variant="text" size="small" color="white" @click="cerrar">
-          <v-icon icon="mdi-close" />
-        </v-btn>
-      </v-card-title>
+      <NotariaModalHeader
+        :title="`Asentar Pago Bancario — ${orden.folio}`"
+        icon="mdi-bank-transfer"
+        closable
+        :close-disabled="liquidando"
+        @close="cerrar"
+      />
 
       <v-divider />
 
       <v-card-text class="pa-6">
         <!-- Resumen de la Orden a Liquidar -->
-        <v-card variant="outlined" color="primary" class="mb-4 pa-3 bg-blue-grey-lighten-5">
-          <div class="d-flex justify-space-between align-center mb-1">
-            <span class="text-subtitle-2 font-weight-bold text-primary">
+        <div class="mb-4 pa-3 rounded bg-surface-variant border">
+          <div class="d-flex flex-wrap justify-space-between align-center ga-2 mb-1">
+            <span class="text-subtitle-2 font-weight-bold">
               {{ orden.concepto }}
             </span>
-            <span class="text-h6 font-weight-bold text-primary">
+            <span class="text-h6 font-weight-bold text-no-wrap">
               {{ formatearMonedaMXN(orden.monto) }}
             </span>
           </div>
@@ -165,7 +152,7 @@ async function confirmarLiquidacion() {
               | Línea: <code class="font-weight-bold">{{ orden.linea_captura }}</code>
             </span>
           </div>
-        </v-card>
+        </div>
 
         <v-alert
           v-if="errorMsg"
@@ -223,6 +210,7 @@ async function confirmarLiquidacion() {
           <!-- Comprobante Bancario en PDF o Imagen -->
           <v-col cols="12">
             <v-file-input
+              v-model="archivoComprobante"
               label="Comprobante Bancario Oficial (PDF o Imagen)"
               accept=".pdf,image/*"
               variant="outlined"
@@ -232,8 +220,9 @@ async function confirmarLiquidacion() {
               show-size
               hint="Se guardará con validez probatoria en el expediente digital"
               persistent-hint
-              @change="onFileChange"
+              :disabled="liquidando"
             />
+            <TomarFotoButton class="mt-2" :disabled="liquidando" @foto="archivoComprobante = $event" />
           </v-col>
 
           <!-- Observaciones / Comentarios de Tesorería -->
@@ -254,15 +243,16 @@ async function confirmarLiquidacion() {
 
       <v-divider />
 
-      <v-card-actions class="pa-4 bg-grey-lighten-4 justify-end">
-        <v-btn variant="text" color="grey-darken-1" @click="cerrar">
+      <v-card-actions class="pa-4 bg-surface justify-end">
+        <v-btn variant="text" class="text-capitalize" :disabled="liquidando" @click="cerrar">
           Cancelar
         </v-btn>
         <v-btn
-          color="success"
-          variant="elevated"
+          color="primary"
+          variant="flat"
+          class="text-capitalize text-surface px-4 font-weight-medium"
           :loading="liquidando"
-          prepend-icon="mdi-check-circle"
+          prepend-icon="mdi-check"
           @click="confirmarLiquidacion"
         >
           Confirmar Liquidación

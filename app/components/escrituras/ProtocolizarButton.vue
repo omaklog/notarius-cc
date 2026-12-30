@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { onMounted, ref, watch } from 'vue'
 import { useSupabaseClient } from '#imports'
 
@@ -19,10 +20,10 @@ const errorMessage = ref<string | null>(null)
 
 async function validar(): Promise<void> {
   loading.value = true
-  const { data } = await supabase.rpc('fn_validar_protocolizacion', {
+  const { data, error } = await supabase.rpc('fn_validar_protocolizacion', {
     p_escritura_id: props.escrituraId,
   })
-  motivos.value = data ?? []
+  motivos.value = error ? [error.message] : data ?? []
   loading.value = false
 }
 
@@ -33,12 +34,17 @@ async function protocolizar(): Promise<void> {
   procesando.value = true
   errorMessage.value = null
 
-  const { error } = await supabase.from('escrituras').update({ estatus: 'protocolizada' }).eq('id', props.escrituraId)
+  const { data, error } = await supabase.from('escrituras')
+    .update({ estatus: 'protocolizada' })
+    .eq('id', props.escrituraId)
+    .select('id')
+    .maybeSingle()
 
   procesando.value = false
 
-  if (error) {
-    errorMessage.value = error.message
+  if (error || !data) {
+    errorMessage.value = error?.message ?? 'No se pudo protocolizar esta escritura con los permisos actuales.'
+    await validar()
     return
   }
 
@@ -72,10 +78,9 @@ defineExpose({ validar })
       <template #activator="{ props: tooltipProps }">
         <v-btn
           v-bind="tooltipProps"
-          color="warning"
-          variant="tonal"
+          variant="text"
           density="comfortable"
-          class="text-capitalize font-weight-bold pulse-bloqueo-btn"
+          class="protocolizacion-bloqueada"
           prepend-icon="mdi-shield-alert-outline"
           @click="dialogoBloqueo = true"
         >
@@ -106,15 +111,12 @@ defineExpose({ validar })
     <!-- Modal con el Desglose de Causales de Bloqueo -->
     <v-dialog v-model="dialogoBloqueo" max-width="640px">
       <v-card class="rounded-lg shadow-xl">
-        <v-card-title class="d-flex align-center justify-space-between bg-amber-darken-3 text-white px-6 py-4">
-          <div class="d-flex align-center">
-            <v-icon icon="mdi-shield-alert" class="mr-3" size="24" />
-            <span class="text-h6 font-weight-bold">Protocolización Bloqueada</span>
-          </div>
-          <v-btn icon variant="text" size="small" color="white" @click="dialogoBloqueo = false">
-            <v-icon icon="mdi-close" />
-          </v-btn>
-        </v-card-title>
+        <NotariaModalHeader
+          title="Protocolización Bloqueada"
+          icon="mdi-shield-alert"
+          closable
+          @close="dialogoBloqueo = false"
+        />
 
         <v-card-text class="pa-6">
           <div class="text-caption font-weight-bold text-uppercase text-grey-darken-1 mb-2">
@@ -160,7 +162,7 @@ defineExpose({ validar })
           >
             <v-icon icon="mdi-information-outline" size="18" color="primary" class="mr-2 flex-shrink-0 mt-0.5" />
             <div style="line-height: 1.4;">
-              <strong>Nota Notarial:</strong> Al solventar las causales pendientes en sus respectivas pestañas (Comparecientes, PLD, Expediente digital o conclusión de Trámites oficiales), el botón para protocolizar la escritura se habilitará automáticamente.
+              Revisa los impedimentos indicados para habilitar la protocolización.
             </div>
           </div>
         </v-card-text>
@@ -187,19 +189,16 @@ defineExpose({ validar })
 </template>
 
 <style scoped>
-@keyframes pulseWarning {
-  0% {
-    box-shadow: 0 0 0 0 rgba(230, 81, 0, 0.4);
-  }
-  70% {
-    box-shadow: 0 0 0 6px rgba(230, 81, 0, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(230, 81, 0, 0);
-  }
+.protocolizacion-bloqueada {
+  border: 1px solid rgba(var(--v-theme-warning), 0.3);
+  background: rgba(var(--v-theme-warning), 0.12);
+  color: var(--notaria-shell-accent);
 }
 
-.pulse-bloqueo-btn {
-  animation: pulseWarning 2.5s infinite;
+.protocolizacion-bloqueada :deep(.v-badge__badge) {
+  min-width: 16px;
+  height: 16px;
+  padding-inline: 4px;
+  font-size: 10px;
 }
 </style>

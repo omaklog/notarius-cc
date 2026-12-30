@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { computed, onMounted, ref } from 'vue'
+import { vTablaDesplazable } from '~/directives/tablaDesplazable'
 import {
   calcularValorAnualUma,
   calcularValorMensualUma,
@@ -7,6 +9,10 @@ import {
   type UmaRegistro,
 } from '~/composables/useUmaHistorico'
 import type { FuenteOficial, RespuestaConsultaInegi } from '~~/server/api/uma/consultar-inegi.get'
+import TotalesButton from '~/components/layout/TotalesButton.vue'
+import { useTotalesColapsables } from '~/composables/useTotalesColapsables'
+
+const { mostrarTotales, totalesId } = useTotalesColapsables()
 
 definePageMeta({ middleware: 'require-admin' })
 
@@ -157,9 +163,9 @@ function transferirAFallbackManual() {
 </script>
 
 <template>
-  <v-container fluid class="pa-6">
+  <v-container fluid class="pa-0">
     <!-- Breadcrumbs & Header -->
-    <div class="d-flex flex-wrap align-center justify-space-between mb-6 gap-4">
+    <div class="d-flex flex-wrap align-center justify-space-between mb-6 ga-4">
       <div>
         <div class="d-flex align-center text-caption text-medium-emphasis mb-1">
           <NuxtLink to="/administracion-general" class="text-decoration-none text-medium-emphasis">
@@ -168,19 +174,19 @@ function transferirAFallbackManual() {
           <v-icon size="14" class="mx-1">mdi-chevron-right</v-icon>
           <span>Valores de la UMA</span>
         </div>
-        <h1 class="text-h5 font-weight-bold" style="color: #1b3a5f">
+        <h1 class="notaria-page-title mb-1">
           Valores y Vigencias de la UMA
         </h1>
-        <p class="text-body-2 text-medium-emphasis mb-0">
+        <p class="notaria-lead mb-0">
           Catálogo histórico de la Unidad de Medida y Actualización conforme a la Constitución Notarial (§6) y LFPIORPI.
         </p>
       </div>
 
       <!-- Header Actions -->
-      <div class="d-flex align-center gap-2">
+      <div class="uma-acciones ml-sm-auto" role="group" aria-label="Consulta y registro de UMA">
         <v-btn
           variant="outlined"
-          color="#1B3A5F"
+          color="primary"
           prepend-icon="mdi-web"
           :loading="consultandoInegi"
           @click="handleConsultarInegi(false)"
@@ -188,8 +194,8 @@ function transferirAFallbackManual() {
           Consultar INEGI
         </v-btn>
         <v-btn
-          color="#1B3A5F"
-          class="text-white"
+          color="primary"
+          variant="flat"
           prepend-icon="mdi-plus"
           @click="abrirModalNuevo()"
         >
@@ -205,66 +211,48 @@ function transferirAFallbackManual() {
       variant="tonal"
       prominent
       border="start"
-      class="mb-6 bg-amber-lighten-5"
+      class="mb-6"
     >
       <template #title>
-        <div class="d-flex align-center justify-space-between">
-          <span class="font-weight-bold text-subtitle-1">
-            ¡Atención! Valor de la UMA para el ejercicio {{ anioActual }} pendiente de confirmación
-          </span>
-          <v-chip color="warning" size="small" variant="flat" class="font-weight-bold">
-            Ejercicio {{ anioActual }}
-          </v-chip>
-        </div>
+        <span class="notaria-card-title text-wrap">
+          ¡Atención! Valor de la UMA para el ejercicio {{ anioActual }} pendiente de confirmación
+        </span>
       </template>
       <p class="text-body-2 mb-3">
         No se ha detectado un registro de UMA para el año en curso ({{ anioActual }}).
         Para garantizar la precisión jurídica en el cálculo de actividades vulnerables, topes de efectivo y avisos SAT conforme a los Arts. 17 y 32 de la LFPIORPI, verifique el valor oficial publicado por el INEGI en el DOF.
       </p>
-      <div class="d-flex flex-wrap align-center gap-2">
+      <div class="uma-acciones uma-acciones--seccion">
         <v-btn
-          size="small"
-          color="#1B3A5F"
-          class="text-white"
-          prepend-icon="mdi-cloud-search-outline"
-          :loading="consultandoInegi"
-          @click="handleConsultarInegi(false)"
-        >
-          Consultar INEGI en línea
-        </v-btn>
-        <v-btn
-          size="small"
           variant="outlined"
-          color="#1B3A5F"
+          color="primary"
           prepend-icon="mdi-check-circle-outline"
           :loading="guardando"
           @click="handleConfirmarSinCambios"
         >
-          Confirmar que no cambió para {{ anioActual }}
-        </v-btn>
-        <v-btn
-          size="small"
-          variant="text"
-          color="#1B3A5F"
-          prepend-icon="mdi-pencil-outline"
-          @click="abrirModalNuevo()"
-        >
-          Capturar manualmente
+          Ratificar valor vigente para {{ anioActual }}
         </v-btn>
       </div>
     </v-alert>
 
+    <div class="d-flex flex-wrap align-center justify-space-between ga-2 mb-3">
+      <h2 class="notaria-card-title ma-0">Valores de referencia</h2>
+      <div class="uma-acciones uma-acciones--seccion">
+        <TotalesButton v-model="mostrarTotales" :panel-id="totalesId" />
+      </div>
+    </div>
+
     <!-- Tarjetas Informativas / Valores Vigentes de Referencia -->
-    <v-row class="mb-6">
+    <v-row v-show="mostrarTotales" :id="totalesId" class="mb-6">
       <v-col cols="12" sm="6" md="3">
-        <v-card variant="outlined" class="pa-4 bg-white h-100" rounded="lg">
-          <div class="d-flex align-center justify-space-between mb-2">
-            <span class="text-caption text-medium-emphasis font-weight-medium">UMA DIARIA VIGENTE</span>
+        <v-card variant="outlined" class="notaria-metric-card pa-4 h-100">
+          <div class="d-flex align-center justify-space-between ga-2 mb-2">
+            <span class="notaria-metric-label">UMA DIARIA VIGENTE</span>
             <v-chip color="success" size="x-small" variant="flat" class="font-weight-bold">
               ACTIVA
             </v-chip>
           </div>
-          <div class="text-h4 font-weight-bold mb-1" style="color: #1b3a5f">
+          <div class="notaria-metric-value text-primary mb-1">
             {{ umaVigente ? formatearMoneda(umaVigente.valor) : 'Sin datos' }}
           </div>
           <div class="text-caption text-medium-emphasis">
@@ -274,12 +262,12 @@ function transferirAFallbackManual() {
       </v-col>
 
       <v-col cols="12" sm="6" md="3">
-        <v-card variant="outlined" class="pa-4 bg-white h-100" rounded="lg">
-          <div class="d-flex align-center justify-space-between mb-2">
-            <span class="text-caption text-medium-emphasis font-weight-medium">UMA MENSUAL (30.4)</span>
-            <v-icon size="18" color="medium-emphasis">mdi-calendar-month-outline</v-icon>
+        <v-card variant="outlined" class="notaria-metric-card pa-4 h-100">
+          <div class="d-flex align-center justify-space-between ga-2 mb-2">
+            <span class="notaria-metric-label">UMA MENSUAL (30.4)</span>
+            <v-icon size="18" class="text-medium-emphasis">mdi-calendar-month-outline</v-icon>
           </div>
-          <div class="text-h4 font-weight-bold mb-1" style="color: #1b3a5f">
+          <div class="notaria-metric-value text-primary mb-1">
             {{ umaVigente ? formatearMoneda(calcularValorMensualUma(umaVigente.valor)) : 'Sin datos' }}
           </div>
           <div class="text-caption text-medium-emphasis">
@@ -289,12 +277,12 @@ function transferirAFallbackManual() {
       </v-col>
 
       <v-col cols="12" sm="6" md="3">
-        <v-card variant="outlined" class="pa-4 bg-white h-100" rounded="lg">
-          <div class="d-flex align-center justify-space-between mb-2">
-            <span class="text-caption text-medium-emphasis font-weight-medium">UMA ANUAL (365)</span>
-            <v-icon size="18" color="medium-emphasis">mdi-calendar-sync-outline</v-icon>
+        <v-card variant="outlined" class="notaria-metric-card pa-4 h-100">
+          <div class="d-flex align-center justify-space-between ga-2 mb-2">
+            <span class="notaria-metric-label">UMA ANUAL (365)</span>
+            <v-icon size="18" class="text-medium-emphasis">mdi-calendar-sync-outline</v-icon>
           </div>
-          <div class="text-h4 font-weight-bold mb-1" style="color: #1b3a5f">
+          <div class="notaria-metric-value text-primary mb-1">
             {{ umaVigente ? formatearMoneda(calcularValorAnualUma(umaVigente.valor)) : 'Sin datos' }}
           </div>
           <div class="text-caption text-medium-emphasis">
@@ -304,12 +292,12 @@ function transferirAFallbackManual() {
       </v-col>
 
       <v-col cols="12" sm="6" md="3">
-        <v-card variant="outlined" class="pa-4 bg-white h-100" rounded="lg">
-          <div class="d-flex align-center justify-space-between mb-2">
-            <span class="text-caption text-medium-emphasis font-weight-medium">UMBRAL AVISO SAT (16,050 UMA)</span>
-            <v-icon size="18" color="#A9762E">mdi-shield-alert-outline</v-icon>
+        <v-card variant="outlined" class="notaria-metric-card pa-4 h-100">
+          <div class="d-flex align-center justify-space-between ga-2 mb-2">
+            <span class="notaria-metric-label">UMBRAL AVISO SAT (16,050 UMA)</span>
+            <v-icon size="18" color="warning">mdi-shield-alert-outline</v-icon>
           </div>
-          <div class="text-h4 font-weight-bold mb-1" style="color: #a9762e">
+          <div class="notaria-metric-value text-warning mb-1">
             {{ umaVigente ? formatearMoneda(Number(umaVigente.valor) * 16050) : 'Sin datos' }}
           </div>
           <div class="text-caption text-medium-emphasis">
@@ -320,39 +308,45 @@ function transferirAFallbackManual() {
     </v-row>
 
     <!-- Opción A: Tabla Histórica de Valores UMA -->
-    <v-card variant="outlined" class="bg-white" rounded="lg">
-      <v-card-title class="d-flex align-center justify-space-between pa-4 border-b">
-        <div class="d-flex align-center gap-2">
-          <v-icon color="#1B3A5F">mdi-history</v-icon>
-          <span class="text-subtitle-1 font-weight-bold" style="color: #1b3a5f">
-            Catálogo Histórico de Vigencias
-          </span>
+    <v-card variant="outlined" class="notaria-table-card">
+      <div class="d-flex flex-wrap align-center justify-space-between ga-3 pa-4 border-b">
+        <h2 class="notaria-card-title d-flex align-center ga-2 ma-0">
+          <v-icon icon="mdi-history" color="primary" size="20" aria-hidden="true" />
+          Catálogo Histórico de Vigencias
+        </h2>
+        <div class="uma-acciones uma-acciones--seccion">
+          <v-btn
+            color="primary"
+            variant="outlined"
+            prepend-icon="mdi-refresh"
+            aria-label="Recargar historial de vigencias"
+            :loading="cargando"
+            @click="cargarHistorialUmas"
+          >
+            Recargar
+          </v-btn>
         </div>
-        <v-btn
-          variant="text"
-          size="small"
-          prepend-icon="mdi-refresh"
-          :loading="cargando"
-          @click="cargarHistorialUmas"
-        >
-          Actualizar tabla
-        </v-btn>
-      </v-card-title>
+      </div>
 
-      <v-progress-linear v-if="cargando" indeterminate color="#1B3A5F" />
+      <v-progress-linear v-if="cargando" indeterminate color="primary" />
 
-      <v-table hover class="text-body-2">
+      <v-table
+        v-tabla-desplazable="'Historial de valores y vigencias de la UMA'"
+        class="notaria-table"
+        hover
+        density="comfortable"
+      >
         <thead>
-          <tr class="bg-grey-lighten-4 text-caption font-weight-bold text-uppercase">
-            <th class="text-left">Estado</th>
-            <th class="text-left">Valor Diario</th>
-            <th class="text-left">Valor Mensual</th>
-            <th class="text-left">Valor Anual</th>
-            <th class="text-left">Inicio Vigencia</th>
-            <th class="text-left">Fin Vigencia</th>
-            <th class="text-left">Fuente Oficial</th>
-            <th class="text-left">Notas / Referencia</th>
-            <th class="text-right">Acciones</th>
+          <tr>
+            <th scope="col" class="text-left">Estado</th>
+            <th scope="col" class="text-right text-no-wrap">Valor Diario</th>
+            <th scope="col" class="text-right text-no-wrap">Valor Mensual</th>
+            <th scope="col" class="text-right text-no-wrap">Valor Anual</th>
+            <th scope="col" class="text-left text-no-wrap">Inicio Vigencia</th>
+            <th scope="col" class="text-left text-no-wrap">Fin Vigencia</th>
+            <th scope="col" class="text-left">Fuente Oficial</th>
+            <th scope="col" class="text-left">Notas / Referencia</th>
+            <th scope="col" class="text-right">Acciones</th>
           </tr>
         </thead>
         <tbody>
@@ -364,7 +358,7 @@ function transferirAFallbackManual() {
           <tr
             v-for="u in umas"
             :key="u.id || u.fecha_inicio_vigencia"
-            :class="{ 'bg-blue-lighten-5 font-weight-medium': esRegistroVigente(u) }"
+            :class="{ 'bg-surface-variant font-weight-medium': esRegistroVigente(u) }"
           >
             <td>
               <v-chip
@@ -380,24 +374,24 @@ function transferirAFallbackManual() {
                 v-else
                 size="small"
                 variant="outlined"
-                color="medium-emphasis"
+                class="text-medium-emphasis"
               >
                 Histórico
               </v-chip>
             </td>
-            <td class="font-weight-bold" style="color: #1b3a5f">
+            <td class="text-right text-no-wrap font-mono font-weight-bold text-primary">
               {{ formatearMoneda(u.valor) }}
             </td>
-            <td>
+            <td class="text-right text-no-wrap font-mono">
               {{ formatearMoneda(calcularValorMensualUma(u.valor)) }}
             </td>
-            <td>
+            <td class="text-right text-no-wrap font-mono">
               {{ formatearMoneda(calcularValorAnualUma(u.valor)) }}
             </td>
-            <td>
+            <td class="text-no-wrap font-mono">
               {{ u.fecha_inicio_vigencia }}
             </td>
-            <td>
+            <td class="text-no-wrap font-mono">
               {{ u.fecha_fin_vigencia || 'A la fecha (Indefinida)' }}
             </td>
             <td>
@@ -411,8 +405,9 @@ function transferirAFallbackManual() {
                 icon="mdi-pencil-outline"
                 size="small"
                 variant="text"
-                color="#1B3A5F"
+                color="primary"
                 title="Editar este registro"
+                :aria-label="`Editar vigencia del ${u.fecha_inicio_vigencia}`"
                 @click="abrirModalEditar(u)"
               />
             </td>
@@ -422,24 +417,22 @@ function transferirAFallbackManual() {
     </v-card>
 
     <!-- Modal Formulario Alta / Edición Manual (Opción A) -->
-    <v-dialog v-model="showFormDialog" max-width="540px" persistent>
+    <v-dialog v-model="showFormDialog" max-width="540px" aria-labelledby="uma-form-titulo" scrollable persistent>
       <v-card rounded="lg">
-        <v-card-title class="pa-4 border-b bg-grey-lighten-4 d-flex align-center justify-space-between">
-          <div class="d-flex align-center gap-2">
-            <v-icon color="#1B3A5F">mdi-currency-usd</v-icon>
-            <span class="text-subtitle-1 font-weight-bold" style="color: #1b3a5f">
-              {{ editingId ? 'Modificar Registro de UMA' : 'Registrar Nuevo Valor de UMA' }}
-            </span>
-          </div>
-          <v-btn icon="mdi-close" variant="text" size="small" @click="showFormDialog = false" />
-        </v-card-title>
+        <NotariaModalHeader
+          :title="editingId ? 'Modificar Registro de UMA' : 'Registrar Nuevo Valor de UMA'"
+          icon="mdi-currency-usd"
+          title-id="uma-form-titulo"
+          closable
+          @close="showFormDialog = false"
+        />
 
         <v-card-text class="pa-5">
           <v-alert v-if="formError" type="error" variant="tonal" density="compact" class="mb-4">
             {{ formError }}
           </v-alert>
 
-          <v-row dense>
+          <v-row dense align="start">
             <v-col cols="12">
               <v-text-field
                 v-model.number="formValor"
@@ -458,7 +451,7 @@ function transferirAFallbackManual() {
 
             <!-- Previsualización de cálculos auxiliares -->
             <v-col cols="12" v-if="formValor && formValor > 0" class="my-1">
-              <div class="pa-3 bg-grey-lighten-4 rounded text-caption d-flex justify-space-around">
+              <div class="pa-3 bg-surface-variant rounded text-caption d-flex flex-wrap ga-3 justify-space-between">
                 <div>
                   <span class="text-medium-emphasis">Mensual (x30.4):</span>
                   <strong> {{ formatearMoneda(calcularValorMensualUma(formValor)) }}</strong>
@@ -520,13 +513,12 @@ function transferirAFallbackManual() {
           </v-row>
         </v-card-text>
 
-        <v-card-actions class="pa-4 border-t d-flex justify-end gap-2">
+        <v-card-actions class="uma-acciones pa-4 border-t">
           <v-btn variant="text" :disabled="guardando" @click="showFormDialog = false">
             Cancelar
           </v-btn>
           <v-btn
-            color="#1B3A5F"
-            class="text-white"
+            color="primary"
             :loading="guardando"
             @click="handleGuardarManual"
           >
@@ -537,23 +529,15 @@ function transferirAFallbackManual() {
     </v-dialog>
 
     <!-- Modal / Diálogo Consulta INEGI y Fallback Oficial (Opción C) -->
-    <v-dialog v-model="showInegiDialog" max-width="600px">
+    <v-dialog v-model="showInegiDialog" max-width="600px" aria-labelledby="uma-consulta-titulo" scrollable>
       <v-card rounded="lg">
-        <v-card-title class="pa-4 border-b bg-grey-lighten-4 d-flex align-center justify-space-between">
-          <div class="d-flex align-center gap-2">
-            <v-icon color="#1B3A5F">mdi-web</v-icon>
-            <span class="text-subtitle-1 font-weight-bold" style="color: #1b3a5f">
-              Consulta de UMA al INEGI
-            </span>
-          </div>
-          <v-btn icon="mdi-close" variant="text" size="small" @click="showInegiDialog = false" />
-        </v-card-title>
+        <NotariaModalHeader title="Consulta de UMA al INEGI" title-id="uma-consulta-titulo" icon="mdi-web" closable close-label="Cerrar consulta al INEGI" @close="showInegiDialog = false" />
 
         <v-card-text class="pa-5">
           <!-- Cargando consulta -->
           <div v-if="consultandoInegi" class="text-center py-8">
-            <v-progress-circular indeterminate color="#1B3A5F" size="48" class="mb-4" />
-            <div class="text-subtitle-2 font-weight-bold" style="color: #1b3a5f">
+            <v-progress-circular indeterminate color="primary" size="48" class="mb-4" />
+            <div class="notaria-card-title notaria-card-title--compact text-primary">
               Conectando con el servicio del INEGI...
             </div>
             <div class="text-caption text-medium-emphasis">
@@ -572,42 +556,41 @@ function transferirAFallbackManual() {
               </div>
             </v-alert>
 
-            <v-card variant="outlined" class="pa-4 bg-grey-lighten-5 mb-4" rounded="md">
-              <v-row dense>
-                <v-col cols="6">
-                  <div class="text-caption text-medium-emphasis">VALOR DIARIO DETECTADO</div>
-                  <div class="text-h5 font-weight-bold" style="color: #1b3a5f">
+            <v-card variant="outlined" class="pa-4 bg-surface mb-4" rounded="md">
+              <v-row dense align="start">
+                <v-col cols="12" sm="6">
+                  <div class="notaria-metric-label">Valor diario detectado</div>
+                  <div class="notaria-metric-value text-primary">
                     {{ formatearMoneda(inegiResultado.valor) }}
                   </div>
                 </v-col>
-                <v-col cols="6">
-                  <div class="text-caption text-medium-emphasis">EJERCICIO</div>
-                  <div class="text-h6 font-weight-bold">
+                <v-col cols="12" sm="6">
+                  <div class="notaria-metric-label">Fuente</div>
+                  <div class="text-body-2 font-weight-medium">
+                    {{ inegiResultado.fuente || 'INEGI Oficial' }}
+                  </div>
+                </v-col>
+                <v-col cols="12" sm="6">
+                  <div class="notaria-metric-label">Ejercicio</div>
+                  <div class="text-body-2 font-weight-medium">
                     {{ inegiResultado.anio || anioActual }}
                   </div>
                 </v-col>
-                <v-col cols="6">
-                  <div class="text-caption text-medium-emphasis">INICIO DE VIGENCIA SUGERIDO</div>
+                <v-col cols="12" sm="6">
+                  <div class="notaria-metric-label">Inicio de vigencia sugerido</div>
                   <div class="text-body-2 font-weight-medium">
                     {{ inegiResultado.fechaVigenciaSugerida || `${anioActual}-02-01` }}
-                  </div>
-                </v-col>
-                <v-col cols="6">
-                  <div class="text-caption text-medium-emphasis">FUENTE</div>
-                  <div class="text-body-2 text-medium-emphasis">
-                    {{ inegiResultado.fuente || 'INEGI Oficial' }}
                   </div>
                 </v-col>
               </v-row>
             </v-card>
 
-            <div class="d-flex justify-end gap-2">
+            <div class="uma-acciones justify-sm-end">
               <v-btn variant="text" @click="showInegiDialog = false">
                 Cerrar
               </v-btn>
               <v-btn
-                color="#1B3A5F"
-                class="text-white"
+                color="primary"
                 prepend-icon="mdi-check"
                 :loading="guardando"
                 @click="aplicarDatoInegi"
@@ -632,17 +615,17 @@ function transferirAFallbackManual() {
               Le sugerimos consultar directamente las fuentes oficiales del gobierno federal para conocer el valor decretado para este ejercicio y registrarlo manualmente:
             </p>
 
-            <div class="d-flex flex-column gap-2 mb-5">
+            <div class="d-flex flex-column ga-2 mb-5">
               <v-card
                 v-for="fuente in (inegiResultado.fuentesOficiales || [])"
                 :key="fuente.url"
                 variant="outlined"
-                class="pa-3 bg-white"
+                class="pa-3"
                 rounded="md"
               >
-                <div class="d-flex align-center justify-space-between">
+                <div class="d-flex flex-wrap align-center justify-space-between ga-2">
                   <div>
-                    <div class="text-subtitle-2 font-weight-bold" style="color: #1b3a5f">
+                    <div class="notaria-card-title notaria-card-title--compact text-primary">
                       {{ fuente.nombre }}
                     </div>
                     <div class="text-caption text-medium-emphasis">
@@ -654,7 +637,7 @@ function transferirAFallbackManual() {
                     target="_blank"
                     rel="noopener noreferrer"
                     variant="text"
-                    color="#1B3A5F"
+                    color="primary"
                     icon="mdi-open-in-new"
                     size="small"
                     title="Abrir enlace oficial"
@@ -663,29 +646,20 @@ function transferirAFallbackManual() {
               </v-card>
             </div>
 
-            <div class="d-flex align-center justify-space-between">
-              <v-btn
-                variant="text"
-                size="small"
-                color="medium-emphasis"
-                @click="handleConsultarInegi(true)"
-              >
+            <div class="uma-acciones justify-sm-end">
+              <v-btn variant="outlined" color="primary" @click="handleConsultarInegi(true)">
                 Probar simulación
               </v-btn>
-
-              <div class="d-flex gap-2">
-                <v-btn variant="text" @click="showInegiDialog = false">
-                  Cerrar
-                </v-btn>
-                <v-btn
-                  color="#1B3A5F"
-                  class="text-white"
-                  prepend-icon="mdi-pencil"
-                  @click="transferirAFallbackManual"
-                >
-                  Capturar Manualmente
-                </v-btn>
-              </div>
+              <v-btn variant="text" @click="showInegiDialog = false">
+                Cerrar
+              </v-btn>
+              <v-btn
+                color="primary"
+                prepend-icon="mdi-pencil"
+                @click="transferirAFallbackManual"
+              >
+                Capturar Manualmente
+              </v-btn>
             </div>
           </div>
         </v-card-text>
@@ -703,10 +677,30 @@ function transferirAFallbackManual() {
 </template>
 
 <style scoped>
-.gap-2 {
-  gap: 8px;
+.uma-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
-.gap-4 {
-  gap: 16px;
+
+.uma-acciones :deep(.v-btn) {
+  block-size: auto;
+  min-block-size: 36px;
+  max-inline-size: 100%;
+  padding-block: var(--space-2);
+}
+
+.uma-acciones :deep(.v-btn__content) {
+  white-space: normal;
+}
+
+@media (max-width: 599px) {
+  .uma-acciones:not(.uma-acciones--seccion) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: 1fr;
+    align-items: stretch;
+    inline-size: 100%;
+  }
 }
 </style>

@@ -1,11 +1,17 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
+import { computed, onMounted, ref, useId } from 'vue'
 import { useSupabaseClient } from '#imports'
 import ComparecienteFisicaForm from '~/components/comparecientes/ComparecienteFisicaForm.vue'
 import type { CatalogoItem, ComparecienteFisicaFormValues } from '~/components/comparecientes/ComparecienteFisicaForm.vue'
 import ComparecienteMoralForm from '~/components/comparecientes/ComparecienteMoralForm.vue'
 import type { ComparecienteMoralFormValues } from '~/components/comparecientes/ComparecienteMoralForm.vue'
 import type { PersonaFisicaOption } from '~/components/comparecientes/RepresentantesSection.vue'
+import { vTablaDesplazable } from '~/directives/tablaDesplazable'
+import TotalesButton from '~/components/layout/TotalesButton.vue'
+import { useTotalesColapsables } from '~/composables/useTotalesColapsables'
+
+const { mostrarTotales, totalesId } = useTotalesColapsables()
 
 interface PersonaFisicaRel {
   nombres: string
@@ -76,6 +82,8 @@ const regimenesPatrimoniales = ref<CatalogoItem[]>([])
 
 // Modal de registro / edición
 const showDialog = ref(false)
+const dialogTitleId = useId()
+const dialogDescriptionId = useId()
 const tipoPersonaModal = ref<'fisica' | 'moral'>('fisica')
 const editingCompareciente = ref<Partial<ComparecienteFisicaFormValues> | null>(null)
 const editingComparecienteMoral = ref<Partial<ComparecienteMoralFormValues> | null>(null)
@@ -507,19 +515,19 @@ onMounted(async () => {
 </script>
 
 <template>
-  <v-container fluid class="pa-6">
+  <v-container fluid class="pa-0">
     <!-- Encabezado de Página -->
     <div class="d-flex flex-wrap align-center justify-space-between mb-6 ga-4">
       <div>
-        <h1 class="text-h5 font-weight-bold text-primary mb-1">
+        <h1 class="notaria-page-title mb-1">
           Directorio de Comparecientes
         </h1>
-        <p class="text-body-2 text-medium-emphasis mb-0">
+        <p class="notaria-lead mb-0">
           Padrón de otorgantes, adquirentes y representantes legales con cotejo de identidad y expedientes PLD/UIF.
         </p>
       </div>
 
-      <div class="d-flex align-center ga-3">
+      <div class="d-flex align-center ga-3 ml-auto justify-end flex-wrap">
         <v-btn
           color="primary"
           prepend-icon="mdi-account-plus-outline"
@@ -528,11 +536,12 @@ onMounted(async () => {
         >
           Registrar Compareciente
         </v-btn>
+        <TotalesButton v-model="mostrarTotales" :panel-id="totalesId" />
       </div>
     </div>
 
     <!-- Tarjetas Métricas Rápidas -->
-    <v-row class="mb-6">
+    <v-row v-show="mostrarTotales" :id="totalesId" class="mb-6">
       <v-col cols="12" sm="4">
         <v-card variant="outlined" class="pa-4 bg-surface">
           <div class="d-flex align-center justify-space-between">
@@ -616,8 +625,11 @@ onMounted(async () => {
     </v-card>
 
     <!-- Tabla de Comparecientes -->
-    <v-card variant="outlined">
+    <v-card variant="outlined" class="notaria-table-card">
       <v-data-table
+        v-tabla-desplazable="'Listado de comparecientes'"
+        class="notaria-table"
+        density="comfortable"
         :headers="tableHeaders"
         :items="comparecientes"
         :loading="loading"
@@ -626,7 +638,7 @@ onMounted(async () => {
       >
         <!-- Columna Compareciente -->
         <template #item.nombre="{ item }">
-          <div class="d-flex align-center py-2">
+          <div class="d-flex align-center">
             <v-avatar
               :color="item.tipo_persona === 'fisica' ? 'primary' : 'secondary'"
               variant="tonal"
@@ -721,29 +733,26 @@ onMounted(async () => {
     </v-card>
 
     <!-- Diálogo Modal de Registro / Edición -->
-    <v-dialog v-model="showDialog" max-width="900" persistent scrollable>
+    <v-dialog
+      v-model="showDialog"
+      :aria-labelledby="dialogTitleId"
+      :aria-describedby="dialogDescriptionId"
+      max-width="900"
+      persistent
+      scrollable
+    >
       <v-card class="rounded-lg">
-        <v-card-title class="pa-4 bg-primary text-white d-flex align-center justify-space-between">
-          <div class="d-flex align-center">
-            <v-icon icon="mdi-account-details-outline" class="mr-2" />
-            <div>
-              <div class="text-subtitle-1 font-weight-bold">
-                {{ editingCompareciente ? 'Editar Compareciente' : 'Registro de Compareciente en Padrón Notarial' }}
-              </div>
-              <div class="text-caption text-white-50">
-                Acreditación de personalidad y capacidad jurídica conforme a la Ley del Notariado
-              </div>
-            </div>
-          </div>
-          <v-btn
-            icon="mdi-close"
-            variant="text"
-            color="white"
-            density="compact"
-            :disabled="guardando"
-            @click="showDialog = false"
-          />
-        </v-card-title>
+        <NotariaModalHeader
+          :title="editingCompareciente ? 'Editar Compareciente' : 'Registro de Compareciente en Padrón Notarial'"
+          icon="mdi-account-details-outline"
+          description="Acreditación de personalidad y capacidad jurídica conforme a la Ley del Notariado"
+          :title-id="dialogTitleId"
+          :description-id="dialogDescriptionId"
+          closable
+          close-label="Cerrar formulario de compareciente"
+          :close-disabled="guardando"
+          @close="showDialog = false"
+        />
 
         <!-- Selector de Tipo de Persona en Creación -->
         <div v-if="!editingCompareciente && !editingComparecienteMoral" class="px-6 pt-4 pb-0 bg-surface">

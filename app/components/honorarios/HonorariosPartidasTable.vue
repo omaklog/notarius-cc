@@ -37,12 +37,12 @@ function getPartidaTotal(p: HonorariosPartida): number {
 </script>
 
 <template>
-  <v-card variant="outlined" class="rounded-lg mb-4">
+  <v-card variant="outlined" class="escritura-tab-card mb-4">
     <div class="d-flex flex-wrap align-center justify-space-between pa-4 border-b">
       <div>
         <div class="d-flex align-center ga-2">
           <v-icon icon="mdi-file-document-edit-outline" color="primary" />
-          <h3 class="text-subtitle-1 font-weight-bold text-high-emphasis">
+          <h3 class="notaria-section-title text-high-emphasis">
             Cotización de Honorarios y Gastos Notariales Propios
           </h3>
         </div>
@@ -109,7 +109,7 @@ function getPartidaTotal(p: HonorariosPartida): number {
           <td class="text-center">
             <v-chip
               v-if="!partida.es_descuento && partida.aplica_iva"
-              color="secondary"
+              color="info"
               size="x-small"
               variant="tonal"
               class="font-weight-medium"
@@ -162,28 +162,28 @@ function getPartidaTotal(p: HonorariosPartida): number {
     <v-divider />
 
     <!-- Panel de subtotales y gran total de la notaría -->
-    <div class="pa-4 bg-surface-variant d-flex flex-wrap justify-end">
-      <div style="min-width: 280px; max-width: 360px;" class="text-body-2">
-        <div class="d-flex justify-space-between mb-1">
-          <span class="text-medium-emphasis">Subtotal Gravado (IVA 16%):</span>
-          <span class="font-weight-medium">{{ formatearMoneda(totales.subtotal_gravado) }}</span>
+    <div class="pa-4 honorarios-totals-footer d-flex flex-wrap justify-end">
+      <div style="min-width: 300px; max-width: 380px;" class="text-body-2">
+        <div class="d-flex justify-space-between align-center mb-1">
+          <span class="honorarios-total-label">Subtotal Gravado (IVA 16%):</span>
+          <span class="font-weight-semibold font-weight-mono honorarios-total-value">{{ formatearMoneda(totales.subtotal_gravado) }}</span>
         </div>
-        <div class="d-flex justify-space-between mb-1">
-          <span class="text-medium-emphasis">Subtotal Exento (0%):</span>
-          <span class="font-weight-medium">{{ formatearMoneda(totales.subtotal_exento) }}</span>
+        <div class="d-flex justify-space-between align-center mb-1">
+          <span class="honorarios-total-label">Subtotal Exento (0%):</span>
+          <span class="font-weight-semibold font-weight-mono honorarios-total-value">{{ formatearMoneda(totales.subtotal_exento) }}</span>
         </div>
-        <div v-if="totales.descuento_total > 0" class="d-flex justify-space-between mb-1 text-error">
+        <div v-if="totales.descuento_total > 0" class="d-flex justify-space-between align-center mb-1 text-error">
           <span>Descuentos / Bonificaciones:</span>
-          <span class="font-weight-medium">-{{ formatearMoneda(totales.descuento_total) }}</span>
+          <span class="font-weight-semibold font-weight-mono">-{{ formatearMoneda(totales.descuento_total) }}</span>
         </div>
-        <div class="d-flex justify-space-between mb-2">
-          <span class="text-medium-emphasis">IVA Trasladado (16%):</span>
-          <span class="font-weight-medium">{{ formatearMoneda(totales.iva_total) }}</span>
+        <div class="d-flex justify-space-between align-center mb-2">
+          <span class="honorarios-total-label">IVA Trasladado (16%):</span>
+          <span class="font-weight-semibold font-weight-mono honorarios-total-value">{{ formatearMoneda(totales.iva_total) }}</span>
         </div>
         <v-divider class="my-2" />
-        <div class="d-flex justify-space-between text-subtitle-1 font-weight-bold text-primary">
+        <div class="d-flex justify-space-between align-center text-subtitle-1 font-weight-bold text-primary pt-1">
           <span>Total Notaría:</span>
-          <span class="text-h6 font-weight-bold text-primary">{{ formatearMoneda(totales.total_cotizado) }}</span>
+          <span class="text-h6 font-weight-bold font-weight-mono text-primary">{{ formatearMoneda(totales.total_cotizado) }}</span>
         </div>
       </div>
     </div>
@@ -192,6 +192,22 @@ function getPartidaTotal(p: HonorariosPartida): number {
 
 <style scoped>
 .font-weight-mono {
-  font-family: 'IBM Plex Mono', monospace, sans-serif;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+.honorarios-totals-footer {
+  background-color: var(--color-surface-variant, #F4F6F9);
+  color: var(--color-ink-text, #1C222B);
+}
+
+.honorarios-total-label {
+  color: var(--color-text-muted, #4A5568);
+  font-weight: 500;
+}
+
+.honorarios-total-value {
+  color: var(--color-ink-text, #1C222B);
+  font-weight: 600;
 }
 </style>

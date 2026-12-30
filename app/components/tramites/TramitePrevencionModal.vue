@@ -6,28 +6,13 @@
     @update:model-value="$emit('update:modelValue', $event)"
   >
     <v-card class="rounded-lg">
-      <v-card-title
-        :class="[
-          'd-flex align-center justify-space-between pa-4 text-white',
-          esSubsanacion ? 'bg-primary' : 'bg-error'
-        ]"
-      >
-        <div class="d-flex align-center gap-2">
-          <v-icon
-            :icon="esSubsanacion ? 'mdi-check-decagram-outline' : 'mdi-alert-octagon-outline'"
-            class="mr-2"
-          />
-          <span>{{ esSubsanacion ? 'Subsanar Prevención Registral' : 'Registrar Prevención / Suspensión Oficial' }}</span>
-        </div>
-        <v-btn
-          icon="mdi-close"
-          variant="text"
-          density="compact"
-          color="white"
-          :disabled="guardando"
-          @click="cerrar"
-        />
-      </v-card-title>
+      <NotariaModalHeader
+        :title="esSubsanacion ? 'Subsanar Prevención Registral' : 'Registrar Prevención / Suspensión Oficial'"
+        :icon="esSubsanacion ? 'mdi-check-decagram-outline' : 'mdi-alert-octagon-outline'"
+        closable
+        :close-disabled="guardando"
+        @close="cerrar"
+      />
 
       <v-card-text class="pa-4 pt-5">
         <!-- Info del trámite -->
@@ -181,6 +166,7 @@
 </template>
 
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { ref, computed, watch } from 'vue'
 import { useTramites } from '~/composables/useTramites'
 import type { TramiteResumen, TramitePrevencion } from '~/types/tramites'

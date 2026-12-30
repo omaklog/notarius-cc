@@ -1,4 +1,4 @@
-// Stub — la lógica real (envío de notificaciones por correo/WhatsApp/SMS ante
+// Stub — la lógica real (envío de notificaciones por correo o WhatsApp ante
 // eventos del sistema) pertenece al spec del módulo de Notificaciones, que
 // todavía no existe. Este feature (01-infra-supabase) solo prueba que el
 // runtime de Edge Functions sirve funciones correctamente.

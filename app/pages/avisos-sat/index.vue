@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue';
+import { computed, ref, onMounted, watch } from 'vue';
 import { useAvisosSat } from '~/composables/useAvisosSat';
+import { mensajesAccesoCumplimiento, useAccesoModuloCumplimiento } from '~/composables/useAccesoModuloCumplimiento';
 import type { AvisoSatItem } from '~/types/avisosSat';
 import type { DatosCedulaAvisoSat } from '~/utils/pdfCedulaAvisoSat';
 import AvisosSatAlerta24hCard from '~/components/avisosSat/AvisosSatAlerta24hCard.vue';
@@ -10,6 +11,15 @@ import AvisosSatOperacionesTable from '~/components/avisosSat/AvisosSatOperacion
 import AvisosSatRegistrarAcuseModal from '~/components/avisosSat/modal/AvisosSatRegistrarAcuseModal.vue';
 import AvisosSatXmlPreviewModal from '~/components/avisosSat/modal/AvisosSatXmlPreviewModal.vue';
 import AvisosSatDeclararCerosModal from '~/components/avisosSat/modal/AvisosSatDeclararCerosModal.vue';
+import TotalesButton from '~/components/layout/TotalesButton.vue';
+import { useTotalesColapsables } from '~/composables/useTotalesColapsables';
+
+const { mostrarTotales, totalesId } = useTotalesColapsables();
+
+definePageMeta({ middleware: 'require-modulo-cumplimiento', moduloCumplimiento: 'avisos_sat' });
+
+const { estadoAcceso } = useAccesoModuloCumplimiento();
+const acceso = computed(() => estadoAcceso('avisos_sat'));
 
 const hoy = new Date();
 const periodoAnio = ref(hoy.getFullYear());
@@ -20,6 +30,7 @@ const {
   kpisPeriodo,
   cargando,
   guardando,
+  error,
   cargarAvisosPeriodo,
   generarXmlIndividualPorEscritura,
   generarPaqueteMensualConsolidado,
@@ -74,10 +85,19 @@ const ANIOS = [
 ];
 
 async function refrescarPeriodo() {
+  if (acceso.value !== 'disponible') return;
   await cargarAvisosPeriodo(periodoAnio.value, periodoMes.value);
 }
 
-watch([periodoAnio, periodoMes], () => {
+watch([periodoAnio, periodoMes, acceso], () => {
+  if (acceso.value !== 'disponible') {
+    modalAcuseVisible.value = false;
+    modalXmlVisible.value = false;
+    xmlData.value = { nombreArchivo: '', contenidoXml: '' };
+    modalCerosVisible.value = false;
+    avisoSeleccionado.value = null;
+    return;
+  }
   refrescarPeriodo();
 });
 
@@ -115,7 +135,7 @@ async function onGenerarXmlIndividual(escrituraId: string) {
   }
 }
 
-function onEmitirPdf(item: AvisoSatItem) {
+async function onEmitirPdf(item: AvisoSatItem) {
   const datosCedula: DatosCedulaAvisoSat = {
     numeroInstrumento: item.numero_instrumento || 'S/N',
     fechaFirma: item.fecha_acto || new Date().toISOString().slice(0, 10),
@@ -130,7 +150,7 @@ function onEmitirPdf(item: AvisoSatItem) {
     fechaPresentacionSat: item.fecha_presentacion_sat,
   };
 
-  emitirCedulaPdf(datosCedula);
+  await emitirCedulaPdf(datosCedula, item.escritura_id ?? undefined);
 }
 
 function onAbrirRegistrarAcuse(item: AvisoSatItem) {
@@ -188,7 +208,13 @@ async function onDeclararCeros(payload: {
 </script>
 
 <template>
-  <div class="avisos-sat-page pa-4">
+  <v-container fluid class="pa-0">
+    <v-progress-linear v-if="acceso === 'pendiente'" color="primary" indeterminate />
+    <v-alert v-else-if="acceso !== 'disponible'" type="info" variant="tonal">
+      {{ mensajesAccesoCumplimiento[acceso] }}
+    </v-alert>
+    <template v-else>
+    <v-alert v-if="error" type="error" variant="tonal" class="mb-4">{{ error }}</v-alert>
     <!-- Breadcrumbs -->
     <v-breadcrumbs
       :items="[
@@ -203,21 +229,21 @@ async function onDeclararCeros(payload: {
     <!-- Encabezado Principal y Selector de Periodo Fiscal -->
     <div class="d-flex flex-column flex-md-row align-start align-md-center justify-space-between ga-3 mb-4">
       <div>
-        <h1 class="text-h5 font-weight-bold text-grey-darken-4 d-flex align-center ga-2">
-          <v-icon color="primary" size="28">mdi-shield-account-outline</v-icon>
+        <h1 class="notaria-page-title notaria-page-title--display notaria-weight-bold">
           Avisos SAT / UIF — SPPLD
         </h1>
-        <p class="text-caption text-grey-darken-1 mb-0">
+        <p class="notaria-lead mt-1 mb-0">
           Prevención de Lavado de Dinero · Actividades Vulnerables conforme al Art. 17 Fracción XII LFPIORPI
         </p>
       </div>
 
       <!-- Controles de Periodo y Acciones Globales -->
-      <div class="d-flex align-center flex-wrap ga-2 w-100 w-md-auto justify-end">
+      <div class="d-flex align-center flex-wrap ga-2 justify-md-end">
         <!-- Selector Mes -->
         <div style="width: 170px;">
           <v-select
             v-model="periodoMes"
+            aria-label="Mes del periodo fiscal"
             :items="MESES"
             item-title="title"
             item-value="value"
@@ -232,6 +258,7 @@ async function onDeclararCeros(payload: {
         <div style="width: 110px;">
           <v-select
             v-model="periodoAnio"
+            aria-label="Año del periodo fiscal"
             :items="ANIOS"
             density="compact"
             variant="outlined"
@@ -243,8 +270,8 @@ async function onDeclararCeros(payload: {
         <v-btn
           icon="mdi-refresh"
           variant="outlined"
-          color="grey-darken-1"
-          density="comfortable"
+          color="primary"
+          aria-label="Actualizar periodo fiscal"
           :loading="cargando"
           @click="refrescarPeriodo"
         />
@@ -252,7 +279,7 @@ async function onDeclararCeros(payload: {
         <!-- Declarar Informe en Ceros -->
         <v-btn
           variant="outlined"
-          color="amber-darken-3"
+          color="primary"
           prepend-icon="mdi-file-document-outline"
           class="text-none font-weight-medium"
           @click="modalCerosVisible = true"
@@ -263,15 +290,16 @@ async function onDeclararCeros(payload: {
         <!-- Generar Paquete Mensual XML Consolidado -->
         <v-btn
           color="primary"
-          variant="elevated"
+          variant="flat"
           prepend-icon="mdi-package-down"
-          class="text-none font-weight-bold shadow-sm"
+          class="text-none font-weight-medium"
           :loading="guardando"
           :disabled="avisosPeriodo.length === 0"
           @click="onGenerarPaqueteMensual"
         >
           Paquete Mensual XML
         </v-btn>
+        <TotalesButton v-model="mostrarTotales" :panel-id="totalesId" />
       </div>
     </div>
 
@@ -286,7 +314,7 @@ async function onDeclararCeros(payload: {
     <AvisosSatPeriodoBanner :kpis="kpisPeriodo" />
 
     <!-- Barra de KPIs y Métricas del Periodo -->
-    <AvisosSatKpisBar :kpis="kpisPeriodo" />
+    <AvisosSatKpisBar v-show="mostrarTotales" :id="totalesId" :kpis="kpisPeriodo" />
 
     <!-- Tabla Reactiva de Operaciones y Avisos del Periodo -->
     <AvisosSatOperacionesTable
@@ -334,12 +362,6 @@ async function onDeclararCeros(payload: {
         <span>{{ snackbarMensaje }}</span>
       </div>
     </v-snackbar>
-  </div>
+    </template>
+  </v-container>
 </template>
-
-<style scoped>
-.avisos-sat-page {
-  max-width: 1440px;
-  margin: 0 auto;
-}
-</style>

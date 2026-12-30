@@ -108,4 +108,30 @@ describe('Administración General - Catálogo de Tramites y Pasos', () => {
     expect(bodyText).toContain('Nuevo Paso de Gestoría')
     expect(bodyText).toContain('Genera Orden de Pago de Derechos')
   })
+
+  it('guarda el cierre y el icono elegidos al editar un paso', async () => {
+    const wrapper = mountPage()
+    await flushPromises()
+    await wrapper.findAllComponents({ name: 'VBtn' })
+      .find(boton => boton.props('icon') === 'mdi-pencil-outline')!.trigger('click')
+    await flushPromises()
+
+    const campoNombre = wrapper.findAllComponents({ name: 'VTextField' })
+      .find(campo => campo.props('label') === 'Nombre del Paso *')!
+    campoNombre.vm.$emit('update:modelValue', 'Nombre administrativo')
+    const selector = wrapper.findAllComponents({ name: 'VSelect' })
+      .find(campo => campo.props('label') === 'Icono del paso')!
+    selector.vm.$emit('update:modelValue', 'mdi-file-certificate-outline')
+    const cierre = wrapper.findAllComponents({ name: 'VCheckbox' })
+      .find(campo => campo.props('label') === 'Concluye el trámite')!
+    cierre.vm.$emit('update:modelValue', true)
+    await flushPromises()
+
+    wrapper.findAllComponents({ name: 'VBtn' }).find(boton => boton.text() === 'Guardar Paso')!.element.click()
+    await flushPromises()
+    expect(mockGuardarPasoCatalogo).toHaveBeenCalledWith(expect.objectContaining({
+      id: 1, nombre: 'Nombre administrativo', concluye_tramite: true, icono: 'mdi-file-certificate-outline'
+    }))
+    wrapper.unmount()
+  })
 })

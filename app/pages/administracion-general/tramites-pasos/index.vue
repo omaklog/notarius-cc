@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import DependenciaChip from '~/components/tramites/DependenciaChip.vue'
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { ref, onMounted, computed } from 'vue'
 import type { PasoTramite, DependenciaOficial } from '~/types/tramites'
 import { useTramites } from '~/composables/useTramites'
+import { iconosPasosTramite, obtenerIconoPasoTramite } from '~/utils/iconosPasosTramite'
 
 definePageMeta({ middleware: 'require-admin' })
 
@@ -58,25 +61,6 @@ function getDependenciaNombre(clave: number): string {
   return match?.title || `Dependencia ${clave}`
 }
 
-function getDependenciaColor(clave: number): string {
-  switch (clave) {
-    case 0:
-      return 'primary'
-    case 1:
-      return 'success'
-    case 2:
-      return 'teal'
-    case 3:
-      return 'deep-purple'
-    case 4:
-      return 'amber-darken-3'
-    case 5:
-      return 'blue-grey'
-    default:
-      return 'grey'
-  }
-}
-
 // Lista filtrada de pasos
 const pasosFiltrados = computed(() => {
   if (!busquedaPasos.value.trim()) return pasosCatalogo.value
@@ -106,6 +90,8 @@ function abrirNuevoPaso() {
     orden: (pasosCatalogo.value.length + 1),
     dependencia_clave: 0,
     genera_orden_pago: false,
+    concluye_tramite: false,
+    icono: obtenerIconoPasoTramite().value,
     activo: true,
   }
   errorForm.value = null
@@ -113,7 +99,7 @@ function abrirNuevoPaso() {
 }
 
 function abrirEditarPaso(paso: PasoTramite) {
-  pasoEnEdicion.value = { ...paso }
+  pasoEnEdicion.value = { ...paso, icono: obtenerIconoPasoTramite(paso.icono).value }
   errorForm.value = null
   modalPasoVisible.value = true
 }
@@ -188,7 +174,7 @@ async function guardarDep() {
 </script>
 
 <template>
-  <v-container fluid class="pa-6">
+  <v-container fluid class="pa-0">
     <!-- Encabezado -->
     <div class="d-flex align-center justify-space-between flex-wrap gap-3 mb-6">
       <div>
@@ -198,10 +184,10 @@ async function guardarDep() {
           </router-link>
           &gt; Dependencias y Pasos de Gestoría
         </div>
-        <h1 class="text-h5 font-weight-bold" style="color: #1b3a5f">
+        <h1 class="notaria-page-title">
           Catálogo de Dependencias y Pasos de Gestoría
         </h1>
-        <p class="text-body-2 text-medium-emphasis mb-0">
+        <p class="notaria-lead mt-1 mb-0">
           Configure los pasos del pipeline operativo de escrituración y el directorio de dependencias gubernamentales.
         </p>
       </div>
@@ -246,15 +232,15 @@ async function guardarDep() {
               />
             </div>
 
-            <v-table hover density="comfortable" class="border rounded-lg">
-              <thead class="bg-grey-lighten-4">
+            <v-table hover density="comfortable" class="notaria-table notaria-table-card">
+              <thead>
                 <tr>
-                  <th class="text-center font-weight-bold" style="width: 80px">Orden</th>
-                  <th class="text-left font-weight-bold">Nombre del Paso</th>
-                  <th class="text-left font-weight-bold">Dependencia Asignada</th>
-                  <th class="text-center font-weight-bold" style="width: 170px">Genera Orden de Pago</th>
-                  <th class="text-center font-weight-bold" style="width: 100px">Estado</th>
-                  <th class="text-center font-weight-bold" style="width: 120px">Acciones</th>
+                  <th scope="col" class="text-center" style="width: 80px">Orden</th>
+                  <th scope="col" class="text-left">Nombre del Paso</th>
+                  <th scope="col" class="text-left">Dependencia Asignada</th>
+                  <th scope="col" class="text-center" style="width: 170px">Al registrar el paso</th>
+                  <th scope="col" class="text-center" style="width: 100px">Estado</th>
+                  <th scope="col" class="text-center" style="width: 120px">Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -274,29 +260,24 @@ async function guardarDep() {
                     #{{ paso.orden }}
                   </td>
                   <td>
-                    <span class="font-weight-bold text-primary">{{ paso.nombre }}</span>
+                    <div class="d-flex align-center ga-2">
+                      <v-icon :icon="obtenerIconoPasoTramite(paso.icono).value" :color="obtenerIconoPasoTramite(paso.icono).color" size="18" />
+                      <span class="font-weight-bold text-primary">{{ paso.nombre }}</span>
+                    </div>
                   </td>
                   <td>
-                    <v-chip
-                      size="small"
-                      :color="getDependenciaColor(paso.dependencia_clave)"
-                      variant="tonal"
-                      class="font-weight-medium"
-                    >
-                      {{ getDependenciaNombre(paso.dependencia_clave) }}
-                    </v-chip>
+                    <DependenciaChip :texto="getDependenciaNombre(paso.dependencia_clave)" />
                   </td>
                   <td class="text-center">
-                    <v-chip
-                      v-if="paso.genera_orden_pago"
-                      size="x-small"
-                      color="warning"
-                      variant="flat"
-                      prepend-icon="mdi-cash"
-                    >
-                      Genera O.P.
-                    </v-chip>
-                    <span v-else class="text-caption text-grey">No</span>
+                    <div class="d-flex flex-wrap justify-center ga-1">
+                      <v-chip v-if="paso.genera_orden_pago" size="x-small" color="warning" variant="tonal" prepend-icon="mdi-cash">
+                        Genera O.P.
+                      </v-chip>
+                      <v-chip v-if="paso.concluye_tramite" size="x-small" color="success" variant="tonal" prepend-icon="mdi-check-circle-outline">
+                        Concluye trámite
+                      </v-chip>
+                      <span v-if="!paso.genera_orden_pago && !paso.concluye_tramite" class="text-caption text-medium-emphasis">—</span>
+                    </div>
                   </td>
                   <td class="text-center">
                     <v-chip
@@ -345,21 +326,21 @@ async function guardarDep() {
               />
             </div>
 
-            <v-table hover density="comfortable" class="border rounded-lg">
-              <thead class="bg-grey-lighten-4">
+            <v-table hover density="comfortable" class="notaria-table notaria-table-card">
+              <thead>
                 <tr>
-                  <th class="text-left font-weight-bold" style="width: 140px">Sigla</th>
-                  <th class="text-left font-weight-bold">Nombre de la Dependencia</th>
-                  <th class="text-center font-weight-bold" style="width: 140px">Días Compromiso</th>
-                  <th class="text-left font-weight-bold">Portal Web</th>
-                  <th class="text-center font-weight-bold" style="width: 100px">Estado</th>
-                  <th class="text-center font-weight-bold" style="width: 100px">Acciones</th>
+                  <th scope="col" class="text-left" style="width: 140px">Sigla</th>
+                  <th scope="col" class="text-left">Nombre de la Dependencia</th>
+                  <th scope="col" class="text-center" style="width: 140px">Días Compromiso</th>
+                  <th scope="col" class="text-left">Portal Web</th>
+                  <th scope="col" class="text-center" style="width: 100px">Estado</th>
+                  <th scope="col" class="text-center" style="width: 100px">Acciones</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="dep in dependenciasFiltradas" :key="dep.id">
                   <td>
-                    <span class="font-weight-bold text-primary">{{ dep.sigla }}</span>
+                    <DependenciaChip :texto="dep.sigla" />
                   </td>
                   <td>
                     <span class="font-weight-medium">{{ dep.nombre }}</span>
@@ -408,14 +389,11 @@ async function guardarDep() {
     <!-- Modal Formulario de Paso -->
     <v-dialog v-model="modalPasoVisible" max-width="500px" persistent>
       <v-card v-if="pasoEnEdicion" class="rounded-lg">
-        <v-card-title class="bg-primary text-white px-6 py-4 d-flex justify-space-between align-center">
-          <span class="text-h6 font-weight-bold">
-            {{ pasoEnEdicion.id ? `Modificar Paso #${pasoEnEdicion.orden}` : 'Nuevo Paso de Gestoría' }}
-          </span>
-          <v-btn icon variant="text" size="small" color="white" @click="modalPasoVisible = false">
-            <v-icon icon="mdi-close" />
-          </v-btn>
-        </v-card-title>
+        <NotariaModalHeader
+          :title="pasoEnEdicion.id ? `Modificar Paso #${pasoEnEdicion.orden}` : 'Nuevo Paso de Gestoría'"
+          closable
+          @close="modalPasoVisible = false"
+        />
         <v-card-text class="pa-6">
           <v-alert v-if="errorForm" type="error" variant="tonal" density="compact" class="mb-4">
             {{ errorForm }}
@@ -453,6 +431,31 @@ async function guardarDep() {
               />
             </v-col>
             <v-col cols="12">
+              <v-select
+                v-model="pasoEnEdicion.icono"
+                :items="iconosPasosTramite"
+                :prepend-inner-icon="obtenerIconoPasoTramite(pasoEnEdicion.icono).value"
+                label="Icono del paso"
+                variant="outlined"
+                density="comfortable"
+                hide-details
+              >
+                <template #item="{ props: itemProps, item }">
+                  <v-list-item v-bind="itemProps" role="option" :prepend-icon="item.value" />
+                </template>
+              </v-select>
+            </v-col>
+            <v-col cols="12">
+              <v-checkbox
+                v-model="pasoEnEdicion.concluye_tramite"
+                label="Concluye el trámite"
+                density="compact"
+                color="primary"
+                hint="Al registrar este paso, el trámite queda concluido con la fecha del movimiento."
+                persistent-hint
+              />
+            </v-col>
+            <v-col cols="12">
               <v-checkbox
                 v-model="pasoEnEdicion.genera_orden_pago"
                 label="Genera Orden de Pago de Derechos (Módulo 08)"
@@ -484,14 +487,11 @@ async function guardarDep() {
     <!-- Modal Formulario de Dependencia -->
     <v-dialog v-model="modalDepVisible" max-width="500px" persistent>
       <v-card v-if="depEnEdicion" class="rounded-lg">
-        <v-card-title class="bg-primary text-white px-6 py-4 d-flex justify-space-between align-center">
-          <span class="text-h6 font-weight-bold">
-            {{ depEnEdicion.id ? `Editar ${depEnEdicion.sigla}` : 'Nueva Dependencia Oficial' }}
-          </span>
-          <v-btn icon variant="text" size="small" color="white" @click="modalDepVisible = false">
-            <v-icon icon="mdi-close" />
-          </v-btn>
-        </v-card-title>
+        <NotariaModalHeader
+          :title="depEnEdicion.id ? `Editar ${depEnEdicion.sigla}` : 'Nueva Dependencia Oficial'"
+          closable
+          @close="modalDepVisible = false"
+        />
         <v-card-text class="pa-6">
           <v-alert v-if="errorForm" type="error" variant="tonal" density="compact" class="mb-4">
             {{ errorForm }}

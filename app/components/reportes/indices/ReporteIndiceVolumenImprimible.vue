@@ -2,44 +2,54 @@
   <v-dialog
     :model-value="modelValue"
     fullscreen
+    aria-label="Vista previa de impresión del índice"
     transition="dialog-bottom-transition"
     @update:model-value="emit('update:modelValue', $event)"
   >
-    <v-card class="bg-grey-lighten-4 printable-dialog-card">
-      <!-- Barra Superior de Control (Oculta al Imprimir) -->
-      <v-toolbar color="primary" density="comfortable" class="no-print px-4">
-        <v-btn icon="mdi-arrow-left" color="white" @click="cerrar" />
-        <v-toolbar-title class="text-subtitle-1 font-weight-bold">
-          Vista Previa de Impresión — Índice del Volumen {{ volumen }}
-        </v-toolbar-title>
-        <v-spacer />
-
-        <v-btn
-          color="amber-lighten-2"
-          variant="flat"
-          prepend-icon="mdi-printer"
-          class="text-none font-weight-bold mr-2 text-primary"
-          @click="imprimir"
+    <v-card class="printable-dialog-card d-flex flex-column">
+      <div class="no-print bg-surface flex-shrink-0">
+        <NotariaModalHeader
+          :title="`Vista Previa de Impresión — Índice del Volumen ${volumen}`"
+          closable
+          close-label="Cerrar vista previa"
+          @close="cerrar"
         >
-          Imprimir / Guardar PDF
-        </v-btn>
+          <template #actions>
+            <v-btn icon="mdi-arrow-left" variant="text" aria-label="Volver al detalle de foliado" @click="cerrar" />
+          </template>
+        </NotariaModalHeader>
 
-        <v-btn
-          color="white"
-          variant="tonal"
-          prepend-icon="mdi-file-excel-outline"
-          class="text-none font-weight-medium mr-2"
-          @click="emit('exportar-csv')"
-        >
-          Exportar CSV
-        </v-btn>
+        <v-card-actions class="px-4 px-sm-6 py-4 flex-wrap ga-2 justify-start justify-sm-end">
+          <v-btn
+            color="primary"
+            variant="flat"
+            density="compact"
+            height="36"
+            prepend-icon="mdi-printer"
+            class="text-none text-body-2 font-weight-medium flex-grow-1 flex-sm-grow-0"
+            @click="imprimir"
+          >
+            Imprimir / Guardar PDF
+          </v-btn>
 
-        <v-btn icon="mdi-close" color="white" @click="cerrar" />
-      </v-toolbar>
+          <v-btn
+            color="primary"
+            variant="outlined"
+            density="compact"
+            height="36"
+            prepend-icon="mdi-file-excel-outline"
+            class="text-none text-body-2 font-weight-medium flex-grow-1 flex-sm-grow-0"
+            @click="emit('exportar-csv')"
+          >
+            Exportar CSV
+          </v-btn>
+        </v-card-actions>
+        <v-divider />
+      </div>
 
       <!-- Hoja Imprimible (Formato Canónico Notarial) -->
-      <div class="pa-4 pa-md-8 d-flex justify-center printable-scroll-wrapper">
-        <div class="hoja-notarial-indice bg-white pa-8 rounded elevation-2">
+      <div class="pa-4 pa-md-8 bg-background printable-scroll-wrapper" tabindex="0" role="region" aria-label="Hoja del índice notarial">
+        <div class="hoja-notarial-indice bg-white pa-8 rounded elevation-2 mx-auto">
           <!-- Membrete Notarial -->
           <div class="membrete-notarial text-center pb-4 mb-4 border-b-2">
             <div v-if="logotipoUrl" class="mb-2">
@@ -51,8 +61,8 @@
             <div class="notaria-titulo">{{ nombreNotariaOficial.toUpperCase() }}</div>
             <div class="notario-nombre">{{ titularOficial.toUpperCase() }}</div>
             <div class="notaria-subtitulo">{{ entidadOficial.toUpperCase() }} — ESTADOS UNIDOS MEXICANOS</div>
-            <div v-if="configuracion?.leyenda_lema" class="notaria-lema font-italic text-caption mt-1">
-              «{{ configuracion.leyenda_lema }}»
+            <div v-if="lemaImprimible" class="notaria-lema font-italic text-caption mt-1">
+              «{{ lemaImprimible }}»
             </div>
             <div class="indice-titulo mt-3">ÍNDICE GENERAL DEL PROTOCOLO</div>
             <div class="indice-subtitulo text-uppercase">
@@ -66,7 +76,7 @@
           <table class="tabla-indice-oficial">
             <thead>
               <tr>
-                <th style="width: 70px;">№ Inst.</th>
+                <th style="width: 70px;">Instrumento</th>
                 <th style="width: 85px;">Fecha</th>
                 <th style="width: 170px;">Acto Jurídico</th>
                 <th>Partes y Comparecientes</th>
@@ -187,6 +197,7 @@
 </template>
 
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { computed, onMounted } from 'vue'
 import type { EscrituraIndiceItem } from '~/types/reportes'
 import { useConfiguracionNotarial } from '~/composables/useConfiguracionNotarial'
@@ -203,6 +214,12 @@ const {
 
 onMounted(() => {
   cargarConfiguracion()
+})
+
+const lemaImprimible = computed(() => {
+  const lema = configuracion.value?.leyenda_lema?.trim()
+  const texto = lema?.normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').toUpperCase()
+  return texto === 'POR LA SEGURIDAD Y LA CERTEZA JURIDICA' ? '' : lema
 })
 
 const nombreNotariaOficial = computed(() => {
@@ -309,12 +326,14 @@ function formatearFecha(fechaStr?: string): string {
 
 <style scoped>
 .printable-scroll-wrapper {
-  overflow-y: auto;
-  max-height: calc(100vh - 64px);
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
 }
 
 .hoja-notarial-indice {
   width: 100%;
+  min-width: 48rem;
   max-width: 950px;
   min-height: 1100px;
   color: #1a1a1a;
@@ -435,15 +454,18 @@ function formatearFecha(fechaStr?: string): string {
 
   .printable-dialog-card {
     background-color: #ffffff !important;
+    display: block !important;
   }
 
   .printable-scroll-wrapper {
+    background-color: #ffffff !important;
     padding: 0 !important;
     overflow: visible !important;
   }
 
   .hoja-notarial-indice {
     max-width: 100% !important;
+    min-width: 0 !important;
     width: 100% !important;
     box-shadow: none !important;
     padding: 0 !important;

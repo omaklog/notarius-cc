@@ -1,7 +1,6 @@
 import type {
   EstadoOrdenPago,
   MetodoPagoDerechos,
-  QuienCubrePago,
   SemaforoLineaCaptura,
 } from '~/types/ordenesPago'
 
@@ -170,25 +169,5 @@ export function getMetodoPagoLabel(metodo?: MetodoPagoDerechos | null): string {
       return 'Cargo a Cuenta Notaría'
     default:
       return metodo || 'No especificado'
-  }
-}
-
-/**
- * Etiquetas para procedencia de fondos (quién cubre).
- */
-export function getQuienCubreLabel(quien?: QuienCubrePago | null): string {
-  switch (quien) {
-    case 'adquirente':
-      return 'Adquirente / Comprador'
-    case 'enajenante':
-      return 'Enajenante / Vendedor'
-    case 'notaria_fondo_revolvente':
-      return 'Notaría (Fondo Revolvente)'
-    case 'banco_acreedor':
-      return 'Banco / Acreedor'
-    case 'otro':
-      return 'Otro'
-    default:
-      return quien || 'No especificado'
   }
 }

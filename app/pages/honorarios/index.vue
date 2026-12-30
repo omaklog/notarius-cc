@@ -5,6 +5,10 @@ import { useSupabaseClient } from '#imports'
 import { useHonorariosCalculos } from '~/composables/useHonorariosCalculos'
 import { useHonorarios } from '~/composables/useHonorarios'
 import type { EstatusCuentaHonorarios } from '~/types/honorarios'
+import TotalesButton from '~/components/layout/TotalesButton.vue'
+import { useTotalesColapsables } from '~/composables/useTotalesColapsables'
+
+const { mostrarTotales, totalesId } = useTotalesColapsables()
 
 const router = useRouter()
 const supabase = useSupabaseClient()
@@ -109,15 +113,15 @@ const estatusColor: Record<string, string> = {
     <!-- Header -->
     <div class="d-flex flex-wrap align-center justify-space-between ga-3 mb-4">
       <div>
-        <h1 class="text-h5 font-weight-bold text-primary">
+        <h1 class="notaria-page-title notaria-page-title--display">
           Honorarios Notariales y Cobranza
         </h1>
-        <p class="text-body-2 text-medium-emphasis mb-0">
+        <p class="notaria-lead mt-1 mb-0">
           Control consolidado de cuentas arancelarias, anticipos, saldos pendientes de escrituras y estatus de timbrado CFDI.
         </p>
       </div>
 
-      <div class="d-flex align-center ga-2">
+      <div class="d-flex align-center ga-2 ml-auto justify-end flex-wrap">
         <v-btn
           variant="outlined"
           color="primary"
@@ -129,11 +133,12 @@ const estatusColor: Record<string, string> = {
         >
           Actualizar
         </v-btn>
+        <TotalesButton v-model="mostrarTotales" :panel-id="totalesId" />
       </div>
     </div>
 
     <!-- 4 Tarjetas KPI -->
-    <v-row dense class="mb-4">
+    <v-row v-show="mostrarTotales" :id="totalesId" dense class="mb-4">
       <v-col cols="12" sm="6" md="3">
         <v-card variant="outlined" class="pa-4 rounded-lg bg-surface">
           <div class="text-caption text-medium-emphasis">Total Cobrado en el Mes</div>
@@ -226,19 +231,19 @@ const estatusColor: Record<string, string> = {
     </v-card>
 
     <!-- Tabla de Cuentas -->
-    <v-card variant="outlined" class="rounded-lg">
-      <v-table density="comfortable" hover>
+    <v-card variant="outlined" class="notaria-table-card">
+      <v-table class="notaria-table" density="comfortable" hover>
         <thead>
-          <tr class="bg-surface-variant">
-            <th class="text-left font-weight-bold text-caption text-uppercase">Instrumento</th>
-            <th class="text-left font-weight-bold text-caption text-uppercase">Acto Jurídico</th>
-            <th class="text-left font-weight-bold text-caption text-uppercase">Cliente / Receptor</th>
-            <th class="text-right font-weight-bold text-caption text-uppercase">Total Cotizado</th>
-            <th class="text-right font-weight-bold text-caption text-uppercase">Total Cobrado</th>
-            <th class="text-right font-weight-bold text-caption text-uppercase">Saldo Pendiente</th>
-            <th class="text-center font-weight-bold text-caption text-uppercase">Estatus</th>
-            <th class="text-center font-weight-bold text-caption text-uppercase">CFDI</th>
-            <th class="text-center font-weight-bold text-caption text-uppercase">Acción</th>
+          <tr>
+            <th scope="col" class="text-left">Instrumento</th>
+            <th scope="col" class="text-left">Acto Jurídico</th>
+            <th scope="col" class="text-left">Cliente / Receptor</th>
+            <th scope="col" class="text-right">Total Cotizado</th>
+            <th scope="col" class="text-right">Total Cobrado</th>
+            <th scope="col" class="text-right">Saldo Pendiente</th>
+            <th scope="col" class="text-center">Estatus</th>
+            <th scope="col" class="text-center">CFDI</th>
+            <th scope="col" class="text-center">Acción</th>
           </tr>
         </thead>
         <tbody>
@@ -262,9 +267,6 @@ const estatusColor: Record<string, string> = {
               >
                 {{ c.escritura_instrumento }}
               </a>
-              <div class="text-caption text-medium-emphasis font-weight-mono">
-                {{ c.escritura_expediente }}
-              </div>
             </td>
 
             <!-- Acto -->

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { reactive, watch } from 'vue'
+import FiltrosDesplegables from '~/components/layout/FiltrosDesplegables.vue'
 import type { FiltrosOrdenesPago, DependenciaOficialLite } from '~/types/ordenesPago'
 
 const props = defineProps<{
@@ -17,7 +18,6 @@ const filtrosLocales = reactive<FiltrosOrdenesPago>({
   dependencia_id: props.modelValue.dependencia_id || 'todas',
   estado: props.modelValue.estado || 'todos',
   vencimiento: props.modelValue.vencimiento || 'todas',
-  quien_cubre: props.modelValue.quien_cubre || 'todos',
 })
 
 watch(
@@ -27,7 +27,6 @@ watch(
     filtrosLocales.dependencia_id = val.dependencia_id || 'todas'
     filtrosLocales.estado = val.estado || 'todos'
     filtrosLocales.vencimiento = val.vencimiento || 'todas'
-    filtrosLocales.quien_cubre = val.quien_cubre || 'todos'
   },
   { deep: true }
 )
@@ -41,17 +40,16 @@ function limpiarFiltros() {
   filtrosLocales.dependencia_id = 'todas'
   filtrosLocales.estado = 'todos'
   filtrosLocales.vencimiento = 'todas'
-  filtrosLocales.quien_cubre = 'todos'
   emit('reset')
   emitirCambio()
 }
 </script>
 
 <template>
-  <v-card variant="outlined" class="mb-4 pa-4 bg-surface rounded-lg">
+  <FiltrosDesplegables>
     <v-row density="comfortable" align="center">
       <!-- Búsqueda General -->
-      <v-col cols="12" md="3">
+      <v-col cols="12" md="5">
         <v-text-field
           v-model="filtrosLocales.busqueda"
           label="Buscar orden de pago..."
@@ -118,39 +116,16 @@ function limpiarFiltros() {
         />
       </v-col>
 
-      <!-- Procedencia de Fondos -->
-      <v-col cols="12" sm="6" md="3">
-        <div class="d-flex align-center gap-2">
-          <v-select
-            v-model="filtrosLocales.quien_cubre"
-            :items="[
-              { title: 'Todos los orígenes', value: 'todos' },
-              { title: 'Adquirente', value: 'adquirente' },
-              { title: 'Enajenante', value: 'enajenante' },
-              { title: 'Notaría (Revolvente)', value: 'notaria_fondo_revolvente' },
-              { title: 'Banco / Acreedor', value: 'banco_acreedor' },
-            ]"
-            label="Quién Cubre"
-            variant="outlined"
-            density="compact"
-            hide-details
-            @update:model-value="emitirCambio"
-          />
-          <v-btn
-            icon="mdi-filter-off-outline"
-            variant="text"
-            density="compact"
-            title="Limpiar Filtros"
-            @click="limpiarFiltros"
-          />
-        </div>
+      <v-col cols="12" sm="6" md="1">
+        <v-btn
+          icon="mdi-filter-off-outline"
+          variant="text"
+          density="compact"
+          title="Limpiar Filtros"
+          aria-label="Limpiar Filtros"
+          @click="limpiarFiltros"
+        />
       </v-col>
     </v-row>
-  </v-card>
+  </FiltrosDesplegables>
 </template>
-
-<style scoped>
-.gap-2 {
-  gap: 8px;
-}
-</style>

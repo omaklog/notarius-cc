@@ -29,7 +29,7 @@ vi.mock('~/composables/useAuth', () => ({
   useAuth: () => ({ user: { value: { id: 'usuario-1' } } }),
 }))
 
-async function enviarEscritura() {
+async function abrirRegistro() {
   const router = await createTestRouter('/escrituras')
   const wrapper = mount(EscriturasPage, {
     global: {
@@ -43,6 +43,11 @@ async function enviarEscritura() {
   })
 
   await wrapper.get('button').trigger('click')
+  return { wrapper, router }
+}
+
+async function enviarEscritura() {
+  const { wrapper, router } = await abrirRegistro()
   wrapper.getComponent(EscrituraForm).vm.$emit('submit', {
     instrumento: 1,
     volumen: 1,
@@ -57,6 +62,21 @@ async function enviarEscritura() {
   await flushPromises()
   return { wrapper, router }
 }
+
+it('abre el formulario con el encabezado compartido y permite cerrarlo', async () => {
+  const { wrapper } = await abrirRegistro()
+
+  const dialogo = wrapper.get('[role="dialog"]')
+  const titulo = dialogo.get('header h2')
+  expect(titulo.text()).toBe('Registrar escritura')
+  expect(dialogo.attributes('aria-labelledby')).toBe(titulo.attributes('id'))
+  expect(dialogo.get('header .v-icon[aria-hidden="true"]').classes()).toContain('mdi-file-document-plus-outline')
+  expect(wrapper.findComponent(EscrituraForm).exists()).toBe(true)
+
+  await dialogo.get('button[aria-label="Cerrar"]').trigger('click')
+  expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+  wrapper.unmount()
+})
 
 describe('Registro de escrituras duplicadas', () => {
   beforeEach(() => {

@@ -1,5 +1,6 @@
 import { createError, defineEventHandler, readBody } from 'h3'
 import { serverSupabaseClient } from '#supabase/server'
+import { esCanalNotificacion } from '~/types/notificaciones'
 import type { PayloadEnviarNotificacion, ResultadoDespachoNotificacion } from '~/types/notificaciones'
 import { getNotificacionProvider } from '../../utils/notificaciones/provider'
 import { interpolarTexto, generarUrlWhatsAppWeb, generarUrlWhatsAppNativo } from '../../../app/utils/interpoladorNotificaciones'
@@ -11,6 +12,13 @@ export default defineEventHandler(async (event): Promise<ResultadoDespachoNotifi
     throw createError({
       statusCode: 400,
       statusMessage: 'Campos obligatorios incompletos: canal, destinatario_contacto y cuerpo son requeridos.',
+    })
+  }
+
+  if (!esCanalNotificacion(body.canal)) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'Canal de notificación no admitido.',
     })
   }
 

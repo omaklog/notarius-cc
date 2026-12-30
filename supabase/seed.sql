@@ -723,27 +723,29 @@ update public.cat_dependencias_oficiales
 set direccion = null, portal_web = null;
 
 -- ============================================================
--- cat_pasos_tramite (seeder oficial de los 17 pasos del pipeline de gestoría)
+-- cat_pasos_tramite (catálogo predeterminado de pasos de gestoría)
 -- ============================================================
-insert into public.cat_pasos_tramite (id, nombre, orden, dependencia_clave, genera_orden_pago, activo)
+insert into public.cat_pasos_tramite (id, nombre, orden, dependencia_clave, genera_orden_pago, activo, concluye_tramite, icono)
 values
-  (1, 'CAPTURA', 1, 0, false, true),
-  (2, 'ING. CAT. EST.', 2, 1, false, true),
-  (4, 'RECHAZO CAT. EST.', 3, 1, false, true),
-  (3, 'O.P. CAT. EST.', 4, 1, true, true),
-  (6, 'CORREGIR CED. EST.', 5, 1, false, true),
-  (5, 'CEDULA CAT. EST.', 6, 1, false, true),
-  (14, 'ING. TRAM. MUN.', 7, 2, false, true),
-  (15, 'RECHAZO MUNICIPAL', 8, 2, false, true),
-  (16, 'O.P. MUNICIPAL', 9, 2, true, true),
-  (7, 'PAGO T.D.', 10, 0, false, true),
-  (17, 'P.T. FIRMADO Y SELLADO', 11, 0, false, true),
-  (8, 'ORD. DE PAG. R.P.P.', 12, 3, true, true),
-  (9, 'INGRESO A R.P.P.', 13, 3, false, true),
-  (10, 'RECHAZO R.P.P.', 14, 3, false, true),
-  (11, 'REINGRESO A R.P.P', 15, 3, false, true),
-  (12, 'SALIDA DE R.P.P', 16, 4, false, true),
-  (13, '1ER TEST AL CLIENTE', 17, 4, false, true)
+  (1, 'CAPTURA', 1, 0, false, true, false, 'mdi-flag-outline'),
+  (2, 'ING. CAT. EST.', 2, 1, false, true, false, 'mdi-tray-arrow-down'),
+  (4, 'RECHAZO CAT. EST.', 3, 1, false, true, false, 'mdi-alert-circle-outline'),
+  (3, 'O.P. CAT. EST.', 4, 1, true, true, false, 'mdi-receipt-text-outline'),
+  (6, 'CORREGIR CED. EST.', 5, 1, false, true, false, 'mdi-pencil-outline'),
+  (5, 'CEDULA CAT. EST.', 6, 1, false, true, true, 'mdi-file-certificate-outline'),
+  (14, 'ING. TRAM. MUN.', 7, 2, false, true, false, 'mdi-tray-arrow-down'),
+  (15, 'RECHAZO MUNICIPAL', 8, 2, false, true, false, 'mdi-alert-circle-outline'),
+  (16, 'O.P. MUNICIPAL', 9, 2, true, true, false, 'mdi-receipt-text-outline'),
+  (7, 'PAGO T.D.', 10, 0, false, true, false, 'mdi-receipt-text-outline'),
+  (17, 'P.T. FIRMADO Y SELLADO', 11, 0, false, true, false, 'mdi-draw-pen'),
+  (8, 'ORD. DE PAG. R.P.P.', 12, 3, true, true, false, 'mdi-receipt-text-outline'),
+  (9, 'INGRESO A R.P.P.', 13, 3, false, true, false, 'mdi-tray-arrow-down'),
+  (10, 'RECHAZO R.P.P.', 14, 3, false, true, false, 'mdi-alert-circle-outline'),
+  (11, 'REINGRESO A R.P.P', 15, 3, false, true, false, 'mdi-tray-arrow-down'),
+  (12, 'SALIDA DE R.P.P', 16, 4, false, true, true, 'mdi-tray-arrow-up'),
+  (13, '1ER TEST AL CLIENTE', 17, 4, false, true, true, 'mdi-check-circle-outline'),
+  (18, 'Cédula Catastral Municipal', 18, 2, false, true, true, 'mdi-file-certificate-outline'),
+  (19, 'Inscripción en R.P.P.', 19, 3, false, true, true, 'mdi-file-certificate-outline')
 on conflict (id) do update set
   nombre = excluded.nombre,
   orden = excluded.orden,
@@ -757,3 +759,6 @@ set dependencia_id = cdo.id
 from public.cat_dependencias_oficiales cdo
 where cdo.clave_numerica = cpt.dependencia_clave;
 
+
+-- Una instalación local nueva ofrece estos módulos como opción.
+select public.fn_inicializar_modulos_cumplimiento('nueva');

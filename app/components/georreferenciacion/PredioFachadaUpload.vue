@@ -1,5 +1,5 @@
 <template>
-  <div class="predio-fachada-upload">
+  <div class="predio-fachada-upload" :class="{ 'predio-fachada-upload--compacto': compacto }">
     <div class="d-flex align-center justify-space-between mb-2">
       <div class="text-subtitle-2 font-weight-bold text-grey-darken-4 d-flex align-center">
         <v-icon icon="mdi-camera-outline" size="20" class="mr-1.5 text-primary" />
@@ -15,7 +15,7 @@
     <div v-if="fotoUrl" class="position-relative border border-grey-lighten-2 rounded-lg overflow-hidden bg-grey-lighten-4">
       <v-img
         :src="fotoUrl"
-        height="180"
+        :height="compacto ? 108 : 180"
         cover
         class="align-end"
       >
@@ -102,11 +102,13 @@ const props = withDefaults(
     escrituraId: string
     predioId?: string | null
     editable?: boolean
+    compacto?: boolean
   }>(),
   {
     fotoUrl: null,
     predioId: null,
-    editable: true
+    editable: true,
+    compacto: false
   }
 )
 
@@ -157,6 +159,17 @@ function removerFoto() {
 <style scoped>
 .predio-fachada-upload {
   font-family: inherit;
+}
+
+.predio-fachada-upload--compacto .upload-dropzone {
+  padding: 6px !important;
+}
+
+@container geo-panel (max-height: 235px) {
+  .predio-fachada-upload--compacto .upload-dropzone :deep(.v-avatar),
+  .predio-fachada-upload--compacto > div:first-child :deep(.v-chip) {
+    display: none;
+  }
 }
 
 .upload-dropzone:hover {

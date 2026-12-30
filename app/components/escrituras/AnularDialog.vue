@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { toTypedSchema } from '@vee-validate/yup'
 import { useForm } from 'vee-validate'
 import * as yup from 'yup'
@@ -110,7 +111,7 @@ defineExpose({
 
     <v-dialog v-model="dialogOpen" max-width="500" persistent>
       <v-card color="surface" elevation="8" rounded="lg">
-        <v-card-title>Anular escritura</v-card-title>
+        <NotariaModalHeader title="Anular escritura" />
         <v-card-text>
           <p class="text-body-2 text-medium-emphasis mb-4">
             Esta acción es irreversible. El número de instrumento quedará cancelado y nunca podrá ser reutilizado.

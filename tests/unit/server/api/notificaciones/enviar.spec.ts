@@ -82,6 +82,18 @@ describe('server/api/notificaciones/enviar.post', () => {
     await expect(handler(event)).rejects.toThrowError('Campos obligatorios incompletos')
   })
 
+  it.each(['sms', 'otro'])('rechaza el canal %s antes de despachar', async (canal) => {
+    const event = createMockEvent({
+      canal,
+      destinatario_contacto: '5512345678',
+      cuerpo: 'Aviso de prueba',
+    })
+
+    await expect(handler(event)).rejects.toMatchObject({ statusCode: 400 })
+    expect(mockGetUser).not.toHaveBeenCalled()
+    expect(mockInsert).not.toHaveBeenCalled()
+  })
+
   it('despacha exitosamente notificación por whatsapp y genera URL de WhatsApp Web', async () => {
     const payload = {
       canal: 'whatsapp',

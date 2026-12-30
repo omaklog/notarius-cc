@@ -1,10 +1,10 @@
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { ref, computed, watch } from 'vue'
 import type {
   OrdenPago,
   OrdenPagoFormData,
   DependenciaOficialLite,
-  QuienCubrePago,
 } from '~/types/ordenesPago'
 
 const props = defineProps<{
@@ -15,6 +15,7 @@ const props = defineProps<{
   dependencias?: DependenciaOficialLite[]
   dependenciaIdPreseleccionada?: string | null
   conceptoPreseleccionado?: string | null
+  guardarOperacion?: (data: OrdenPagoFormData) => Promise<void>
 }>()
 
 const emit = defineEmits<{
@@ -25,6 +26,7 @@ const emit = defineEmits<{
 const formRef = ref<any>(null)
 const esValido = ref(false)
 const guardando = ref(false)
+const errorGuardado = ref<string | null>(null)
 
 // Campos del formulario
 const dependenciaId = ref<string>('')
@@ -33,21 +35,13 @@ const monto = ref<number | string>('')
 const lineaCaptura = ref<string>('')
 const fechaEmision = ref<string>('')
 const fechaVencimiento = ref<string>('')
-const quienCubre = ref<QuienCubrePago>('adquirente')
 const tramiteId = ref<string | null>(null)
 const observaciones = ref<string>('')
 
 const esEdicion = computed(() => !!props.orden?.id)
 
-const opcionesQuienCubre = [
-  { title: 'Adquirente / Comprador', value: 'adquirente' },
-  { title: 'Enajenante / Vendedor', value: 'enajenante' },
-  { title: 'Notaría (Fondo Revolvente)', value: 'notaria_fondo_revolvente' },
-  { title: 'Banco / Acreedor', value: 'banco_acreedor' },
-  { title: 'Otro', value: 'otro' },
-]
-
 function inicializarFormulario() {
+  errorGuardado.value = null
   if (props.orden) {
     dependenciaId.value = props.orden.dependencia_id || ''
     concepto.value = props.orden.concepto || ''
@@ -55,7 +49,6 @@ function inicializarFormulario() {
     lineaCaptura.value = props.orden.linea_captura || ''
     fechaEmision.value = props.orden.fecha_emision_linea || new Date().toISOString().slice(0, 10)
     fechaVencimiento.value = props.orden.fecha_vencimiento_linea || ''
-    quienCubre.value = props.orden.quien_cubre || 'adquirente'
     tramiteId.value = props.orden.tramite_id || null
     observaciones.value = props.orden.observaciones || ''
   } else {
@@ -70,7 +63,6 @@ function inicializarFormulario() {
     lineaCaptura.value = ''
     fechaEmision.value = new Date().toISOString().slice(0, 10)
     fechaVencimiento.value = ''
-    quienCubre.value = 'adquirente'
     tramiteId.value = props.tramitePreseleccionadoId || null
     observaciones.value = ''
   }
@@ -124,12 +116,14 @@ function cerrar() {
 }
 
 async function guardar() {
+  if (guardando.value) return
   if (!dependenciaId.value) return
   if (!concepto.value || concepto.value.trim() === '') return
   const numMonto = Number(monto.value)
   if (isNaN(numMonto) || numMonto < 0) return
 
   guardando.value = true
+  errorGuardado.value = null
   try {
     const payload: OrdenPagoFormData = {
       escritura_id: props.escrituraId,
@@ -140,12 +134,17 @@ async function guardar() {
       linea_captura: lineaCaptura.value ? lineaCaptura.value.trim() : null,
       fecha_emision_linea: fechaEmision.value || new Date().toISOString().slice(0, 10),
       fecha_vencimiento_linea: fechaVencimiento.value || null,
-      quien_cubre: quienCubre.value,
       observaciones: observaciones.value ? observaciones.value.trim() : null,
     }
 
-    emit('saved', payload, props.orden?.id)
+    if (props.guardarOperacion) {
+      await props.guardarOperacion(payload)
+    } else {
+      emit('saved', payload, props.orden?.id)
+    }
     cerrar()
+  } catch (error: unknown) {
+    errorGuardado.value = (error as { message?: string })?.message || 'No se pudo guardar la orden de pago.'
   } finally {
     guardando.value = false
   }
@@ -160,17 +159,13 @@ async function guardar() {
     @update:model-value="cerrar"
   >
     <v-card class="rounded-lg">
-      <v-card-title class="d-flex align-center justify-space-between bg-primary text-white px-6 py-4">
-        <div class="d-flex align-center">
-          <v-icon icon="mdi-receipt-text-outline" class="mr-3" />
-          <span class="text-h6 font-weight-bold">
-            {{ esEdicion ? `Modificar Orden ${orden?.folio || ''}` : 'Registrar Orden de Pago de Derechos' }}
-          </span>
-        </div>
-        <v-btn icon variant="text" size="small" color="white" @click="cerrar">
-          <v-icon icon="mdi-close" />
-        </v-btn>
-      </v-card-title>
+      <NotariaModalHeader
+        :title="esEdicion ? `Modificar Orden ${orden?.folio || ''}` : 'Registrar Orden de Pago de Derechos'"
+        icon="mdi-receipt-text-outline"
+        closable
+        :close-disabled="guardando"
+        @close="cerrar"
+      />
 
       <v-divider />
 
@@ -178,7 +173,7 @@ async function guardar() {
         <v-form ref="formRef" v-model="esValido" @submit.prevent="guardar">
           <v-row density="comfortable">
             <!-- Dependencia Receptora -->
-            <v-col cols="12" sm="6">
+            <v-col cols="12">
               <v-select
                 v-model="dependenciaId"
                 :items="dependencias || []"
@@ -195,19 +190,6 @@ async function guardar() {
                   <v-list-item v-bind="itemProps" :subtitle="item?.raw?.sigla || ''" />
                 </template>
               </v-select>
-            </v-col>
-
-            <!-- Procedencia de Fondos -->
-            <v-col cols="12" sm="6">
-              <v-select
-                v-model="quienCubre"
-                :items="opcionesQuienCubre"
-                label="Quién Cubre los Derechos *"
-                variant="outlined"
-                density="comfortable"
-                prepend-inner-icon="mdi-account-cash"
-                required
-              />
             </v-col>
 
             <!-- Concepto -->
@@ -248,12 +230,12 @@ async function guardar() {
             <v-col cols="12" sm="6">
               <v-text-field
                 v-model="lineaCaptura"
-                label="Línea de Captura Oficial"
+                label="Línea de captura oficial (opcional)"
                 placeholder="Código de barras / línea numérica"
                 variant="outlined"
                 density="comfortable"
                 prepend-inner-icon="mdi-barcode-scan"
-                hint="Línea emitida por la Tesorería o RPP"
+                hint="Captúrala si la dependencia ya la emitió."
                 persistent-hint
               />
             </v-col>
@@ -299,12 +281,15 @@ async function guardar() {
             </v-col>
           </v-row>
         </v-form>
+        <v-alert v-if="errorGuardado" type="error" variant="tonal" class="mt-3">
+          {{ errorGuardado }}
+        </v-alert>
       </v-card-text>
 
       <v-divider />
 
       <v-card-actions class="pa-4 bg-grey-lighten-4 justify-end">
-        <v-btn variant="text" color="grey-darken-1" @click="cerrar">
+        <v-btn variant="text" color="grey-darken-1" :disabled="guardando" @click="cerrar">
           Cancelar
         </v-btn>
         <v-btn

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { vTablaDesplazable } from '~/directives/tablaDesplazable'
 import type { HonorariosPago, MetodoPagoHonorarios } from '~/types/honorarios'
 import { useHonorariosCalculos } from '~/composables/useHonorariosCalculos'
 
@@ -36,19 +37,19 @@ const alertaEfectivo = computed(() => evaluarAlertaEfectivo(props.pagos))
 
 const metodoConfig: Record<MetodoPagoHonorarios, { label: string; icon: string; color: string }> = {
   transferencia_spei: { label: 'Transferencia SPEI', icon: 'mdi-bank-transfer', color: 'primary' },
-  tarjeta_credito_debito: { label: 'Tarjeta (TPV)', icon: 'mdi-credit-card-outline', color: 'secondary' },
+  tarjeta_credito_debito: { label: 'Tarjeta (TPV)', icon: 'mdi-credit-card-outline', color: 'info' },
   cheque: { label: 'Cheque', icon: 'mdi-checkbook', color: 'teal' },
   efectivo: { label: 'Efectivo', icon: 'mdi-cash', color: 'warning' },
 }
 </script>
 
 <template>
-  <v-card variant="outlined" class="rounded-lg mb-4">
+  <v-card variant="outlined" class="escritura-tab-card mb-4">
     <div class="d-flex flex-wrap align-center justify-space-between pa-4 border-b">
       <div>
         <div class="d-flex align-center ga-2">
           <v-icon icon="mdi-cash-register" color="primary" />
-          <h3 class="text-subtitle-1 font-weight-bold text-high-emphasis">
+          <h3 class="notaria-section-title text-high-emphasis">
             Registro de Pagos y Anticipos Recibidos
           </h3>
         </div>
@@ -83,16 +84,21 @@ const metodoConfig: Record<MetodoPagoHonorarios, { label: string; icon: string; 
     </v-alert>
 
     <!-- Tabla de pagos -->
-    <v-table density="comfortable" hover class="honorarios-pagos-table">
+    <v-table
+      v-tabla-desplazable="'Pagos y anticipos recibidos'"
+      density="comfortable"
+      hover
+      class="notaria-table"
+    >
       <thead>
-        <tr class="bg-surface-variant">
-          <th class="text-left font-weight-bold text-caption text-uppercase" style="width: 140px;">Folio Recibo</th>
-          <th class="text-left font-weight-bold text-caption text-uppercase" style="width: 120px;">Fecha</th>
-          <th class="text-left font-weight-bold text-caption text-uppercase" style="width: 160px;">Método</th>
-          <th class="text-left font-weight-bold text-caption text-uppercase">Referencia Bancaria</th>
-          <th class="text-left font-weight-bold text-caption text-uppercase">Concepto / Detalle</th>
-          <th class="text-right font-weight-bold text-caption text-uppercase" style="width: 150px;">Monto Cobrado</th>
-          <th class="text-center font-weight-bold text-caption text-uppercase" style="width: 110px;">Acciones</th>
+        <tr>
+          <th scope="col" class="text-left text-no-wrap">Folio de recibo</th>
+          <th scope="col" class="text-left" style="width: 120px;">Fecha</th>
+          <th scope="col" class="text-left" style="width: 160px;">Método</th>
+          <th scope="col" class="text-left">Referencia Bancaria</th>
+          <th scope="col" class="text-left">Concepto / Detalle</th>
+          <th scope="col" class="text-right" style="width: 150px;">Monto Cobrado</th>
+          <th scope="col" class="text-center" style="width: 110px;">Acciones</th>
         </tr>
       </thead>
       <tbody>
@@ -104,8 +110,8 @@ const metodoConfig: Record<MetodoPagoHonorarios, { label: string; icon: string; 
         </tr>
 
         <tr v-for="pago in pagos" :key="pago.id || pago.folio_recibo">
-          <!-- Folio Recibo -->
-          <td class="text-body-2 font-weight-bold text-primary font-weight-mono">
+          <!-- Folio de recibo -->
+          <td class="text-body-2 font-weight-bold text-primary font-weight-mono text-no-wrap">
             {{ pago.folio_recibo }}
           </td>
 
@@ -172,12 +178,12 @@ const metodoConfig: Record<MetodoPagoHonorarios, { label: string; icon: string; 
     <v-divider />
 
     <!-- Total de pagos recibidos -->
-    <div class="pa-4 bg-surface-variant d-flex justify-space-between align-center">
-      <span class="text-body-2 text-medium-emphasis">
-        Total de cobros asentados: <strong>{{ pagos.length }}</strong>
+    <div class="pa-4 honorarios-totals-footer d-flex flex-wrap justify-space-between align-center ga-2">
+      <span class="text-body-2 honorarios-total-label">
+        Total de cobros asentados: <strong class="honorarios-total-value">{{ pagos.length }}</strong>
       </span>
-      <div class="text-body-2">
-        <span class="text-medium-emphasis mr-2">Total Pagos Recibidos:</span>
+      <div class="text-body-2 d-flex align-center">
+        <span class="honorarios-total-label mr-2">Total Pagos Recibidos:</span>
         <span class="text-subtitle-1 font-weight-bold text-success font-weight-mono">
           {{ formatearMoneda(totalCobrado) }}
         </span>
@@ -188,6 +194,22 @@ const metodoConfig: Record<MetodoPagoHonorarios, { label: string; icon: string; 
 
 <style scoped>
 .font-weight-mono {
-  font-family: 'IBM Plex Mono', monospace, sans-serif;
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+.honorarios-totals-footer {
+  background-color: var(--color-surface-variant, #F4F6F9);
+  color: var(--color-ink-text, #1C222B);
+}
+
+.honorarios-total-label {
+  color: var(--color-text-muted, #4A5568);
+  font-weight: 500;
+}
+
+.honorarios-total-value {
+  color: var(--color-ink-text, #1C222B);
+  font-weight: 600;
 }
 </style>

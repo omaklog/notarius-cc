@@ -18,23 +18,23 @@ describe('Módulo de Índices Notariales por Volumen', () => {
   const mockVolumenes: VolumenIndiceCard[] = [
     {
       volumen: 25,
-      anio: 2026,
+      anios: [2026],
       total_escrituras: 2,
       instrumento_desde: 1001,
       instrumento_hasta: 1002,
       escrituras_foliadas: 2,
-      escrituras_pendientes: 0,
-      foliado_completo: true,
+      cerrado: false,
+      version: 0,
     },
     {
       volumen: 26,
-      anio: 2026,
+      anios: [2026],
       total_escrituras: 3,
       instrumento_desde: 1003,
       instrumento_hasta: 1005,
       escrituras_foliadas: 1,
-      escrituras_pendientes: 2,
-      foliado_completo: false,
+      cerrado: true,
+      version: 1,
     },
   ]
 
@@ -69,7 +69,7 @@ describe('Módulo de Índices Notariales por Volumen', () => {
   ]
 
   describe('VolumenesCardsGrid', () => {
-    it('muestra las tarjetas de volumen con su semáforo de foliado', () => {
+    it('mantiene el avance y encuentra cerrados desde la búsqueda automática', async () => {
       const wrapper = mount(VolumenesCardsGrid, {
         global: { plugins: [vuetify] },
         props: {
@@ -78,14 +78,56 @@ describe('Módulo de Índices Notariales por Volumen', () => {
         },
       })
 
-      const text = wrapper.text()
-      expect(text).toContain('Volumen 25')
-      expect(text).toContain('Completo')
-      expect(text).toContain('Nº 1001 al Nº 1002')
+      const [anio, estado] = wrapper.findAllComponents({ name: 'VSelect' })
+      expect(estado.props('items').map(({ title }) => title)).toEqual(['Activos', 'Cerrados', 'Todos'])
+      expect(estado.props('modelValue')).toBe('activos')
+      expect(wrapper.findAll('.volumen-card')).toHaveLength(1)
+      const primerVolumen = wrapper.get('.volumen-card')
+      expect(primerVolumen.text()).toContain('Volumen 25')
+      expect(primerVolumen.text()).toContain('Año 2026')
+      expect(primerVolumen.findAll('dd')[0].text()).toBe('Instrumento 1001 al 1002')
+      expect(primerVolumen.findAll('dd')[1].text()).toBe('2')
+      expect(primerVolumen.text()).toContain('2 / 2')
 
-      expect(text).toContain('Volumen 26')
-      expect(text).toContain('Pendiente')
-      expect(text).toContain('Nº 1003 al Nº 1005')
+      await wrapper.get('input').setValue('26')
+      expect(estado.props('modelValue')).toBe('todos')
+      const segundoVolumen = wrapper.get('.volumen-card')
+      expect(segundoVolumen.text()).toContain('Volumen 26')
+      expect(segundoVolumen.text()).toContain('Cerrado')
+      expect(segundoVolumen.text()).toContain('Detalle de Foliado e Índice')
+      expect(segundoVolumen.text()).not.toContain('Reabrir volumen')
+      await wrapper.setProps({ puedeGestionar: true })
+      const reabrir = segundoVolumen.get('button.v-btn--variant-outlined')
+      expect(reabrir.text()).toBe('Reabrir volumen')
+      await reabrir.trigger('click')
+      expect(wrapper.emitted('solicitar-estado')?.[0]).toEqual([mockVolumenes[1]])
+      expect(wrapper.emitted('seleccionar-volumen')).toBeUndefined()
+      expect(segundoVolumen.findAll('dd')[0].text()).toBe('Instrumento 1003 al 1005')
+      expect(segundoVolumen.findAll('dd')[1].text()).toBe('3')
+      expect(segundoVolumen.text()).toContain('1 / 3')
+      expect(wrapper.text()).not.toMatch(/completo|pendiente/i)
+
+      anio.vm.$emit('update:modelValue', 2025)
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('.volumen-card').exists()).toBe(false)
+      anio.vm.$emit('update:modelValue', 2026)
+      await wrapper.get('input').setValue('')
+      expect(estado.props('modelValue')).toBe('activos')
+      const activo = wrapper.get('.volumen-card')
+      expect(activo.text()).toContain('Volumen 25')
+      expect(activo.get('button.v-btn--variant-flat').text()).toBe('Detalle de Foliado e Índice')
+      expect(activo.get('button.v-btn--variant-outlined').text()).toBe('Cerrar volumen')
+
+      await wrapper.get('input').setValue('26')
+      estado.vm.$emit('update:modelValue', 'activos')
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('.volumen-card').exists()).toBe(false)
+      estado.vm.$emit('update:modelValue', 'cerrados')
+      await wrapper.get('input').setValue('')
+      expect(wrapper.get('.volumen-card').text()).toContain('Volumen 26')
+      estado.vm.$emit('update:modelValue', 'todos')
+      await wrapper.vm.$nextTick()
+      expect(wrapper.findAll('.volumen-card')).toHaveLength(2)
     })
 
     it('emite seleccionar-volumen al hacer click en una tarjeta', async () => {

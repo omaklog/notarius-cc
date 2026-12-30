@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { ref, computed } from 'vue'
 import type { HonorariosPago, MetodoPagoHonorarios } from '~/types/honorarios'
 import { useHonorariosCalculos } from '~/composables/useHonorariosCalculos'
@@ -64,14 +65,7 @@ function onGuardar() {
 <template>
   <v-dialog :model-value="modelValue" max-width="600" persistent @update:model-value="emit('update:modelValue', $event)">
     <v-card class="rounded-lg">
-      <v-toolbar color="primary" density="compact" dark class="px-4">
-        <v-icon icon="mdi-cash-plus" class="mr-2" />
-        <v-toolbar-title class="text-subtitle-1 font-weight-bold">
-          Registrar Pago / Anticipo
-        </v-toolbar-title>
-        <v-spacer />
-        <v-btn icon="mdi-close" variant="text" size="small" @click="cerrar" />
-      </v-toolbar>
+      <NotariaModalHeader title="Registrar Pago / Anticipo" icon="mdi-cash-plus" closable @close="cerrar" />
 
       <v-card-text class="pa-5">
         <v-form v-model="valid" @submit.prevent="onGuardar">

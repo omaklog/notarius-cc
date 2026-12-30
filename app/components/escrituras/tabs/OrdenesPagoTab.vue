@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import DependenciaChip from '~/components/tramites/DependenciaChip.vue'
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { ref, onMounted, computed } from 'vue'
 import type { OrdenPago, OrdenPagoFormData, LiquidarOrdenPagoData } from '~/types/ordenesPago'
 import {
@@ -6,7 +8,6 @@ import {
   getSemaforoColor,
   getEstadoOrdenLabel,
   getEstadoOrdenColor,
-  getQuienCubreLabel,
 } from '~/utils/ordenesPagoUtils'
 import { useOrdenesPago } from '~/composables/useOrdenesPago'
 import { useNotificaciones } from '~/composables/useNotificaciones'
@@ -14,6 +15,11 @@ import { useSupabaseClient } from '#imports'
 import OrdenPagoFormModal from '~/components/ordenesPago/OrdenPagoFormModal.vue'
 import OrdenPagoLiquidarModal from '~/components/ordenesPago/OrdenPagoLiquidarModal.vue'
 import RedactarNotificacionModal from '~/components/notificaciones/modal/RedactarNotificacionModal.vue'
+import EscrituraTabHeader from '~/components/escrituras/EscrituraTabHeader.vue'
+import TotalesButton from '~/components/layout/TotalesButton.vue'
+import { useTotalesColapsables } from '~/composables/useTotalesColapsables'
+
+const { mostrarTotales, totalesId } = useTotalesColapsables()
 
 
 const props = withDefaults(
@@ -34,6 +40,7 @@ const {
   ordenes,
   dependencias,
   cargando,
+  error,
   resumenFinanciero,
   cargarDependencias,
   cargarOrdenes,
@@ -56,8 +63,9 @@ const cancelando = ref(false)
 const errorCancelar = ref<string | null>(null)
 
 // Filtro rápido en tabla
-const busqueda = ref('')
+const busqueda = ref<string | null>('')
 const filtroEstado = ref<string>('todos')
+const filtroDependencia = ref<string | null>(null)
 
 // Notificaciones contextuales al compareciente
 const modalNotificarVisible = ref(false)
@@ -130,12 +138,13 @@ onMounted(async () => {
 
 // Lista filtrada en cliente
 const ordenesFiltradas = computed(() => {
+  const term = busqueda.value?.trim().toLowerCase() ?? ''
   return ordenes.value.filter((o) => {
     if (filtroEstado.value !== 'todos' && o.estado !== filtroEstado.value) {
       return false
     }
-    if (busqueda.value.trim() !== '') {
-      const term = busqueda.value.toLowerCase().trim()
+    if (filtroDependencia.value && o.dependencia_id !== filtroDependencia.value) return false
+    if (term) {
       const matchFolio = o.folio.toLowerCase().includes(term)
       const matchConcepto = o.concepto.toLowerCase().includes(term)
       const matchLinea = o.linea_captura?.toLowerCase().includes(term) || false
@@ -216,12 +225,28 @@ async function confirmarCancelacion() {
 
 <template>
   <div class="ordenes-pago-tab">
+    <EscrituraTabHeader title="Órdenes de pago" description="Consulta los derechos a terceros, líneas de captura y pagos del instrumento.">
+      <template #actions>
+        <v-btn v-if="!readOnly" color="primary" prepend-icon="mdi-plus" variant="flat" size="small" class="text-none" @click="abrirNuevaOrden">
+          Nueva Orden de Pago
+        </v-btn>
+        <TotalesButton v-model="mostrarTotales" :panel-id="totalesId" />
+      </template>
+    </EscrituraTabHeader>
+
+    <v-alert v-if="error" type="error" variant="tonal" density="compact" class="mb-4">
+      {{ error }}
+      <template #append>
+        <v-btn variant="text" size="small" @click="cargarOrdenes()">Reintentar</v-btn>
+      </template>
+    </v-alert>
+
     <!-- Tarjetas de Resumen Financiero y KPIs -->
-    <v-row density="comfortable" class="mb-3">
+    <v-row v-show="mostrarTotales" :id="totalesId" density="comfortable" class="mb-3">
       <v-col cols="6" sm="3">
         <v-card variant="outlined" class="pa-3 text-center metric-card">
-          <div class="text-caption text-medium-emphasis">Total Derechos Oficiales</div>
-          <div class="text-h6 font-weight-bold text-primary">
+          <div class="notaria-metric-label">Total ordenado</div>
+          <div class="notaria-metric-value notaria-metric-value--compact text-primary">
             {{ formatearMonedaMXN(resumenFinanciero.total_monto) }}
           </div>
           <div class="text-caption text-grey">
@@ -232,8 +257,8 @@ async function confirmarCancelacion() {
 
       <v-col cols="6" sm="3">
         <v-card variant="outlined" class="pa-3 text-center metric-card">
-          <div class="text-caption text-medium-emphasis">Monto Pagado / Conciliado</div>
-          <div class="text-h6 font-weight-bold text-success">
+          <div class="notaria-metric-label">Pagado / Conciliado</div>
+          <div class="notaria-metric-value notaria-metric-value--compact text-success">
             {{ formatearMonedaMXN(resumenFinanciero.monto_pagado) }}
           </div>
           <div class="text-caption text-success">
@@ -244,10 +269,10 @@ async function confirmarCancelacion() {
 
       <v-col cols="6" sm="3">
         <v-card variant="outlined" class="pa-3 text-center metric-card">
-          <div class="text-caption text-medium-emphasis">Saldo Pendiente de Liquidar</div>
+          <div class="notaria-metric-label">Pendiente por pagar</div>
           <div
             :class="[
-              'text-h6 font-weight-bold',
+              'notaria-metric-value notaria-metric-value--compact',
               resumenFinanciero.monto_pendiente > 0 ? 'text-amber-darken-3' : 'text-success',
             ]"
           >
@@ -261,10 +286,10 @@ async function confirmarCancelacion() {
 
       <v-col cols="6" sm="3">
         <v-card variant="outlined" class="pa-3 text-center metric-card">
-          <div class="text-caption text-medium-emphasis">Líneas por Vencer / Vencidas</div>
+          <div class="notaria-metric-label">Líneas por vencer / vencidas</div>
           <div
             :class="[
-              'text-h6 font-weight-bold',
+              'notaria-metric-value notaria-metric-value--compact',
               resumenFinanciero.ordenes_vencidas > 0
                 ? 'text-error'
                 : resumenFinanciero.ordenes_por_vencer > 0
@@ -318,11 +343,11 @@ async function confirmarCancelacion() {
     </v-alert>
 
     <!-- Barra de Acciones y Filtros -->
-    <div class="d-flex align-center justify-space-between flex-wrap gap-3 mb-4">
-      <div class="d-flex align-center gap-2 flex-grow-1" style="max-width: 550px">
+    <v-card variant="outlined" class="escritura-tab-card pa-3 mb-4">
+      <div class="ordenes-filtros">
         <v-text-field
           v-model="busqueda"
-          placeholder="Buscar por folio, línea de captura o concepto..."
+          label="Folio, línea de captura o concepto"
           prepend-inner-icon="mdi-magnify"
           variant="outlined"
           density="compact"
@@ -331,6 +356,7 @@ async function confirmarCancelacion() {
         />
         <v-select
           v-model="filtroEstado"
+          label="Estado"
           :items="[
             { title: 'Todos los estados', value: 'todos' },
             { title: 'Pendientes', value: 'pendiente' },
@@ -341,48 +367,52 @@ async function confirmarCancelacion() {
           variant="outlined"
           density="compact"
           hide-details
-          style="max-width: 180px"
+        />
+        <v-select
+          v-model="filtroDependencia"
+          :items="dependencias"
+          item-title="nombre"
+          item-value="id"
+          label="Dependencia"
+          variant="outlined"
+          density="compact"
+          hide-details
+          clearable
         />
       </div>
-
-      <div v-if="!readOnly" class="d-flex gap-2">
-        <v-btn
-          color="primary"
-          prepend-icon="mdi-plus"
-          variant="elevated"
-          @click="abrirNuevaOrden"
-        >
-          Nueva Orden de Pago
-        </v-btn>
-      </div>
-    </div>
+    </v-card>
 
     <!-- Tabla de Órdenes de Pago -->
-    <v-card variant="outlined" class="rounded-lg overflow-hidden">
-      <v-table hover density="comfortable">
-        <thead class="bg-grey-lighten-4">
+    <v-card variant="outlined" class="notaria-table-card">
+      <v-table class="notaria-table" hover density="comfortable">
+        <thead>
           <tr>
-            <th class="text-left font-weight-bold">Folio</th>
-            <th class="text-left font-weight-bold">Dependencia</th>
-            <th class="text-left font-weight-bold">Concepto</th>
-            <th class="text-right font-weight-bold">Monto (MXN)</th>
-            <th class="text-center font-weight-bold">Línea & Vigencia</th>
-            <th class="text-left font-weight-bold">Quién Cubre</th>
-            <th class="text-center font-weight-bold">Estado</th>
-            <th v-if="!readOnly" class="text-center font-weight-bold">Acciones</th>
+            <th scope="col" class="text-left">Folio</th>
+            <th scope="col" class="text-left">Dependencia</th>
+            <th scope="col" class="text-left">Concepto</th>
+            <th scope="col" class="text-right">Monto (MXN)</th>
+            <th scope="col" class="text-center">Línea & Vigencia</th>
+            <th scope="col" class="text-center">Estado</th>
+            <th v-if="!readOnly" scope="col" class="text-center">Acciones</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="cargando">
-            <td colspan="8" class="text-center pa-6 text-grey">
+            <td :colspan="readOnly ? 6 : 7" class="text-center pa-6 text-medium-emphasis">
               <v-progress-circular indeterminate color="primary" size="24" class="mr-2" />
               Cargando órdenes de pago...
             </td>
           </tr>
-          <tr v-else-if="ordenesFiltradas.length === 0">
-            <td colspan="8" class="text-center pa-6 text-grey">
-              <v-icon icon="mdi-receipt-text-outline" size="36" class="mb-2 text-grey-lighten-1" />
-              <div>No hay órdenes de pago registradas con los filtros seleccionados.</div>
+          <tr v-else-if="!error && ordenesFiltradas.length === 0">
+            <td :colspan="readOnly ? 6 : 7">
+              <div class="escritura-tab-empty">
+                <v-avatar size="44" color="primary" variant="tonal" icon="mdi-receipt-text-outline" class="mb-2" />
+                <h3>{{ ordenes.length ? 'Sin órdenes con estos filtros' : 'Sin órdenes de pago' }}</h3>
+                <p>{{ ordenes.length ? 'Cambia los filtros para consultar otras órdenes.' : 'Este instrumento aún no tiene órdenes de pago registradas.' }}</p>
+                <v-btn v-if="!ordenes.length && !readOnly" variant="outlined" color="primary" size="small" class="mt-3 text-none" @click="abrirNuevaOrden">
+                  Nueva orden
+                </v-btn>
+              </div>
             </td>
           </tr>
           <tr v-for="ord in ordenesFiltradas" :key="ord.id">
@@ -393,9 +423,7 @@ async function confirmarCancelacion() {
 
             <!-- Dependencia -->
             <td>
-              <v-chip size="small" variant="tonal" color="primary" class="font-weight-bold">
-                {{ ord.dependencia?.sigla || 'GOB' }}
-              </v-chip>
+              <DependenciaChip :texto="ord.dependencia?.sigla || 'GOB'" />
             </td>
 
             <!-- Concepto -->
@@ -435,11 +463,6 @@ async function confirmarCancelacion() {
                     : 'Sin vigencia'
                 }}
               </v-chip>
-            </td>
-
-            <!-- Quién Cubre -->
-            <td>
-              <span class="text-caption">{{ getQuienCubreLabel(ord.quien_cubre) }}</span>
             </td>
 
             <!-- Estado -->
@@ -546,15 +569,12 @@ async function confirmarCancelacion() {
     <!-- Modal de Cancelación -->
     <v-dialog v-model="modalCancelarVisible" max-width="500px" persistent>
       <v-card class="rounded-lg">
-        <v-card-title class="bg-error text-white px-6 py-4 d-flex align-center justify-space-between">
-          <div class="d-flex align-center">
-            <v-icon icon="mdi-alert-circle-outline" class="mr-2" />
-            <span>Cancelar Orden {{ ordenACancelar?.folio }}</span>
-          </div>
-          <v-btn icon variant="text" size="small" color="white" @click="modalCancelarVisible = false">
-            <v-icon icon="mdi-close" />
-          </v-btn>
-        </v-card-title>
+        <NotariaModalHeader
+          :title="`Cancelar Orden ${ordenACancelar?.folio ?? ''}`"
+          icon="mdi-alert-circle-outline"
+          closable
+          @close="modalCancelarVisible = false"
+        />
         <v-card-text class="pa-6">
           <p class="text-body-2 mb-4">
             Indique la justificación formal para cancelar esta orden de pago de derechos. La orden quedará archivada en auditoría con su motivo.
@@ -602,7 +622,22 @@ async function confirmarCancelacion() {
 <style scoped>
 .metric-card {
   border-radius: 8px;
-  background-color: #ffffff;
+  border-color: var(--color-border);
+  background-color: var(--color-surface);
+  height: 100%;
+  overflow-wrap: anywhere;
+}
+
+.ordenes-filtros {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 959px) {
+  .ordenes-filtros {
+    grid-template-columns: 1fr;
+  }
 }
 .gap-1 {
   gap: 4px;

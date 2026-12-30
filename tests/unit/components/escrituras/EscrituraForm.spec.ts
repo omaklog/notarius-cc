@@ -32,8 +32,8 @@ describe('EscrituraForm', () => {
   it('emite submit con los valores capturados, incluyendo número de instrumento y volumen', async () => {
     const wrapper = mountForm()
 
-    const select = wrapper.findComponent({ name: 'VSelect' })
-    await select.setValue('acto-1')
+    const autocomplete = wrapper.findComponent({ name: 'VAutocomplete' })
+    await autocomplete.setValue('acto-1')
 
     function fieldByLabel(label: string) {
       return wrapper

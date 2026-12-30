@@ -28,10 +28,10 @@
    - `app/composables/usePredios.ts`.
    - Pruebas unitarias de composable.
 4. **Fase 4: Componentes de UI**:
-   - `PredioMapaLeaflet.vue` (mapa, capas OSM/satélite, buscador y trazo manual).
+   - `PredioMapaLeaflet.vue` (mapa, capas OSM/satélite, buscador, trazo, arrastre directo de vértices y medición en vivo, según FR-GEO-04 y FR-GEO-18).
    - `PredioColindanciasForm.vue` (orientaciones, distancias y texto libre).
    - `PredioFachadaUpload.vue` (subida de foto e integración a expediente).
-   - `GeorreferenciacionTab.vue` (gestión de múltiples predios / lotes).
+   - `GeorreferenciacionTab.vue` (gestión de lotes, panel de datos compartido entre vistas y visibilidad de acciones según FR-GEO-11, FR-GEO-12 y FR-GEO-17).
 5. **Fase 5: Integración en el Hub y Verificación**:
    - Conexión en `app/pages/escrituras/[id].vue`.
    - Pruebas unitarias completas de componentes.

@@ -98,10 +98,12 @@ describe('useOrdenesPago', () => {
     expect(resumenFinanciero.value.ordenes_vencidas).toBe(1) // ord-2 vence hoy
   })
 
-  it('guardarOrden inserta una nueva orden con campos sanitizados', async () => {
-    let insertedPayload: any = null
+  it.each([
+    { operacion: 'alta', ordenId: undefined },
+    { operacion: 'edición', ordenId: 'ord-existente' },
+  ])('guardarOrden omite quién cubre en $operacion', async ({ ordenId }) => {
     const newRecord = {
-      id: 'ord-new',
+      id: ordenId || 'ord-new',
       folio: 'ORD-2026-0004',
       escritura_id: 'esc-1',
       dependencia_id: 'dep-1',
@@ -109,32 +111,24 @@ describe('useOrdenesPago', () => {
       monto: 2400,
       linea_captura: 'LC-999',
       fecha_emision_linea: '2026-09-16',
-      quien_cubre: 'adquirente',
       estado: 'pendiente',
     }
 
+    const selectGuardado = vi.fn(() => ({
+      single: () => Promise.resolve({ data: newRecord, error: null }),
+    }))
+    const eqPorId = vi.fn(() => ({ select: selectGuardado }))
+    const insert = vi.fn((_payload: unknown) => ({ select: selectGuardado }))
+    const update = vi.fn((_payload: unknown) => ({ eq: eqPorId }))
+    const selectResumen = vi.fn(() => ({
+      eq: () => ({
+        order: () => Promise.resolve({ data: [newRecord], error: null }),
+      }),
+    }))
+
     mockFrom.mockImplementation((table: string) => {
-      if (table === 'ordenes_pago') {
-        return {
-          insert: (p: any) => {
-            insertedPayload = p
-            return {
-              select: () => ({
-                single: () => Promise.resolve({ data: newRecord, error: null }),
-              }),
-            }
-          },
-        }
-      }
-      if (table === 'v_ordenes_pago_resumen') {
-        const queryObj: any = {
-          select: () => queryObj,
-          eq: () => queryObj,
-          order: () => Promise.resolve({ data: [newRecord], error: null }),
-        }
-        return queryObj
-      }
-      return {}
+      if (table === 'ordenes_pago') return { insert, update }
+      return { select: selectResumen }
     })
 
     const { guardarOrden } = useOrdenesPago('esc-1')
@@ -143,14 +137,19 @@ describe('useOrdenesPago', () => {
       dependencia_id: 'dep-1',
       concepto: 'Certificado de Libertad de Gravámenes',
       monto: 2400,
-      linea_captura: 'LC-999',
+      linea_captura: ' LC-999 ',
       fecha_emision_linea: '2026-09-16',
-      quien_cubre: 'adquirente',
-    })
+    }, ordenId)
 
-    expect(insertedPayload).toBeDefined()
-    expect(insertedPayload.monto).toBe(2400)
-    expect(res.id).toBe('ord-new')
+    const operacion = ordenId ? update : insert
+    expect(operacion).toHaveBeenCalledWith(expect.objectContaining({ monto: 2400, linea_captura: 'LC-999' }))
+    expect(operacion.mock.calls[0]?.[0]).not.toHaveProperty('quien_cubre')
+    if (ordenId) expect(eqPorId).toHaveBeenCalledWith('id', ordenId)
+    for (const select of [selectGuardado, selectResumen]) {
+      expect(select).toHaveBeenCalledWith(expect.stringContaining('folio'))
+      expect(select).not.toHaveBeenCalledWith(expect.stringContaining('quien_cubre'))
+    }
+    expect(res.id).toBe(newRecord.id)
   })
 
   it('liquidarOrden asienta método de pago, folio bancario y estatus pagado', async () => {

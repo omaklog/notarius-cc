@@ -4,8 +4,8 @@
 
 <template>
   <div>
-    <h1 class="text-h5 mb-2">En construcción</h1>
-    <p class="text-body-2 text-medium-emphasis">
+    <h1 class="notaria-page-title mb-2">En construcción</h1>
+    <p class="notaria-lead">
       Este módulo todavía no está implementado.
     </p>
   </div>

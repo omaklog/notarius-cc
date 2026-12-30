@@ -46,16 +46,50 @@ describe('NotificacionesTable', () => {
     const wrapper = mount(NotificacionesTable, {
       global: { plugins: [vuetify] },
       props: {
-        items: mockItems,
+        items: [
+          ...mockItems,
+          { ...mockItems[1], id: 'notif-3', escrituras: null, compareciente_id: 'compareciente-3' },
+        ],
         cargando: false,
       },
     })
 
     const text = wrapper.text()
     expect(text).toContain('Dr. Mauricio Gómez')
-    expect(text).toContain('#48102')
     expect(text).toContain('Ing. Fernando Tapia')
-    expect(text).toContain('#48098')
+    expect(wrapper.get('thead th:first-child').text()).toBe('Instrumento')
+    expect(wrapper.findAll('tbody td:first-child').map(cell => cell.text())).toEqual(['48102', '48098', 'S/I'])
+  })
+
+  it('muestra la fecha y la hora de envío en líneas separadas y deja vacía la fecha ausente', () => {
+    const [enviada, otra] = mockItems
+    const wrapper = mount(NotificacionesTable, {
+      global: { plugins: [vuetify] },
+      props: { items: [enviada, { ...otra, created_at: '' }], cargando: false },
+    })
+    const [envio, sinFecha] = wrapper.findAll('tbody td:nth-child(4)')
+    const fecha = new Date(enviada.created_at)
+
+    expect(envio.findAll('.d-block.text-no-wrap').map(linea => linea.text())).toEqual([
+      fecha.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' }),
+      fecha.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }),
+    ])
+    expect(sinFecha.text()).toBe('')
+    wrapper.unmount()
+  })
+
+  it('permite consultar un SMS histórico desde Todos y oculta el reenvío', async () => {
+    const sms: NotificacionBitacoraItem = { ...mockItems[0], id: 'historico', canal: 'sms' }
+    const wrapper = mount(NotificacionesTable, {
+      global: { plugins: [vuetify] },
+      props: { items: [sms], cargando: false },
+    })
+
+    expect(wrapper.text()).toContain('SMS histórico')
+    expect(wrapper.find('[aria-label="Filtrar por canal"]').text()).not.toContain('SMS')
+    expect(wrapper.find('[data-testid="btn-reenviar-historico"]').exists()).toBe(false)
+    await wrapper.get('tbody tr').trigger('click')
+    expect(wrapper.emitted('select')?.[0]).toEqual([sms])
   })
 
   it('emite evento select al hacer clic en un renglón', async () => {

@@ -157,22 +157,20 @@ async function procesarOcr() {
   <v-card class="ocr-assistant-card bg-white" rounded="lg" variant="outlined">
     <!-- Header del Asistente -->
     <v-card-item class="bg-grey-lighten-4 py-3">
-      <div class="d-flex align-center justify-space-between">
-        <div class="d-flex align-center">
-          <v-avatar color="#1B3A5F" size="36" class="mr-3 text-white">
-            <v-icon size="20">mdi-scanner</v-icon>
-          </v-avatar>
-          <div>
-            <div class="text-subtitle-1 font-weight-bold" style="color: #1b3a5f">
-              Asistente de Captura con Identificación Oficial
-            </div>
-            <div class="text-caption text-medium-emphasis">
-              Cargue la identificación para pre-llenar los datos del compareciente de forma automática.
-            </div>
+      <div class="ocr-assistant__header">
+        <v-avatar color="#1B3A5F" size="36" class="mr-3 text-white align-self-start align-self-sm-center" aria-hidden="true">
+          <v-icon size="20">mdi-scanner</v-icon>
+        </v-avatar>
+        <div>
+          <h2 class="notaria-dialog-title notaria-dialog-title--ocr text-primary">
+            Asistente de Captura con Identificación Oficial
+          </h2>
+          <div class="text-caption text-medium-emphasis">
+            Cargue la identificación para pre-llenar los datos del compareciente de forma automática.
           </div>
         </div>
 
-        <v-chip size="small" color="#1B3A5F" variant="tonal" class="font-weight-medium">
+        <v-chip size="small" color="#1B3A5F" variant="tonal" class="ocr-assistant__sides font-weight-medium">
           {{ requiereReverso ? 'Requiere 2 Caras' : '1 Cara' }}
         </v-chip>
       </div>
@@ -304,8 +302,8 @@ async function procesarOcr() {
 
       <div class="d-flex align-center gap-2">
         <v-btn
-          color="#1B3A5F"
-          class="text-white font-weight-medium px-4"
+          color="primary"
+          class="font-weight-medium px-4"
           prepend-icon="mdi-text-box-search-outline"
           :disabled="!puedeEscanear || procesando"
           :loading="procesando"
@@ -319,6 +317,29 @@ async function procesarOcr() {
 </template>
 
 <style scoped>
+.ocr-assistant__header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+@media (max-width: 599px) {
+  .ocr-assistant__header {
+    grid-template-columns: auto minmax(0, 1fr);
+    overflow-wrap: anywhere;
+  }
+
+  .ocr-assistant__header h2 {
+    margin-block: 0 4px;
+  }
+
+  .ocr-assistant__sides {
+    grid-column: 2;
+    justify-self: start;
+    margin-block-start: 8px;
+  }
+}
+
 .dropzone-box {
   border: 2px dashed #cbd2dc;
   border-radius: 8px;

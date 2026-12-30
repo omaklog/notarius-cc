@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import DependenciaChip from '~/components/tramites/DependenciaChip.vue'
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import type { HojaLiquidacionConsolidada } from '~/types/honorarios'
 import { useHonorariosCalculos } from '~/composables/useHonorariosCalculos'
 import { imprimirHojaLiquidacion } from '~/utils/pdfHojaLiquidacion'
@@ -27,14 +29,12 @@ function onImprimir() {
 <template>
   <v-dialog :model-value="modelValue" max-width="850" scrollable @update:model-value="emit('update:modelValue', $event)">
     <v-card v-if="hojaLiquidacion" class="rounded-lg">
-      <v-toolbar color="primary" density="compact" dark class="px-4">
-        <v-icon icon="mdi-file-table-outline" class="mr-2" />
-        <v-toolbar-title class="text-subtitle-1 font-weight-bold">
-          Hoja de Liquidación Consolidada — Instrumento {{ hojaLiquidacion.instrumento_numero }}
-        </v-toolbar-title>
-        <v-spacer />
-        <v-btn icon="mdi-close" variant="text" size="small" @click="cerrar" />
-      </v-toolbar>
+      <NotariaModalHeader
+        :title="`Hoja de Liquidación Consolidada — Instrumento ${hojaLiquidacion.instrumento_numero}`"
+        icon="mdi-file-table-outline"
+        closable
+        @close="cerrar"
+      />
 
       <v-card-text class="pa-5">
         <!-- Encabezado de la liquidación -->
@@ -128,7 +128,9 @@ function onImprimir() {
               </tr>
               <tr v-for="o in hojaLiquidacion.terceros.ordenes" :key="o.folio">
                 <td class="font-weight-mono text-body-2 text-primary font-weight-bold">{{ o.folio }}</td>
-                <td class="text-body-2 text-medium-emphasis">{{ o.dependencia }}</td>
+                <td>
+                  <DependenciaChip v-if="o.dependencia" :texto="o.dependencia" />
+                </td>
                 <td class="text-body-2">{{ o.concepto }}</td>
                 <td class="text-center">
                   <v-chip size="x-small" :color="o.estado === 'pagado' ? 'success' : 'warning'" variant="tonal">

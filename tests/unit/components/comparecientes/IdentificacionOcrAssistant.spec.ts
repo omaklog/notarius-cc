@@ -213,6 +213,22 @@ describe('useExpedienteDocumentos', () => {
     expect(res.entidad_tipo).toBe('compareciente')
   })
 
+  it('no registra un documento cuando falla la carga a storage', async () => {
+    const error = new Error('Carga rechazada')
+    mockStorageUpload.mockResolvedValueOnce({ data: null, error })
+    const { subirDocumento } = useExpedienteDocumentos()
+    const archivo = new File(['bytes'], 'escritura.pdf', { type: 'application/pdf' })
+
+    await expect(subirDocumento({
+      entidadTipo: 'escritura',
+      entidadId: 'esc-123',
+      categoria: 'otro',
+      archivo,
+      nombreArchivo: archivo.name,
+    })).rejects.toBe(error)
+    expect(mockSingle).not.toHaveBeenCalled()
+  })
+
   it('listarExpedienteEscritura consulta la vista v_expediente_escritura', async () => {
     const mockVistas = [
       {

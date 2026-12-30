@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { computed, ref, watch } from 'vue'
 import { useSupabaseClient } from '#imports'
 
@@ -186,27 +187,17 @@ function getIniciales(nombre: string): string {
   <v-dialog :model-value="modelValue" max-width="720" persistent scrollable @update:model-value="emit('update:modelValue', $event)">
     <v-card class="rounded-lg">
       <!-- Encabezado Notarial -->
-      <v-card-title class="pa-4 bg-primary text-white d-flex align-center justify-space-between">
-        <div class="d-flex align-center">
-          <v-icon icon="mdi-account-plus" class="mr-2" />
-          <div>
-            <div class="text-subtitle-1 font-weight-bold">
-              Vincular Compareciente a Escritura
-            </div>
-            <div v-if="actoJuridicoNombre || instrumentoNumero" class="text-caption text-white-50">
-              <span v-if="actoJuridicoNombre">Acto: {{ actoJuridicoNombre }}</span>
-              <span v-if="instrumentoNumero"> | Instrumento No. {{ instrumentoNumero }}</span>
-            </div>
-          </div>
-        </div>
-        <v-btn
-          icon="mdi-close"
-          variant="text"
-          color="white"
-          density="compact"
-          @click="emit('update:modelValue', false)"
-        />
-      </v-card-title>
+      <NotariaModalHeader
+        title="Vincular Compareciente a Escritura"
+        icon="mdi-account-plus"
+        closable
+        @close="emit('update:modelValue', false)"
+      >
+        <template v-if="actoJuridicoNombre || instrumentoNumero" #description>
+          <span v-if="actoJuridicoNombre">Acto: {{ actoJuridicoNombre }}</span>
+          <span v-if="instrumentoNumero">{{ actoJuridicoNombre ? ' | ' : '' }}Instrumento No. {{ instrumentoNumero }}</span>
+        </template>
+      </NotariaModalHeader>
 
       <v-card-text class="pa-6">
         <v-alert v-if="errorSeleccion" type="error" density="compact" variant="tonal" class="mb-4">

@@ -3,14 +3,19 @@ import { useNotificaciones } from '../../../app/composables/useNotificaciones'
 
 const mockFrom = vi.fn()
 const mockFetch = vi.fn()
+const mockUpload = vi.fn().mockResolvedValue({ error: null })
+const mockCreateSignedUrl = vi.fn().mockResolvedValue({
+  data: { signedUrl: 'https://storage.local/signed/recibo.jpg' },
+  error: null,
+})
 
 vi.mock('#imports', () => ({
   useSupabaseClient: () => ({
     from: mockFrom,
     storage: {
       from: () => ({
-        upload: vi.fn().mockResolvedValue({ data: { path: 'notif/test.pdf' }, error: null }),
-        getPublicUrl: () => ({ data: { publicUrl: 'https://storage.local/notif/test.pdf' } }),
+        upload: mockUpload,
+        createSignedUrl: mockCreateSignedUrl,
       }),
     },
   }),
@@ -21,6 +26,23 @@ vi.mock('#imports', () => ({
 describe('useNotificaciones', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+  })
+
+  it('adjunta el archivo privado con un enlace firmado y propaga errores de carga', async () => {
+    const { subirArchivoAdjunto } = useNotificaciones()
+    const foto = new File(['foto'], 'recibo.jpg', { type: 'image/jpeg' })
+
+    await expect(subirArchivoAdjunto(foto)).resolves.toMatchObject({
+      nombre: foto.name,
+      url: 'https://storage.local/signed/recibo.jpg',
+    })
+    const ruta = mockUpload.mock.calls[0]?.[0]
+    expect(ruta).toMatch(/^expedientes\/notificaciones\/.+\.jpg$/)
+    expect(mockCreateSignedUrl).toHaveBeenCalledWith(ruta, 604800)
+
+    mockUpload.mockResolvedValueOnce({ error: new Error('Error de conexión') })
+    await expect(subirArchivoAdjunto(foto)).rejects.toThrow('Error de conexión')
+    expect(mockCreateSignedUrl).toHaveBeenCalledTimes(1)
   })
 
   it('cargarBitacora carga lista de notificaciones con relaciones', async () => {
@@ -68,12 +90,18 @@ describe('useNotificaciones', () => {
         requiere_confirmacion: true,
         activo: true,
       },
+      { id: 'p-sms', canal: 'sms', activo: true },
     ]
 
-    mockFrom.mockReturnValue({
-      select: vi.fn().mockReturnValue({
-        order: vi.fn().mockResolvedValue({ data: mockPlantillas, error: null }),
+    const filtrarCanal = vi.fn().mockImplementation((_columna, canales: string[]) => ({
+      order: vi.fn().mockResolvedValue({
+        data: mockPlantillas.filter(item => canales.includes(item.canal)),
+        error: null,
       }),
+    }))
+
+    mockFrom.mockReturnValue({
+      select: vi.fn().mockReturnValue({ in: filtrarCanal }),
     })
 
     const { cargarPlantillas, plantillas } = useNotificaciones()
@@ -89,12 +117,18 @@ describe('useNotificaciones', () => {
       { canal: 'whatsapp', estatus: 'entregado' },
       { canal: 'correo', estatus: 'entregado' },
       { canal: 'correo', estatus: 'fallido' },
+      { canal: 'sms', estatus: 'fallido' },
     ]
 
-    mockFrom.mockReturnValue({
-      select: vi.fn().mockReturnValue({
-        order: vi.fn().mockResolvedValue({ data: mockItems, error: null }),
+    const filtrarCanal = vi.fn().mockImplementation((_columna, canales: string[]) => ({
+      order: vi.fn().mockResolvedValue({
+        data: mockItems.filter(item => canales.includes(item.canal)),
+        error: null,
       }),
+    }))
+
+    mockFrom.mockReturnValue({
+      select: vi.fn().mockReturnValue({ in: filtrarCanal }),
     })
 
     const { cargarKpis, kpis } = useNotificaciones()
@@ -104,6 +138,7 @@ describe('useNotificaciones', () => {
     expect(kpis.value.total_whatsapp).toBe(2)
     expect(kpis.value.total_correo).toBe(2)
     expect(kpis.value.total_fallidos).toBe(1)
+    expect(kpis.value.pendientes_reintento).toBe(1)
     expect(kpis.value.tasa_entrega_porcentaje).toBe(75) // 3 exitosos / 4 totales = 75%
   })
 
@@ -115,11 +150,11 @@ describe('useNotificaciones', () => {
       whatsapp_web_url: 'https://web.whatsapp.com/send?phone=525512345678',
     })
 
-    mockFrom.mockReturnValue({
-      select: vi.fn().mockReturnValue({
-        order: vi.fn().mockResolvedValue({ data: [], error: null }),
-      }),
-    })
+    const query = {
+      order: vi.fn().mockResolvedValue({ data: [], error: null }),
+      in: vi.fn().mockReturnThis(),
+    }
+    mockFrom.mockReturnValue({ select: vi.fn().mockReturnValue(query) })
 
     const { enviarNotificacion } = useNotificaciones()
     const res = await enviarNotificacion({
@@ -143,11 +178,11 @@ describe('useNotificaciones', () => {
       intentos_envio: 2,
     })
 
-    mockFrom.mockReturnValue({
-      select: vi.fn().mockReturnValue({
-        order: vi.fn().mockResolvedValue({ data: [], error: null }),
-      }),
-    })
+    const query = {
+      order: vi.fn().mockResolvedValue({ data: [], error: null }),
+      in: vi.fn().mockReturnThis(),
+    }
+    mockFrom.mockReturnValue({ select: vi.fn().mockReturnValue(query) })
 
     const { reenviarNotificacion } = useNotificaciones()
     const res = await reenviarNotificacion('n-1')

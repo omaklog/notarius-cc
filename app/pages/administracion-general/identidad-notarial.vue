@@ -1,9 +1,13 @@
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { ref, reactive, computed, onMounted } from 'vue'
+import { useDisplay } from 'vuetify'
 import { useConfiguracionNotarial } from '~/composables/useConfiguracionNotarial'
 import type { ActualizarConfiguracionPayload } from '~/types/configuracion'
 
 definePageMeta({ middleware: 'require-admin' })
+
+const { xs } = useDisplay()
 
 const {
   configuracion,
@@ -271,7 +275,7 @@ const vistaPreviaInterpolada = computed(() => {
 </script>
 
 <template>
-  <v-container fluid class="pa-6">
+  <v-container fluid class="pa-0">
     <!-- Encabezado Stitch Notarial -->
     <div class="d-flex flex-column flex-md-row justify-space-between align-md-center mb-6">
       <div>
@@ -279,21 +283,21 @@ const vistaPreviaInterpolada = computed(() => {
           Inicio &gt; Administración General &gt; Identidad Notarial
         </div>
         <div class="d-flex align-center">
-          <v-avatar color="#1B3A5F" size="40" rounded="md" class="mr-3">
+          <v-avatar color="primary" size="40" rounded="md" class="mr-3">
             <v-icon color="white" size="24">mdi-scale-balance</v-icon>
           </v-avatar>
           <div>
-            <h1 class="text-h5 font-weight-bold" style="color: #1B3A5F">
+            <h1 class="notaria-page-title">
               Identidad Notarial y Fe Pública
             </h1>
-            <p class="text-body-2 text-medium-emphasis mb-0">
+            <p class="notaria-lead mt-1 mb-0">
               Configuración oficial de fe pública, titularidad, identidad gráfica, sellos de autorizar y leyendas reglamentarias.
             </p>
           </div>
         </div>
       </div>
 
-      <div class="mt-4 mt-md-0 d-flex align-center gap-2">
+      <div class="mt-4 mt-md-0 d-flex flex-wrap align-center gap-2">
         <v-btn
           variant="outlined"
           color="primary"
@@ -319,15 +323,14 @@ const vistaPreviaInterpolada = computed(() => {
     <!-- Banner informativo de la Notaría -->
     <v-card
       variant="outlined"
-      class="mb-6 bg-white"
+      class="identidad-resumen mb-6"
       rounded="lg"
-      style="border-left: 4px solid #A9762E !important"
     >
-      <v-card-text class="pa-4 d-flex flex-column flex-sm-row align-sm-center justify-space-between">
+      <v-card-text class="pa-4 d-flex flex-column flex-lg-row align-lg-center justify-space-between ga-3">
         <div class="d-flex align-center mb-2 mb-sm-0">
-          <v-icon color="#A9762E" size="28" class="mr-3">mdi-office-building-cog-outline</v-icon>
+          <v-icon color="primary" size="28" class="mr-3">mdi-office-building-cog-outline</v-icon>
           <div>
-            <div class="text-subtitle-1 font-weight-bold" style="color: #1B3A5F">
+            <div class="notaria-card-title text-primary">
               {{ nombreNotariaCompleto }}
             </div>
             <div class="text-caption text-medium-emphasis">
@@ -335,11 +338,11 @@ const vistaPreviaInterpolada = computed(() => {
             </div>
           </div>
         </div>
-        <div class="text-caption text-right text-medium-emphasis">
+        <div class="text-caption text-lg-right text-break text-medium-emphasis">
           <span v-if="domicilioCompleto">
             <v-icon size="14" class="mr-1">mdi-map-marker</v-icon>{{ domicilioCompleto }}
           </span>
-          <span v-else class="text-amber-darken-2">
+          <span v-else>
             <v-icon size="14" class="mr-1">mdi-alert-circle-outline</v-icon>Domicilio fiscal pendiente
           </span>
         </div>
@@ -359,12 +362,12 @@ const vistaPreviaInterpolada = computed(() => {
     </v-alert>
 
     <!-- Pestañas de configuración -->
-    <v-card variant="outlined" rounded="lg" class="bg-white">
+    <v-card variant="outlined" rounded="lg">
       <v-tabs
         v-model="activeTab"
-        bg-color="#F8FAFC"
-        color="#1B3A5F"
-        slider-color="#A9762E"
+        class="notaria-detail-tabs"
+        bg-color="surface"
+        color="primary"
       >
         <v-tab :value="0" prepend-icon="mdi-card-bulleted-outline">
           Ficha Notarial y Fe Pública
@@ -382,257 +385,221 @@ const vistaPreviaInterpolada = computed(() => {
 
       <v-divider />
 
-      <v-window v-model="activeTab" class="pa-6">
+      <v-window v-model="activeTab" class="pa-4 pa-sm-6">
         <!-- TAB 0: Ficha Notarial y Fe Pública -->
         <v-window-item :value="0">
-          <div class="text-subtitle-1 font-weight-bold mb-1" style="color: #1B3A5F">
+          <h2 class="notaria-section-title mb-1">
             Datos de Actuación y Fe Pública
-          </div>
-          <p class="text-body-2 text-medium-emphasis mb-6">
+          </h2>
+          <p class="notaria-lead mb-6">
             Identificación oficial de la patente notarial, circunscripción territorial y notario titular.
           </p>
 
-          <v-row density="comfortable">
-            <v-col cols="12" sm="4">
-              <v-text-field
-                v-model.number="form.numero_notaria"
-                label="Número de Notaría *"
-                type="number"
-                min="1"
-                variant="outlined"
-                density="comfortable"
-                prefix="No."
-                hint="Identificador numérico asignado por la autoridad estatal"
-                persistent-hint
-              />
-            </v-col>
+          <div class="identidad-fila">
+            <v-text-field
+              class="identidad-campo-numero"
+              v-model.number="form.numero_notaria"
+              label="Número de Notaría *"
+              type="number"
+              min="1"
+              variant="outlined"
+              density="comfortable"
+              hint="Asignado por la autoridad estatal"
+              persistent-hint
+            />
+            <v-text-field
+              v-model="form.entidad_federativa"
+              label="Entidad Federativa *"
+              variant="outlined"
+              density="comfortable"
+              hint="Ej. Estado de México, Ciudad de México, Jalisco"
+              persistent-hint
+            />
+            <v-text-field
+              v-model="form.municipio"
+              label="Municipio / Alcaldía *"
+              variant="outlined"
+              density="comfortable"
+              hint="Municipio sede de la notaría"
+              persistent-hint
+            />
+          </div>
 
-            <v-col cols="12" sm="4">
-              <v-text-field
-                v-model="form.entidad_federativa"
-                label="Entidad Federativa *"
-                variant="outlined"
-                density="comfortable"
-                hint="Ej. Estado de México, Ciudad de México, Jalisco"
-                persistent-hint
-              />
-            </v-col>
+          <div class="identidad-fila">
+            <v-text-field
+              class="identidad-campo-medio"
+              v-model="form.distrito_judicial"
+              label="Distrito Judicial / Notarial"
+              variant="outlined"
+              density="comfortable"
+              hint="Circunscripción judicial de adscripción"
+              persistent-hint
+            />
+            <v-select
+              class="identidad-campo-medio"
+              v-model="form.regimen_asociacion"
+              :items="opcionesRegimen"
+              label="Régimen de Actuación"
+              variant="outlined"
+              density="comfortable"
+              hint="Modalidad jurídica de ejercicio de la función notarial"
+              persistent-hint
+            />
+          </div>
+          <v-divider class="mt-6 mb-4" />
+          <h3 class="notaria-card-title mb-3">Titularidad y Suplencia Notarial</h3>
+          <div class="identidad-fila">
+            <v-text-field
+              class="identidad-campo-corto"
+              v-model="form.notario_titular_titulo"
+              label="Título Profesional"
+              variant="outlined"
+              density="comfortable"
+              hint="Ej. Lic., Dr., Mtro."
+              persistent-hint
+            />
+            <v-text-field
+              v-model="form.notario_titular_nombre"
+              label="Nombre Completo del Notario Titular *"
+              :active="xs"
+              variant="outlined"
+              density="comfortable"
+              hint="Nombre oficial con el que autoriza los instrumentos públicos"
+              persistent-hint
+            />
+          </div>
 
-            <v-col cols="12" sm="4">
-              <v-text-field
-                v-model="form.municipio"
-                label="Municipio / Alcaldía *"
-                variant="outlined"
-                density="comfortable"
-                hint="Municipio sede de la notaría"
-                persistent-hint
-              />
-            </v-col>
-
-            <v-col cols="12" sm="6">
-              <v-text-field
-                v-model="form.distrito_judicial"
-                label="Distrito Judicial / Notarial"
-                variant="outlined"
-                density="comfortable"
-                hint="Circunscripción judicial de adscripción"
-                persistent-hint
-              />
-            </v-col>
-
-            <v-col cols="12" sm="6">
-              <v-select
-                v-model="form.regimen_asociacion"
-                :items="opcionesRegimen"
-                label="Régimen de Actuación"
-                variant="outlined"
-                density="comfortable"
-                hint="Modalidad jurídica de ejercicio de la función notarial"
-                persistent-hint
-              />
-            </v-col>
-
-            <v-col cols="12" class="mt-4">
-              <v-divider class="mb-4" />
-              <div class="text-subtitle-2 font-weight-bold mb-3" style="color: #1B3A5F">
-                Titularidad y Suplencia Notarial
-              </div>
-            </v-col>
-
-            <v-col cols="12" sm="3">
-              <v-text-field
-                v-model="form.notario_titular_titulo"
-                label="Título Profesional"
-                variant="outlined"
-                density="comfortable"
-                hint="Ej. Lic., Dr., Mtro."
-                persistent-hint
-              />
-            </v-col>
-
-            <v-col cols="12" sm="9">
-              <v-text-field
-                v-model="form.notario_titular_nombre"
-                label="Nombre Completo del Notario Titular *"
-                variant="outlined"
-                density="comfortable"
-                hint="Nombre oficial con el que autoriza los instrumentos públicos"
-                persistent-hint
-              />
-            </v-col>
-
-            <v-col cols="12" sm="4">
-              <v-text-field
-                v-model="form.patente_fiat_numero"
-                label="Número de Patente / Fíat"
-                variant="outlined"
-                density="comfortable"
-                hint="Registro oficial del fíat notarial"
-                persistent-hint
-              />
-            </v-col>
-
-            <v-col cols="12" sm="4">
-              <v-text-field
-                v-model="form.patente_fiat_fecha"
-                label="Fecha de Otorgamiento de Fíat"
-                type="date"
-                variant="outlined"
-                density="comfortable"
-                hint="Fecha de expedición por el Ejecutivo Estatal"
-                persistent-hint
-              />
-            </v-col>
-
-            <v-col cols="12" sm="4">
-              <v-text-field
-                v-model="form.notario_suplente_nombre"
-                label="Notario Suplente o Asociado"
-                variant="outlined"
-                density="comfortable"
-                hint="En caso de convenio o asociación vigente"
-                persistent-hint
-              />
-            </v-col>
-          </v-row>
+          <div class="identidad-fila">
+            <v-text-field
+              class="identidad-campo-medio"
+              v-model="form.patente_fiat_numero"
+              label="Número de Patente / Fíat"
+              variant="outlined"
+              density="comfortable"
+              hint="Registro oficial del fíat notarial"
+              persistent-hint
+            />
+            <v-text-field
+              class="identidad-campo-medio"
+              v-model="form.patente_fiat_fecha"
+              label="Fecha de Otorgamiento de Fíat"
+              type="date"
+              variant="outlined"
+              density="comfortable"
+              hint="Fecha de expedición por el Ejecutivo Estatal"
+              persistent-hint
+            />
+            <v-text-field
+              v-model="form.notario_suplente_nombre"
+              label="Notario Suplente o Asociado"
+              variant="outlined"
+              density="comfortable"
+              hint="En caso de convenio o asociación vigente"
+              persistent-hint
+            />
+          </div>
         </v-window-item>
 
         <!-- TAB 1: Domicilio y Contacto -->
         <v-window-item :value="1">
-          <div class="text-subtitle-1 font-weight-bold mb-1" style="color: #1B3A5F">
+          <h2 class="notaria-section-title mb-1">
             Domicilio Fiscal y Canales de Contacto
-          </div>
-          <p class="text-body-2 text-medium-emphasis mb-6">
+          </h2>
+          <p class="notaria-lead mb-6">
             Ubicación física para atención a comparecientes y datos de notificación institucional.
           </p>
 
-          <v-row density="comfortable">
-            <v-col cols="12" sm="6">
-              <v-text-field
-                v-model="form.domicilio_calle"
-                label="Calle o Avenida"
-                variant="outlined"
-                density="comfortable"
-              />
-            </v-col>
+          <div class="identidad-fila">
+            <v-text-field
+              v-model="form.domicilio_calle"
+              label="Calle o Avenida"
+              variant="outlined"
+              density="comfortable"
+            />
+            <v-text-field
+              class="identidad-campo-corto"
+              v-model="form.domicilio_num_ext"
+              label="No. Exterior"
+              variant="outlined"
+              density="comfortable"
+            />
+            <v-text-field
+              class="identidad-campo-corto"
+              v-model="form.domicilio_num_int"
+              label="No. Interior / Suite"
+              variant="outlined"
+              density="comfortable"
+            />
+          </div>
 
-            <v-col cols="12" sm="3">
-              <v-text-field
-                v-model="form.domicilio_num_ext"
-                label="No. Exterior"
-                variant="outlined"
-                density="comfortable"
-              />
-            </v-col>
+          <div class="identidad-fila">
+            <v-text-field
+              v-model="form.domicilio_colonia"
+              label="Colonia / Fraccionamiento"
+              variant="outlined"
+              density="comfortable"
+            />
+            <v-text-field
+              class="identidad-campo-corto"
+              v-model="form.domicilio_codigo_postal"
+              label="Código Postal"
+              variant="outlined"
+              density="comfortable"
+            />
+          </div>
+          <v-divider class="mt-6 mb-4" />
+          <h3 class="notaria-card-title mb-3">Canales de Atención Ciudadana</h3>
+          <div class="identidad-fila">
+            <v-text-field
+              class="identidad-campo-medio"
+              v-model="form.telefono_principal"
+              label="Teléfono Principal de Notaría"
+              :active="xs"
+              prepend-inner-icon="mdi-phone"
+              variant="outlined"
+              density="comfortable"
+            />
+            <v-text-field
+              class="identidad-campo-medio"
+              v-model="form.telefono_secundario"
+              label="Teléfono Secundario / Directo"
+              :active="xs"
+              prepend-inner-icon="mdi-phone-outline"
+              variant="outlined"
+              density="comfortable"
+            />
+          </div>
 
-            <v-col cols="12" sm="3">
-              <v-text-field
-                v-model="form.domicilio_num_int"
-                label="No. Interior / Suite"
-                variant="outlined"
-                density="comfortable"
-              />
-            </v-col>
-
-            <v-col cols="12" sm="6">
-              <v-text-field
-                v-model="form.domicilio_colonia"
-                label="Colonia / Fraccionamiento"
-                variant="outlined"
-                density="comfortable"
-              />
-            </v-col>
-
-            <v-col cols="12" sm="6">
-              <v-text-field
-                v-model="form.domicilio_codigo_postal"
-                label="Código Postal"
-                variant="outlined"
-                density="comfortable"
-              />
-            </v-col>
-
-            <v-col cols="12" class="mt-4">
-              <v-divider class="mb-4" />
-              <div class="text-subtitle-2 font-weight-bold mb-3" style="color: #1B3A5F">
-                Canales de Atención Ciudadana
-              </div>
-            </v-col>
-
-            <v-col cols="12" sm="6">
-              <v-text-field
-                v-model="form.telefono_principal"
-                label="Teléfono Principal de Notaría"
-                prepend-inner-icon="mdi-phone"
-                variant="outlined"
-                density="comfortable"
-              />
-            </v-col>
-
-            <v-col cols="12" sm="6">
-              <v-text-field
-                v-model="form.telefono_secundario"
-                label="Teléfono Secundario / Directo"
-                prepend-inner-icon="mdi-phone-outline"
-                variant="outlined"
-                density="comfortable"
-              />
-            </v-col>
-
-            <v-col cols="12" sm="6">
-              <v-text-field
-                v-model="form.correo_contacto"
-                label="Correo Institucional"
-                type="email"
-                prepend-inner-icon="mdi-email-outline"
-                variant="outlined"
-                density="comfortable"
-                hint="Utilizado para avisos automáticos y contacto con partes"
-                persistent-hint
-              />
-            </v-col>
-
-            <v-col cols="12" sm="6">
-              <v-text-field
-                v-model="form.sitio_web"
-                label="Sitio Web Institucional"
-                type="url"
-                prepend-inner-icon="mdi-web"
-                variant="outlined"
-                density="comfortable"
-                hint="Portal informativo oficial de la notaría"
-                persistent-hint
-              />
-            </v-col>
-          </v-row>
+          <div class="identidad-fila">
+            <v-text-field
+              v-model="form.correo_contacto"
+              label="Correo Institucional"
+              type="email"
+              prepend-inner-icon="mdi-email-outline"
+              variant="outlined"
+              density="comfortable"
+              hint="Utilizado para avisos automáticos y contacto con partes"
+              persistent-hint
+            />
+            <v-text-field
+              v-model="form.sitio_web"
+              label="Sitio Web Institucional"
+              type="url"
+              prepend-inner-icon="mdi-web"
+              variant="outlined"
+              density="comfortable"
+              hint="Portal informativo oficial de la notaría"
+              persistent-hint
+            />
+          </div>
         </v-window-item>
 
         <!-- TAB 2: Identidad Visual y Sellos -->
         <v-window-item :value="2">
-          <div class="text-subtitle-1 font-weight-bold mb-1" style="color: #1B3A5F">
+          <h2 class="notaria-section-title mb-1">
             Identidad Visual y Sellado Notarial Oficial
-          </div>
-          <p class="text-body-2 text-medium-emphasis mb-6">
+          </h2>
+          <p class="notaria-lead mb-6">
             Logotipo institucional para membretes y facsímil del Sello Notarial de Autorizar para carátulas y reportes oficiales.
           </p>
 
@@ -641,11 +608,11 @@ const vistaPreviaInterpolada = computed(() => {
             <v-col cols="12" md="6">
               <v-card variant="outlined" rounded="lg" class="pa-4 h-100 d-flex flex-column">
                 <div class="d-flex align-center mb-3">
-                  <v-avatar color="#1B3A5F" size="36" rounded="sm" class="mr-3">
+                  <v-avatar color="primary" size="36" rounded="sm" class="mr-3">
                     <v-icon color="white" size="20">mdi-image-filter-hdr</v-icon>
                   </v-avatar>
                   <div>
-                    <div class="text-subtitle-2 font-weight-bold" style="color: #1B3A5F">
+                    <div class="notaria-card-title notaria-card-title--compact text-primary">
                       Logotipo Institucional
                     </div>
                     <div class="text-caption text-medium-emphasis">
@@ -656,8 +623,8 @@ const vistaPreviaInterpolada = computed(() => {
 
                 <!-- Preview del Logotipo -->
                 <div
-                  class="d-flex flex-column align-center justify-center pa-6 rounded-lg mb-4 flex-grow-1"
-                  style="background-color: #F8FAFC; border: 2px dashed #CBD5E1; min-height: 180px;"
+                  class="d-flex flex-column align-center justify-center pa-6 rounded-lg mb-4 flex-grow-1 bg-surface-variant"
+                  style="border: 2px dashed var(--color-border); min-height: 180px;"
                 >
                   <template v-if="logoPreviewUrl || configuracion?.logotipo_url">
                     <img
@@ -671,7 +638,7 @@ const vistaPreviaInterpolada = computed(() => {
                     </div>
                   </template>
                   <template v-else>
-                    <v-icon size="48" color="#94A3B8" class="mb-2">mdi-image-outline</v-icon>
+                    <v-icon size="48" class="text-medium-emphasis mb-2">mdi-image-outline</v-icon>
                     <div class="text-caption text-medium-emphasis text-center">
                       No se ha cargado logotipo institucional.
                     </div>
@@ -734,11 +701,11 @@ const vistaPreviaInterpolada = computed(() => {
             <v-col cols="12" md="6">
               <v-card variant="outlined" rounded="lg" class="pa-4 h-100 d-flex flex-column">
                 <div class="d-flex align-center mb-3">
-                  <v-avatar color="#A9762E" size="36" rounded="sm" class="mr-3">
-                    <v-icon color="white" size="20">mdi-seal-variant</v-icon>
-                  </v-avatar>
+                  <span class="notarial-seal-badge mr-3" aria-hidden="true">
+                    <v-icon icon="mdi-seal-variant" size="20" style="color: var(--color-bronze)" />
+                  </span>
                   <div>
-                    <div class="text-subtitle-2 font-weight-bold" style="color: #1B3A5F">
+                    <div class="notaria-card-title notaria-card-title--compact text-primary">
                       Facsímil del Sello de Autorizar
                     </div>
                     <div class="text-caption text-medium-emphasis">
@@ -749,8 +716,8 @@ const vistaPreviaInterpolada = computed(() => {
 
                 <!-- Preview del Sello -->
                 <div
-                  class="d-flex flex-column align-center justify-center pa-6 rounded-lg mb-4 flex-grow-1"
-                  style="background-color: #F8FAFC; border: 2px dashed #CBD5E1; min-height: 180px;"
+                  class="d-flex flex-column align-center justify-center pa-6 rounded-lg mb-4 flex-grow-1 bg-surface-variant"
+                  style="border: 2px dashed var(--color-border); min-height: 180px;"
                 >
                   <template v-if="selloPreviewUrl || configuracion?.sello_notarial_url">
                     <img
@@ -764,7 +731,7 @@ const vistaPreviaInterpolada = computed(() => {
                     </div>
                   </template>
                   <template v-else>
-                    <v-icon size="48" color="#94A3B8" class="mb-2">mdi-seal</v-icon>
+                    <v-icon size="48" class="text-medium-emphasis mb-2">mdi-seal</v-icon>
                     <div class="text-caption text-medium-emphasis text-center">
                       No se ha registrado el sello de autorizar.
                     </div>
@@ -827,10 +794,10 @@ const vistaPreviaInterpolada = computed(() => {
 
         <!-- TAB 3: Leyendas y Fórmulas -->
         <v-window-item :value="3">
-          <div class="text-subtitle-1 font-weight-bold mb-1" style="color: #1B3A5F">
+          <h2 class="notaria-section-title mb-1">
             Leyendas Oficiales y Fórmulas Reglamentarias
-          </div>
-          <p class="text-body-2 text-medium-emphasis mb-6">
+          </h2>
+          <p class="notaria-lead mb-6">
             Textos de fe pública impresos en carátulas, certificaciones de volúmenes e informes notariales.
           </p>
 
@@ -859,8 +826,8 @@ const vistaPreviaInterpolada = computed(() => {
 
             <v-col cols="12" class="mt-4">
               <v-divider class="mb-4" />
-              <div class="d-flex justify-space-between align-center mb-2">
-                <div class="text-subtitle-2 font-weight-bold" style="color: #1B3A5F">
+              <div class="d-flex flex-wrap justify-space-between align-center ga-2 mb-2">
+                <div class="notaria-card-title notaria-card-title--compact text-primary">
                   Fórmula Solemne de Certificación de Cierre de Volumen
                 </div>
                 <div class="text-caption text-medium-emphasis">
@@ -875,7 +842,7 @@ const vistaPreviaInterpolada = computed(() => {
                   :key="item.tag"
                   size="small"
                   variant="outlined"
-                  color="#1B3A5F"
+                  color="primary"
                   class="cursor-pointer"
                   @click="insertarTag(item.tag)"
                 >
@@ -884,9 +851,13 @@ const vistaPreviaInterpolada = computed(() => {
                 </v-chip>
               </div>
 
+              <label id="etiqueta-plantilla-cierre" for="plantilla-cierre" class="d-block notaria-lead mb-2">
+                Plantilla de Certificación de Cierre de Tomo *
+              </label>
               <v-textarea
+                id="plantilla-cierre"
                 v-model="form.leyenda_cierre_volumen"
-                label="Plantilla de Certificación de Cierre de Tomo *"
+                aria-labelledby="etiqueta-plantilla-cierre"
                 rows="5"
                 variant="outlined"
                 density="comfortable"
@@ -899,17 +870,17 @@ const vistaPreviaInterpolada = computed(() => {
             <v-col cols="12" class="mt-4">
               <v-card
                 variant="tonal"
-                color="#1B3A5F"
+                color="primary"
                 rounded="lg"
-                class="pa-4 bg-slate-50"
+                class="pa-4"
               >
                 <div class="d-flex align-center mb-2">
-                  <v-icon color="#A9762E" size="18" class="mr-2">mdi-eye-outline</v-icon>
+                  <v-icon color="primary" size="18" class="mr-2">mdi-eye-outline</v-icon>
                   <div class="text-caption font-weight-bold text-uppercase" style="letter-spacing: 0.5px">
                     Previsualización en Vivo de la Fórmula (Datos de Muestra)
                   </div>
                 </div>
-                <p class="text-body-2 mb-0 font-italic text-slate-800" style="white-space: pre-wrap; line-height: 1.6;">
+                <p class="text-body-2 mb-0 font-italic text-high-emphasis" style="white-space: pre-wrap; line-height: 1.6;">
                   {{ vistaPreviaInterpolada }}
                 </p>
               </v-card>
@@ -921,7 +892,7 @@ const vistaPreviaInterpolada = computed(() => {
       <v-divider />
 
       <!-- Barra de acciones inferior -->
-      <v-card-actions class="pa-4 bg-grey-lighten-5 d-flex justify-end">
+      <v-card-actions class="pa-4 bg-surface-variant d-flex justify-end">
         <v-btn
           color="primary"
           variant="flat"
@@ -938,10 +909,10 @@ const vistaPreviaInterpolada = computed(() => {
     <!-- Modal de confirmación para eliminar activo -->
     <v-dialog v-model="confirmDeleteDialog" max-width="440">
       <v-card rounded="lg">
-        <v-card-title class="text-subtitle-1 font-weight-bold pa-4 text-error d-flex align-center">
-          <v-icon color="error" class="mr-2">mdi-alert</v-icon>
-          Eliminar {{ deleteTipo === 'logotipo' ? 'Logotipo' : 'Sello Notarial' }}
-        </v-card-title>
+        <NotariaModalHeader
+          :title="`Eliminar ${deleteTipo === 'logotipo' ? 'Logotipo' : 'Sello Notarial'}`"
+          icon="mdi-alert"
+        />
         <v-card-text class="pa-4 text-body-2">
           ¿Está seguro de que desea desvincular y eliminar el {{ deleteTipo === 'logotipo' ? 'logotipo oficial' : 'sello notarial de autorizar' }}? Esta acción no se puede revertir.
         </v-card-text>
@@ -971,6 +942,47 @@ const vistaPreviaInterpolada = computed(() => {
 </template>
 
 <style scoped>
+.identidad-resumen {
+  border-color: var(--color-border);
+  border-inline-start: 4px solid rgb(var(--v-theme-primary));
+}
+
+.identidad-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.identidad-fila + .identidad-fila {
+  margin-block-start: var(--space-4);
+}
+
+.identidad-fila > :deep(.v-input) {
+  flex: 1 1 16rem;
+  min-inline-size: 0;
+}
+
+.identidad-fila > .identidad-campo-corto {
+  flex: 0 1 12rem;
+}
+
+.identidad-fila > .identidad-campo-numero {
+  flex: 0 1 14rem;
+}
+
+.identidad-fila > .identidad-campo-medio {
+  flex-basis: 19rem;
+  max-inline-size: 25rem;
+}
+
+@media (max-width: 599px) {
+  .identidad-fila > :deep(.v-input) {
+    flex-basis: 100%;
+    max-inline-size: none;
+  }
+}
+
 .gap-1 {
   gap: 4px;
 }

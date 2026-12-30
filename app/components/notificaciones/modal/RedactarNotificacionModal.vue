@@ -5,27 +5,20 @@
     persistent
     @update:model-value="$emit('update:modelValue', $event)"
   >
-    <v-card class="rounded-xl border shadow-lg bg-surface">
+    <v-card class="rounded-lg">
       <!-- Header -->
-      <v-card-title class="pa-4 bg-primary text-white d-flex align-center justify-space-between">
-        <div class="d-flex align-center ga-2">
-          <v-icon size="22">mdi-pencil-box-multiple-outline</v-icon>
-          <span class="text-h6 font-weight-bold">Redactar Notificación Notarial</span>
-        </div>
-        <v-btn
-          icon="mdi-close"
-          variant="text"
-          size="small"
-          color="white"
-          @click="$emit('update:modelValue', false)"
-        />
-      </v-card-title>
+      <NotariaModalHeader
+        title="Redactar Notificación Notarial"
+        icon="mdi-pencil-box-multiple-outline"
+        closable
+        @close="$emit('update:modelValue', false)"
+      />
 
       <v-card-text class="pa-5">
         <v-form ref="formRef" @submit.prevent="enviar(true)">
           <!-- 1. Plantilla Notarial Base -->
           <div class="mb-4">
-            <label class="text-caption font-weight-bold text-grey-darken-2 d-block mb-1">
+            <label class="text-caption font-weight-bold text-medium-emphasis d-block mb-1">
               Plantilla Notarial Base (Opcional)
             </label>
             <v-select
@@ -45,7 +38,7 @@
 
           <!-- 2. Canal de Transmisión -->
           <div class="mb-4">
-            <label class="text-caption font-weight-bold text-grey-darken-2 d-block mb-1">
+            <label class="text-caption font-weight-bold text-medium-emphasis d-block mb-1">
               Canal de Transmisión
             </label>
             <v-btn-toggle
@@ -64,16 +57,12 @@
                 <v-icon start color="primary" size="18">mdi-email-outline</v-icon>
                 Correo Electrónico
               </v-btn>
-              <v-btn value="sms" class="flex-1 text-none">
-                <v-icon start color="grey-darken-1" size="18">mdi-message-text-outline</v-icon>
-                SMS
-              </v-btn>
             </v-btn-toggle>
           </div>
 
           <!-- 3. Selección y Autocompletado de Compareciente / Cliente -->
           <div v-if="!props.comparecientePreseleccionado" class="mb-3">
-            <label class="text-caption font-weight-bold text-grey-darken-2 d-block mb-1">
+            <label class="text-caption font-weight-bold text-medium-emphasis d-block mb-1">
               Buscar Compareciente / Cliente Registrado (Opcional)
             </label>
             <v-autocomplete
@@ -102,7 +91,7 @@
 
           <!-- Selector de Escrituras Activas del Cliente (si se encontraron y no hay una fija) -->
           <div v-if="!props.escrituraIdPreseleccionada && escriturasAsociadas.length > 0" class="mb-3">
-            <label class="text-caption font-weight-bold text-grey-darken-2 d-block mb-1">
+            <label class="text-caption font-weight-bold text-medium-emphasis d-block mb-1">
               Vincular a Escritura Activa del Cliente
             </label>
             <v-select
@@ -122,7 +111,7 @@
           <!-- 4. Destinatario y Contacto -->
           <v-row density="compact" class="mb-2">
             <v-col cols="12" sm="6">
-              <label class="text-caption font-weight-bold text-grey-darken-2 d-block mb-1">
+              <label class="text-caption font-weight-bold text-medium-emphasis d-block mb-1">
                 Destinatario (Nombre Completo) *
               </label>
               <v-text-field
@@ -135,7 +124,7 @@
               />
             </v-col>
             <v-col cols="12" sm="6">
-              <label class="text-caption font-weight-bold text-grey-darken-2 d-block mb-1">
+              <label class="text-caption font-weight-bold text-medium-emphasis d-block mb-1">
                 Contacto ({{ form.canal === 'correo' ? 'Correo Electrónico' : 'Teléfono Celular' }}) *
               </label>
               <v-text-field
@@ -151,7 +140,7 @@
 
           <!-- 5. Asunto (si aplica) -->
           <div v-if="form.canal === 'correo' || form.asunto" class="mb-3">
-            <label class="text-caption font-weight-bold text-grey-darken-2 d-block mb-1">
+            <label class="text-caption font-weight-bold text-medium-emphasis d-block mb-1">
               Asunto del Mensaje
             </label>
             <v-text-field
@@ -166,12 +155,9 @@
           <!-- 6. Cuerpo del Mensaje -->
           <div class="mb-3">
             <div class="d-flex justify-space-between align-center mb-1">
-              <label class="text-caption font-weight-bold text-grey-darken-2">
+              <label class="text-caption font-weight-bold text-medium-emphasis">
                 Cuerpo del Mensaje *
               </label>
-              <span v-if="form.canal === 'sms'" class="text-caption font-monospace text-grey">
-                {{ form.cuerpo.length }}/160 caracteres
-              </span>
             </div>
             <v-textarea
               v-model="form.cuerpo"
@@ -187,10 +173,10 @@
           <!-- 7. Subida de Archivos Adjuntos Locales -->
           <div class="mb-4">
             <div class="d-flex justify-space-between align-center mb-1">
-              <label class="text-caption font-weight-bold text-grey-darken-2">
+              <label class="text-caption font-weight-bold text-medium-emphasis">
                 Archivos Adjuntos (PDFs, Cédulas, Comprobantes de Pago)
               </label>
-              <span class="text-caption text-grey">Subidos a almacenamiento seguro</span>
+              <span class="text-caption text-medium-emphasis">Subidos a almacenamiento seguro</span>
             </div>
 
             <v-file-input
@@ -200,13 +186,31 @@
               density="compact"
               prepend-icon=""
               prepend-inner-icon="mdi-paperclip"
-              placeholder="Seleccionar archivos desde la computadora..."
+              placeholder="Seleccionar archivos..."
               chips
               show-size
               hide-details
               :loading="subiendoArchivos"
+              :disabled="subiendoArchivos || enviando"
               @update:model-value="onArchivosCargados"
             />
+            <TomarFotoButton
+              class="mt-2"
+              :disabled="subiendoArchivos || enviando"
+              @foto="onArchivosCargados"
+            />
+
+            <v-alert
+              v-if="errorAdjuntos"
+              type="error"
+              variant="tonal"
+              density="compact"
+              class="mt-2"
+              closable
+              @click:close="errorAdjuntos = null"
+            >
+              {{ errorAdjuntos }}
+            </v-alert>
 
             <!-- Lista de archivos ya procesados -->
             <div v-if="form.archivos_adjuntos && form.archivos_adjuntos.length > 0" class="mt-2 d-flex flex-wrap ga-2">
@@ -251,22 +255,22 @@
       </v-card-text>
 
       <!-- Footer Actions -->
-      <v-card-actions class="pa-4 bg-surface-light border-t d-flex justify-space-between">
+      <v-card-actions class="pa-4 bg-surface-variant border-t d-flex flex-wrap ga-2 justify-space-between">
         <v-btn
           variant="text"
-          color="grey-darken-1"
           class="text-none"
           @click="$emit('update:modelValue', false)"
         >
           Cancelar
         </v-btn>
 
-        <div v-if="form.canal === 'whatsapp'" class="d-flex ga-2">
+        <div v-if="form.canal === 'whatsapp'" class="d-flex flex-wrap ga-2">
           <v-btn
             variant="outlined"
             color="success"
             class="text-none font-weight-medium"
             :loading="Boolean(enviando || subiendoArchivos)"
+            :disabled="Boolean(errorAdjuntos)"
             prepend-icon="mdi-web"
             @click="enviar(false)"
           >
@@ -277,6 +281,7 @@
             variant="flat"
             class="text-none font-weight-medium px-4"
             :loading="Boolean(enviando || subiendoArchivos)"
+            :disabled="Boolean(errorAdjuntos)"
             prepend-icon="mdi-whatsapp"
             @click="enviar(true)"
           >
@@ -290,6 +295,7 @@
           variant="flat"
           class="text-none font-weight-medium px-4"
           :loading="Boolean(enviando || subiendoArchivos)"
+          :disabled="Boolean(errorAdjuntos)"
           :prepend-icon="form.canal === 'correo' ? 'mdi-email-send-outline' : 'mdi-send'"
           @click="enviar()"
         >
@@ -301,14 +307,15 @@
 </template>
 
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { ref, reactive, computed, watch, onMounted } from 'vue'
 import { useNotificaciones } from '~/composables/useNotificaciones'
 import { useSupabaseClient } from '#imports'
 import { interpolarTexto } from '~/utils/interpoladorNotificaciones'
+import TomarFotoButton from '~/components/layout/TomarFotoButton.vue'
 import type {
   PlantillaNotificacion,
   CanalNotificacion,
-  ArchivoAdjuntoNotificacion,
   PayloadEnviarNotificacion,
   ComparecienteOpcionNotificacion,
 } from '~/types/notificaciones'
@@ -345,6 +352,7 @@ const formRef = ref<any>(null)
 const plantillaSeleccionadaId = ref<string | null>(null)
 const archivosSeleccionados = ref<File[]>([])
 const subiendoArchivos = ref(false)
+const errorAdjuntos = ref<string | null>(null)
 const errorDespacho = ref<string | null>(null)
 
 const listaComparecientes = ref<ComparecienteOpcionNotificacion[]>([])
@@ -514,6 +522,11 @@ watch(
       errorDespacho.value = null
       cargarCatalogoComparecientes()
       aplicarPreselecciones()
+    } else {
+      form.archivos_adjuntos = []
+      archivosSeleccionados.value = []
+      errorAdjuntos.value = null
+      subiendoArchivos.value = false
     }
   },
   { immediate: true }
@@ -538,20 +551,28 @@ onMounted(() => {
   }
 })
 
-async function onArchivosCargados(files: File | File[]) {
+async function onArchivosCargados(files: File | File[] | null) {
   const lista = Array.isArray(files) ? files : files ? [files] : []
-  if (lista.length === 0) return
+  if (!props.modelValue || subiendoArchivos.value || enviando.value || lista.length === 0) return
 
+  const adjuntos = (form.archivos_adjuntos ??= [])
   subiendoArchivos.value = true
+  errorAdjuntos.value = null
   try {
     for (const f of lista) {
       const subido = await subirArchivoAdjunto(f)
-      if (!form.archivos_adjuntos) form.archivos_adjuntos = []
-      form.archivos_adjuntos.push(subido)
+      if (form.archivos_adjuntos !== adjuntos) return
+      adjuntos.push(subido)
+    }
+  } catch (err) {
+    if (form.archivos_adjuntos === adjuntos) {
+      errorAdjuntos.value = `No se pudo adjuntar el archivo. ${err instanceof Error ? err.message : 'Intenta de nuevo.'}`
     }
   } finally {
-    subiendoArchivos.value = false
-    archivosSeleccionados.value = []
+    if (form.archivos_adjuntos === adjuntos) {
+      subiendoArchivos.value = false
+      archivosSeleccionados.value = []
+    }
   }
 }
 
@@ -560,6 +581,7 @@ function removerAdjunto(idx: number) {
 }
 
 async function enviar(preferirNativo: boolean = true) {
+  if (subiendoArchivos.value || enviando.value || errorAdjuntos.value) return
   errorDespacho.value = null
   if (formRef.value) {
     const valid = await formRef.value.validate()

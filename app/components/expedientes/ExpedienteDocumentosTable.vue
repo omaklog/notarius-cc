@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import type { ExpedienteItemConsolidado } from "~/types/expedientes";
+import { identificarFormatoExpediente } from "~/utils/formatosExpediente";
 
 const props = defineProps<{
   documentos: ExpedienteItemConsolidado[];
+  descargasEnCurso?: ReadonlySet<string>;
   loading?: boolean;
   modelValue?: string[]; // IDs seleccionados
 }>();
@@ -12,11 +14,16 @@ const emit = defineEmits<{
   (e: "update:modelValue", value: string[]): void;
   (e: "ver-documento", doc: ExpedienteItemConsolidado): void;
   (e: "descargar-documento", doc: ExpedienteItemConsolidado): void;
-  (e: "asentar-cotejo", documentoId: string): void;
+  (e: "eliminar-documento", doc: ExpedienteItemConsolidado): void;
 }>();
 
 const busqueda = ref("");
 const filtroOrigen = ref<"todos" | "escritura" | "compareciente">("todos");
+const opcionesOrigen = [
+  { valor: "todos", etiqueta: "Todos" },
+  { valor: "escritura", etiqueta: "Instrumento" },
+  { valor: "compareciente", etiqueta: "Compareciente" },
+] as const;
 
 const documentosFiltrados = computed(() => {
   return props.documentos.filter((doc) => {
@@ -76,37 +83,39 @@ function formatDate(dateStr: string): string {
 </script>
 
 <template>
-  <v-card variant="outlined" class="bg-white">
+  <v-card variant="outlined" class="escritura-tab-card">
     <!-- Barra de búsqueda y filtros -->
-    <div class="pa-3 border-b d-flex flex-wrap align-center justify-space-between ga-3">
+    <div v-if="documentos.length" class="pa-3 border-b d-flex flex-wrap align-center justify-space-between ga-3">
       <div class="d-flex flex-wrap align-center ga-3 flex-grow-1">
         <v-text-field
           v-model="busqueda"
           density="compact"
           variant="outlined"
-          placeholder="Buscar archivo, compareciente o categoría..."
+          label="Buscar archivos"
           prepend-inner-icon="mdi-magnify"
           hide-details
           clearable
           style="max-width: 380px;"
         />
 
-        <v-chip-group v-model="filtroOrigen" mandatory>
-          <v-chip value="todos" filter variant="tonal" size="small">
-            Todos ({{ documentos.length }})
-          </v-chip>
-          <v-chip value="escritura" filter variant="tonal" color="primary" size="small">
-            Instrumento ({{ documentos.filter((d) => d.origen_documento === 'escritura').length }})
-          </v-chip>
-          <v-chip value="compareciente" filter variant="tonal" color="#A9762E" size="small">
-            Comparecientes ({{ documentos.filter((d) => d.origen_documento === 'compareciente').length }})
-          </v-chip>
-        </v-chip-group>
+        <div class="filtros-origen" role="group" aria-label="Origen">
+          <span class="filtros-origen__titulo" aria-hidden="true">Origen</span>
+          <button
+            v-for="opcion in opcionesOrigen"
+            :key="opcion.valor"
+            type="button"
+            class="filtros-origen__opcion"
+            :aria-pressed="filtroOrigen === opcion.valor"
+            @click="filtroOrigen = opcion.valor"
+          >
+            {{ opcion.etiqueta }}
+          </button>
+        </div>
       </div>
 
       <div v-if="seleccionados.length > 0" class="d-flex align-center ga-2">
         <v-chip size="small" color="#1B3A5F" variant="flat" class="text-white">
-          {{ seleccionados.length }} seleccionados
+          {{ seleccionados.length }} en selección
         </v-chip>
         <v-btn
           variant="text"
@@ -123,11 +132,13 @@ function formatDate(dateStr: string): string {
     <v-progress-linear v-if="loading" indeterminate color="#1B3A5F" />
 
     <!-- Estado vacío -->
-    <div v-if="!loading && documentosFiltrados.length === 0" class="pa-8 text-center text-medium-emphasis">
-      <v-icon size="48" color="grey-lighten-1" class="mb-2">mdi-folder-open-outline</v-icon>
-      <div class="text-subtitle-1 font-weight-medium">No hay documentos en el expediente</div>
+    <div v-else-if="documentosFiltrados.length === 0" class="pa-8 text-center text-medium-emphasis">
+      <v-icon size="48" color="grey-lighten-1" class="mb-2">{{ documentos.length ? 'mdi-magnify' : 'mdi-folder-open-outline' }}</v-icon>
+      <div class="text-subtitle-1 font-weight-medium">
+        {{ documentos.length ? "No se encontraron archivos" : "No hay documentos en el expediente" }}
+      </div>
       <div class="text-caption">
-        Los archivos adjuntos al instrumento y los documentos de identificación KYC aparecerán aquí.
+        {{ documentos.length ? "Prueba otra búsqueda o cambia el filtro." : "Adjunta los PDF o imágenes que correspondan a esta escritura." }}
       </div>
     </div>
 
@@ -138,14 +149,13 @@ function formatDate(dateStr: string): string {
           <th style="width: 48px;" class="text-center">
             <v-checkbox-btn
               :model-value="todosSeleccionados"
+              aria-label="Seleccionar todos los archivos visibles"
               density="compact"
               @update:model-value="toggleSeleccionarTodos"
             />
           </th>
-          <th class="text-left">Documento</th>
-          <th class="text-left">Categoría</th>
+          <th class="text-left">Archivo</th>
           <th class="text-left">Origen / Titular</th>
-          <th class="text-left">Fe de Cotejo Notarial</th>
           <th class="text-left">Tamaño</th>
           <th class="text-left">Fecha</th>
           <th class="text-end">Acciones</th>
@@ -158,6 +168,7 @@ function formatDate(dateStr: string): string {
             <v-checkbox
               v-model="seleccionados"
               :value="doc.documento_id"
+              :aria-label="`Seleccionar ${doc.archivo_nombre}`"
               density="compact"
               hide-details
             />
@@ -171,7 +182,7 @@ function formatDate(dateStr: string): string {
                 class="mr-2"
                 size="22"
               >
-                {{ doc.origen_documento === 'compareciente' ? 'mdi-account-box-outline' : 'mdi-file-document-outline' }}
+                {{ identificarFormatoExpediente(doc.archivo_nombre, doc.mime_type).icono }}
               </v-icon>
               <div>
                 <div class="font-weight-medium text-body-2">{{ doc.archivo_nombre }}</div>
@@ -180,13 +191,6 @@ function formatDate(dateStr: string): string {
                 </div>
               </div>
             </div>
-          </td>
-
-          <!-- Categoría -->
-          <td>
-            <v-chip size="x-small" variant="tonal" class="text-capitalize">
-              {{ doc.categoria?.replace(/_/g, ' ') }}
-            </v-chip>
           </td>
 
           <!-- Origen -->
@@ -207,35 +211,6 @@ function formatDate(dateStr: string): string {
             </v-chip>
           </td>
 
-          <!-- Fe de Cotejo Notarial -->
-          <td>
-            <template v-if="doc.cotejado_contra_original">
-              <v-chip
-                size="small"
-                color="#2F6F4E"
-                variant="flat"
-                class="text-white font-weight-medium"
-                :title="doc.cotejador_nombre ? 'Cotejado por: ' + doc.cotejador_nombre : 'Cotejado contra original'"
-              >
-                <v-icon start size="14">mdi-seal</v-icon>
-                Cotejado ({{ doc.tipo_documento_exhibido || 'Original' }})
-              </v-chip>
-            </template>
-            <template v-else>
-              <div class="d-flex align-center ga-1">
-                <span class="text-caption text-medium-emphasis">Copia simple</span>
-                <v-btn
-                  size="x-small"
-                  variant="text"
-                  color="#A9762E"
-                  @click="emit('asentar-cotejo', doc.documento_id)"
-                >
-                  Cotejar
-                </v-btn>
-              </div>
-            </template>
-          </td>
-
           <!-- Tamaño -->
           <td class="text-caption text-medium-emphasis">
             {{ formatBytes(doc.size_bytes) }}
@@ -248,7 +223,7 @@ function formatDate(dateStr: string): string {
 
           <!-- Acciones -->
           <td class="text-end">
-            <div class="d-flex align-center justify-end ga-1">
+            <div class="expediente-acciones">
               <v-btn
                 variant="text"
                 size="small"
@@ -263,7 +238,19 @@ function formatDate(dateStr: string): string {
                 color="#1B3A5F"
                 icon="mdi-download-outline"
                 title="Descargar"
+                :aria-label="`Descargar ${doc.archivo_nombre}`"
+                :loading="descargasEnCurso?.has(doc.documento_id)"
                 @click="emit('descargar-documento', doc)"
+              />
+              <v-btn
+                v-if="doc.puede_eliminar"
+                class="expediente-papelera"
+                variant="text"
+                size="small"
+                icon="mdi-trash-can-outline"
+                title="Eliminar"
+                :aria-label="`Eliminar ${doc.archivo_nombre}`"
+                @click="emit('eliminar-documento', doc)"
               />
             </div>
           </td>
@@ -272,3 +259,62 @@ function formatDate(dateStr: string): string {
     </v-table>
   </v-card>
 </template>
+
+<style scoped>
+.filtros-origen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.filtros-origen__titulo {
+  margin-inline-end: 4px;
+  color: #64748b;
+  font: 600 11px/16px var(--font-sans);
+}
+
+.filtros-origen__opcion {
+  padding: 3px 9px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: rgb(var(--v-theme-surface));
+  color: #475569;
+  font: 500 12px/16px var(--font-sans);
+  transition: background-color 150ms, color 150ms;
+}
+
+.filtros-origen__opcion:hover {
+  background: #f1f5f9;
+}
+
+.filtros-origen__opcion[aria-pressed="true"] {
+  border-color: #1b3a5f;
+  background: #1b3a5f;
+  color: #fff;
+  font-weight: 600;
+}
+
+.filtros-origen__opcion:focus-visible {
+  outline: 2px solid #1b3a5f;
+  outline-offset: 2px;
+}
+
+.expediente-papelera.v-btn {
+  color: #64748b;
+}
+
+.expediente-acciones {
+  display: grid;
+  grid-template-columns: repeat(3, 40px);
+  align-items: center;
+  justify-content: end;
+  justify-items: center;
+  gap: 4px;
+}
+
+.expediente-papelera.v-btn:hover,
+.expediente-papelera.v-btn:focus-visible {
+  color: rgb(var(--v-theme-error));
+}
+</style>

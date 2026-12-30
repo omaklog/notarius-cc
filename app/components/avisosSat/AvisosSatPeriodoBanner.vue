@@ -6,7 +6,7 @@
   >
     <div class="d-flex flex-column flex-md-row align-start align-md-center justify-space-between ga-3">
       <div class="d-flex align-start ga-3">
-        <v-avatar :color="kpis?.semaforo_urgencia || 'amber-darken-3'" size="44" rounded="lg" variant="tonal">
+        <v-avatar :color="semaforoColor" size="44" rounded="lg" variant="tonal">
           <v-icon size="26">mdi-calendar-alert</v-icon>
         </v-avatar>
         <div>
@@ -16,7 +16,7 @@
             </span>
             <v-chip
               size="small"
-              :color="kpis?.semaforo_urgencia || 'amber-darken-3'"
+              :color="semaforoColor"
               variant="flat"
               class="font-weight-bold"
             >
@@ -24,19 +24,19 @@
             </v-chip>
           </div>
 
-          <div class="text-body-2 text-grey-darken-3 mt-1">
+          <div class="text-body-2 text-medium-emphasis mt-1">
             <strong>Base legal:</strong> Día 17 ({{ kpis?.fecha_limite_base }}) &nbsp;|&nbsp; 
             <strong>Prórroga 6° dígito RFC:</strong> +{{ kpis?.dias_prorroga_rfc || 3 }} días hábiles &nbsp;|&nbsp;
             <strong>Fecha Límite Efectiva:</strong> <span class="font-weight-bold text-primary">{{ kpis?.fecha_limite_efectiva }}</span>
           </div>
 
-          <div class="text-caption text-grey-darken-1 mt-1">
+          <div class="text-caption text-medium-emphasis mt-1">
             Portal SPPLD SAT en operación. Evite sanciones de 200 a 2,000 UMAs conforme al Artículo 53 de la LFPIORPI.
           </div>
         </div>
       </div>
 
-      <div class="d-flex align-center ga-2 w-100 w-md-auto justify-end">
+      <div class="d-flex align-center ga-2 justify-md-end">
         <v-btn
           href="https://sppld.sat.gob.mx"
           target="_blank"
@@ -80,15 +80,12 @@ const textoDiasRestantes = computed(() => {
   return `Vencido hace ${Math.abs(dias)} días`;
 });
 
-const bannerBgClass = computed(() => {
-  if (props.kpis?.semaforo_urgencia === 'rojo') return 'bg-red-lighten-5 border-error';
-  if (props.kpis?.semaforo_urgencia === 'amarillo') return 'bg-amber-lighten-5 border-amber-darken-2';
-  return 'bg-green-lighten-5 border-success';
+const semaforoColor = computed(() => {
+  if (props.kpis?.semaforo_urgencia === 'rojo') return 'error';
+  if (props.kpis?.semaforo_urgencia === 'verde') return 'success';
+  return 'warning';
 });
 
-const bannerTextoClass = computed(() => {
-  if (props.kpis?.semaforo_urgencia === 'rojo') return 'text-error';
-  if (props.kpis?.semaforo_urgencia === 'amarillo') return 'text-amber-darken-4';
-  return 'text-green-darken-4';
-});
+const bannerBgClass = computed(() => `bg-surface-variant border-${semaforoColor.value}`);
+const bannerTextoClass = computed(() => `text-${semaforoColor.value}`);
 </script>

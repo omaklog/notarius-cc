@@ -41,7 +41,7 @@ const requisitosFiltrados = computed(() => {
 </script>
 
 <template>
-  <v-card variant="outlined" class="mb-4 bg-white">
+  <v-card variant="outlined" class="escritura-tab-card mb-4">
     <div class="pa-4 border-b d-flex flex-wrap align-center justify-space-between ga-3">
       <div class="d-flex align-center ga-2">
         <v-icon color="#1B3A5F" size="22">mdi-clipboard-list-outline</v-icon>

@@ -120,6 +120,8 @@ export interface PasoTramite {
   dependencia_clave: number
   dependencia_id?: string | null
   genera_orden_pago: boolean
+  concluye_tramite?: boolean
+  icono?: string
   activo: boolean
   dependencia_sigla?: string
   dependencia_nombre?: string
@@ -128,10 +130,12 @@ export interface PasoTramite {
 }
 
 export interface HistorialPasoEscritura {
+  tramite_id?: string | null
   registro_id: string
   escritura_id: string
   paso_id: number
   paso_nombre: string
+  paso_icono?: string | null
   paso_orden: number
   genera_orden_pago: boolean
   dependencia_clave: number
@@ -151,7 +155,14 @@ export interface HistorialPasoEscritura {
   orden_pago_linea_captura?: string | null
 }
 
+export interface ResumenMovimientosTramite {
+  total: number
+  ultimoPaso: string
+  fecha: string
+}
+
 export interface DependenciaTramiteCard {
+  movimientos_sin_tramite?: number
   escritura_id: string
   dependencia_clave: number
   dependencia_id?: string | null
@@ -173,11 +184,11 @@ export interface DependenciaTramiteCard {
 }
 
 export interface PayloadAgregarPaso {
+  tramite_id?: string
   escritura_id: string
   paso_id: number
   dependencia_clave: number
   dependencia_id?: string | null
-  folio_volante?: string | null
   notas?: string | null
   fecha_registro?: string
   orden_pago_id?: string | null

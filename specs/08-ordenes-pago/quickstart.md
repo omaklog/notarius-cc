@@ -25,7 +25,6 @@
    - Monto: `$ 18,450.00`
    - Línea de captura: `08264918237461298471`
    - Fecha de vencimiento: 5 días en el futuro.
-   - Quién cubre: `Adquirente`
 4. Guardar.
 5. **Resultado esperado**:
    - Se genera el folio correlativo anual (ej. `ORD-2026-0001`).

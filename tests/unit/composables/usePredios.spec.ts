@@ -1,8 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { usePredios } from '~/composables/usePredios'
+import type { ColindanciaItem, GeoJSONPolygon } from '~/types/predios'
 
 const mockFrom = vi.fn()
 const mockStorageFrom = vi.fn()
+const colindancias: ColindanciaItem[] = [
+  { orientacion: 'Norte', colinda_con: 'Calle Juárez' },
+  { orientacion: 'Sur', colinda_con: 'Lote 2' },
+  { orientacion: 'Este', colinda_con: 'Lote 3' },
+]
 
 vi.mock('#imports', () => ({
   useSupabaseClient: () => ({
@@ -98,6 +104,7 @@ describe('usePredios Composable', () => {
     const guardado = await guardarPredio({
       escritura_id: 'esc-123',
       etiqueta: 'Lote Principal',
+      colindancias,
       geometria: {
         type: 'Polygon',
         coordinates: [
@@ -114,6 +121,25 @@ describe('usePredios Composable', () => {
 
     expect(guardado).toBeDefined()
     expect(guardado?.id).toBe('pred-nuevo')
+  })
+
+  it('bloquea escrituras de predios incompletos antes de consultar la base de datos', async () => {
+    const { guardarPredio, error } = usePredios()
+    const geometria: GeoJSONPolygon = {
+      type: 'Polygon',
+      coordinates: [[[-99, 19], [-99.01, 19], [-99, 19.01], [-99, 19]]],
+    }
+
+    expect(await guardarPredio({
+      escritura_id: 'esc-123', geometria: { ...geometria, coordinates: [[]] }, colindancias,
+    })).toBeNull()
+    expect(error.value).toContain('polígono')
+
+    expect(await guardarPredio({
+      id: 'pred-1', escritura_id: 'esc-123', geometria, colindancias: colindancias.slice(0, 2),
+    })).toBeNull()
+    expect(error.value).toContain('al menos 3 colindancias')
+    expect(mockFrom).not.toHaveBeenCalled()
   })
 
   it('eliminarPredio borra el registro de la base de datos y de la lista reactiva', async () => {

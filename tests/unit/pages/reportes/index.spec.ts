@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
+import VolumenesCardsGrid from '~/components/reportes/indices/VolumenesCardsGrid.vue'
 import { createTestVuetify } from '../../test-utils'
 
 ;(globalThis as any).definePageMeta = vi.fn()
@@ -20,6 +21,7 @@ const mockSeleccionarVolumen = vi.fn().mockResolvedValue(undefined)
 const mockActualizarFoliado = vi.fn().mockResolvedValue(true)
 const mockExportarReporteGeneralCSV = vi.fn()
 const mockExportarIndiceCSV = vi.fn()
+const mockCambiarEstadoVolumen = vi.fn()
 
 const mockKpisMes = ref({
   total_abiertas_mes: 10,
@@ -32,13 +34,13 @@ const mockPeriodo = ref({ mes: 9, anio: 2026 })
 const mockVolumenes = ref([
   {
     volumen: 25,
-    anio: 2026,
+    anios: [2026],
     total_escrituras: 2,
     instrumento_desde: 1001,
     instrumento_hasta: 1002,
     escrituras_foliadas: 2,
-    escrituras_pendientes: 0,
-    foliado_completo: true,
+    cerrado: false,
+    version: 0,
   },
 ])
 
@@ -58,6 +60,9 @@ vi.mock('~/composables/useReportesNotariales', () => ({
     volumenActivo: ref(null),
     escriturasDelVolumen: ref([]),
     cargandoVolumenes: ref(false),
+    errorVolumenes: ref(''),
+    puedeGestionarVolumenes: ref(false),
+    cambiarEstadoVolumen: mockCambiarEstadoVolumen,
     cargandoDetalleVolumen: ref(false),
     guardandoFoliado: ref(false),
     finanzas: ref({
@@ -87,6 +92,33 @@ describe('pages/reportes/index.vue', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockHasPermiso.mockReturnValue(false)
+  })
+
+  it.each([
+    { cerrado: false, tema: 'light', accion: 'Cerrar' },
+    { cerrado: true, tema: 'dark', accion: 'Reabrir' },
+  ])('muestra el encabezado institucional al solicitar $accion en tema $tema', async ({ cerrado, tema, accion }) => {
+    const vuetifyModal = createTestVuetify()
+    vuetifyModal.theme.themes.value.notariaLight = vuetifyModal.theme.themes.value.light
+    vuetifyModal.theme.change(tema)
+    const wrapper = mount(ReportesIndex, {
+      attachTo: document.body,
+      global: { plugins: [vuetifyModal] },
+    })
+
+    try {
+      await wrapper.findAll('[role="tab"]').find((tab) => tab.text() === 'Índices por Volumen')!.trigger('click')
+      wrapper.getComponent(VolumenesCardsGrid).vm.$emit('solicitar-estado', { ...mockVolumenes.value[0], cerrado })
+      await flushPromises()
+
+      const modal = document.querySelector('.v-dialog.v-overlay--active')
+      const encabezado = modal?.querySelector('.v-sheet.bg-primary .v-card-title.text-white')
+      expect(encabezado?.textContent?.trim()).toBe(`${accion} volumen 25`)
+      expect(modal?.getAttribute('aria-labelledby')).toBe(encabezado?.id)
+      expect(mockCambiarEstadoVolumen).not.toHaveBeenCalled()
+    } finally {
+      wrapper.unmount()
+    }
   })
 
   it('renderiza el título y las pestañas operativas básicas (sin finanzas si no tiene permiso)', async () => {

@@ -45,6 +45,8 @@ export function useReportesNotariales() {
   const volumenActivo = ref<number | null>(null)
   const escriturasDelVolumen = ref<EscrituraIndiceItem[]>([])
   const cargandoVolumenes = ref(false)
+  const errorVolumenes = ref('')
+  const puedeGestionarVolumenes = ref(false)
   const cargandoDetalleVolumen = ref(false)
   const guardandoFoliado = ref(false)
 
@@ -86,7 +88,7 @@ export function useReportesNotariales() {
         created_at,
         responsable_id,
         acto_juridico_id,
-        profiles ( id, nombre ),
+        redactor:profiles!responsable_id ( id, nombre_completo ),
         actos_juridicos ( id, nombre )
       `)
 
@@ -127,7 +129,7 @@ export function useReportesNotariales() {
 
           // Distribución por Redactor (sobre escrituras abiertas en el mes)
           const redId = esc.responsable_id || 'sin_asignar'
-          const redNombre = esc.profiles?.nombre || 'Sin Asignar'
+          const redNombre = esc.redactor?.nombre_completo || 'Sin Asignar'
           if (!mapaRedactores[redId]) {
             mapaRedactores[redId] = { nombre: redNombre, cantidad: 0 }
           }
@@ -217,8 +219,8 @@ export function useReportesNotariales() {
         fecha_celebracion,
         estatus,
         actos_juridicos ( nombre ),
-        profiles ( nombre ),
-        tramites ( id, estatus )
+        redactor:profiles!responsable_id ( nombre_completo ),
+        tramites_escritura ( id, estado )
       `)
 
       if (query.order) {
@@ -230,9 +232,9 @@ export function useReportesNotariales() {
 
       const items: ReporteEscrituraGeneralItem[] = []
       for (const row of (data || []) as any[]) {
-        const tramitesList = Array.isArray(row.tramites) ? row.tramites : []
-        const asignados = tramitesList.filter((t: any) => t.estatus !== 'concluido' && t.estatus !== 'cancelado').length
-        const liberados = tramitesList.filter((t: any) => t.estatus === 'concluido').length
+        const tramitesList = Array.isArray(row.tramites_escritura) ? row.tramites_escritura : []
+        const asignados = tramitesList.filter((t: any) => !['concluido_favorable', 'rechazado_cancelado'].includes(t.estado)).length
+        const liberados = tramitesList.filter((t: any) => t.estado === 'concluido_favorable').length
 
         items.push({
           id: row.id,
@@ -241,7 +243,7 @@ export function useReportesNotariales() {
           volumen: row.volumen,
           fecha_celebracion: row.fecha_celebracion,
           acto_nombre: row.actos_juridicos?.nombre || 'Sin Acto',
-          redactor_nombre: row.profiles?.nombre || 'Sin Asignar',
+          redactor_nombre: row.redactor?.nombre_completo || 'Sin Asignar',
           estatus: row.estatus,
           tramites_asignados: asignados,
           tramites_liberados: liberados,
@@ -312,74 +314,43 @@ export function useReportesNotariales() {
 
   async function cargarVolumenes() {
     cargandoVolumenes.value = true
+    errorVolumenes.value = ''
     try {
-      const q = supabase.from?.('escrituras')
-      if (!q?.select) {
-        cargandoVolumenes.value = false
-        return
+      const { data: autorizado, error: errorPermiso } = await supabase.rpc('fn_puede_gestionar_estado_volumen')
+      if (errorPermiso) throw errorPermiso
+      puedeGestionarVolumenes.value = autorizado === true
+
+      const lista: VolumenIndiceCard[] = []
+      const lote = 500
+      for (let desde = 0; ; desde += lote) {
+        const { data, error } = await supabase.from('v_volumenes_indices').select('*')
+          .order('volumen', { ascending: false }).range(desde, desde + lote - 1)
+        if (error) throw error
+        lista.push(...data)
+        if (data.length < lote) break
       }
-
-      let query = q.select('volumen, anio, instrumento, pagina_inicial, pagina_final, estatus')
-      if (query.order) {
-        query = query.order('volumen', { ascending: false }).order('instrumento', { ascending: true })
-      }
-
-      const { data, error: err } = await query
-      if (err) throw err
-
-      const mapaVol: Record<number, {
-        volumen: number
-        anio: number
-        total: number
-        desde: number
-        hasta: number
-        foliadas: number
-      }> = {}
-
-      for (const row of (data || []) as any[]) {
-        const v = row.volumen
-        if (!mapaVol[v]) {
-          mapaVol[v] = {
-            volumen: v,
-            anio: row.anio || periodo.value.anio,
-            total: 0,
-            desde: row.instrumento,
-            hasta: row.instrumento,
-            foliadas: 0,
-          }
-        }
-        mapaVol[v].total++
-        if (row.instrumento < mapaVol[v].desde) mapaVol[v].desde = row.instrumento
-        if (row.instrumento > mapaVol[v].hasta) mapaVol[v].hasta = row.instrumento
-
-        if (row.pagina_inicial != null && row.pagina_final != null) {
-          mapaVol[v].foliadas++
-        }
-      }
-
-      const listaVol: VolumenIndiceCard[] = []
-      for (const vNum of Object.keys(mapaVol).map(Number)) {
-        const item = mapaVol[vNum]
-        const pendientes = item.total - item.foliadas
-        listaVol.push({
-          volumen: item.volumen,
-          anio: item.anio,
-          total_escrituras: item.total,
-          instrumento_desde: item.desde,
-          instrumento_hasta: item.hasta,
-          escrituras_foliadas: item.foliadas,
-          escrituras_pendientes: pendientes,
-          foliado_completo: item.total > 0 && pendientes === 0,
-        })
-      }
-
-      listaVol.sort((a, b) => b.volumen - a.volumen)
-      volumenes.value = listaVol
-    } catch (e: any) {
-      console.error('Error al cargar volúmenes para índices:', e)
+      volumenes.value = lista
+    } catch {
+      errorVolumenes.value = 'No se pudieron cargar los volúmenes del protocolo.'
     } finally {
       cargandoVolumenes.value = false
     }
+  }
+
+  async function cambiarEstadoVolumen(volumen: VolumenIndiceCard) {
+    const cerrado = !volumen.cerrado
+    const { data: version, error } = await supabase.rpc('fn_cambiar_estado_volumen', {
+      p_volumen: volumen.volumen,
+      p_cerrado: cerrado,
+      p_version: volumen.version,
+    })
+    if (error) {
+      await cargarVolumenes()
+      throw error
+    }
+    volumenes.value = volumenes.value.map((item) =>
+      item.volumen === volumen.volumen ? { ...item, cerrado, version } : item
+    )
   }
 
   async function seleccionarVolumen(volumen: number) {
@@ -457,42 +428,19 @@ export function useReportesNotariales() {
 
     guardandoFoliado.value = true
     try {
-      const q = supabase.from?.('escrituras')
-      if (!q?.update) return false
-
-      let queryUpdate = q.update({
-        pagina_inicial: paginaInicial,
-        pagina_final: paginaFinal,
+      const { error } = await supabase.rpc('fn_guardar_foliado_indice', {
+        p_escritura: escrituraId,
+        p_pagina_inicial: paginaInicial,
+        p_pagina_final: paginaFinal,
       })
+      if (error) throw error
 
-      if (queryUpdate.eq) {
-        queryUpdate = queryUpdate.eq('id', escrituraId)
-      }
-
-      const { error: err } = await queryUpdate
-      if (err) throw err
-
-      // Actualizar localmente la fila
-      const idx = escriturasDelVolumen.value.findIndex((e) => e.id === escrituraId)
-      if (idx !== -1) {
-        escriturasDelVolumen.value[idx].pagina_inicial = paginaInicial
-        escriturasDelVolumen.value[idx].pagina_final = paginaFinal
-      }
-
-      // Recalcular el volumen en la lista de cards
-      if (volumenActivo.value !== null) {
-        const vIdx = volumenes.value.findIndex((v) => v.volumen === volumenActivo.value)
-        if (vIdx !== -1) {
-          const totalFoliadas = escriturasDelVolumen.value.filter(
-            (e) => e.pagina_inicial != null && e.pagina_final != null
-          ).length
-          const total = escriturasDelVolumen.value.length
-          const pendientes = total - totalFoliadas
-          volumenes.value[vIdx].escrituras_foliadas = totalFoliadas
-          volumenes.value[vIdx].escrituras_pendientes = pendientes
-          volumenes.value[vIdx].foliado_completo = total > 0 && pendientes === 0
-        }
-      }
+      escriturasDelVolumen.value = escriturasDelVolumen.value.map((escritura) =>
+        escritura.id === escrituraId
+          ? { ...escritura, pagina_inicial: paginaInicial, pagina_final: paginaFinal }
+          : escritura
+      )
+      await cargarVolumenes()
 
       return true
     } catch (e: any) {
@@ -551,7 +499,8 @@ export function useReportesNotariales() {
       let query = q.select(`
         id,
         escritura_id,
-        total_honorarios,
+        total_cotizado,
+        total_pagado,
         saldo_pendiente,
         escrituras (
           id,
@@ -568,7 +517,7 @@ export function useReportesNotariales() {
 
       let totalCobrado = 0
       let totalSaldo = 0
-      const deudores: any[] = []
+      const deudores: ResumenFinancieroCobranza['cuentas_deudoras'] = []
 
       for (const c of (data || []) as any[]) {
         const pagos = Array.isArray(c.honorarios_pagos) ? c.honorarios_pagos : []
@@ -580,11 +529,13 @@ export function useReportesNotariales() {
 
         if (saldo > 0) {
           deudores.push({
+            cuenta_id: c.id,
             escritura_id: c.escritura_id,
             instrumento: c.escrituras?.instrumento || 0,
             cliente_nombre: 'Cliente de la Escritura',
-            monto_total: Number(c.total_honorarios || 0),
-            monto_pagado: Number((c.total_honorarios || 0) - saldo),
+            concepto: 'Honorarios notariales',
+            total: Number(c.total_cotizado || 0),
+            pagado: Number(c.total_pagado || 0),
             saldo_pendiente: saldo,
           })
         }
@@ -635,6 +586,9 @@ export function useReportesNotariales() {
     volumenActivo,
     escriturasDelVolumen,
     cargandoVolumenes,
+    errorVolumenes,
+    puedeGestionarVolumenes,
+    cambiarEstadoVolumen,
     cargandoDetalleVolumen,
     guardandoFoliado,
     finanzas,

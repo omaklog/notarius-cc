@@ -6,18 +6,19 @@
   >
     <v-card class="rounded-lg">
       <!-- Barra superior no imprimible -->
-      <v-card-title class="d-flex align-center justify-space-between bg-primary text-white pa-4 no-print">
-        <div class="d-flex align-center gap-2">
-          <v-icon icon="mdi-file-certificate-outline" class="mr-2" />
-          <span class="text-h6 font-weight-bold">Razón Notarial de Cotejo y Compulsa</span>
-        </div>
-        <div class="d-flex align-center gap-2">
-          <!-- Selector de Formato -->
+      <NotariaModalHeader
+        title="Razón Notarial de Cotejo y Compulsa"
+        icon="mdi-file-certificate-outline"
+        class="no-print"
+        closable
+        @close="cerrar"
+      >
+        <template #actions>
           <v-btn-toggle
+            variant="tonal"
             v-model="formato"
             mandatory
             density="compact"
-            color="secondary"
             class="mr-3"
           >
             <v-btn value="hoja" size="small" class="text-capitalize">
@@ -31,23 +32,15 @@
           </v-btn-toggle>
 
           <v-btn
-            color="secondary"
-            variant="flat"
-            class="text-white font-weight-bold"
+            variant="outlined"
+            class="font-weight-bold"
             prepend-icon="mdi-printer"
             @click="imprimir"
           >
             Imprimir
           </v-btn>
-          <v-btn
-            icon="mdi-close"
-            variant="text"
-            density="compact"
-            color="white"
-            @click="cerrar"
-          />
-        </div>
-      </v-card-title>
+        </template>
+      </NotariaModalHeader>
 
       <!-- Lienzo Imprimible -->
       <v-card-text class="pa-6 printable-area bg-white">
@@ -239,6 +232,7 @@
 </template>
 
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { ref, computed } from 'vue'
 import type { ActaCotejo } from '~/types/cotejos'
 import { useConfiguracionNotarial } from '~/composables/useConfiguracionNotarial'

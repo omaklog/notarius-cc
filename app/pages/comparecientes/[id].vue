@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useSupabaseClient } from '#imports'
+import TotalesButton from '~/components/layout/TotalesButton.vue'
+import { useTotalesColapsables } from '~/composables/useTotalesColapsables'
+
+const { mostrarTotales, totalesId } = useTotalesColapsables()
 
 const route = useRoute()
 const supabase = useSupabaseClient()
@@ -307,7 +311,7 @@ onMounted(cargarFicha)
 </script>
 
 <template>
-  <v-container fluid class="pa-6">
+  <v-container fluid class="pa-0">
     <!-- Navegación superior -->
     <div class="mb-4">
       <v-btn
@@ -355,7 +359,7 @@ onMounted(cargarFicha)
             </v-avatar>
             <div>
               <div class="d-flex align-center ga-2 flex-wrap mb-1">
-                <h1 class="text-h5 font-weight-bold text-primary mb-0">
+                <h1 class="notaria-page-title notaria-page-title--display mb-0">
                   {{ compareciente.nombre }}
                 </h1>
                 <v-chip
@@ -392,7 +396,7 @@ onMounted(cargarFicha)
             </div>
           </div>
 
-          <div class="d-flex align-center ga-2">
+          <div class="d-flex align-center ga-2 ml-auto justify-end flex-wrap">
             <v-btn
               to="/comparecientes"
               variant="outlined"
@@ -401,12 +405,13 @@ onMounted(cargarFicha)
             >
               Editar en Padrón
             </v-btn>
+            <TotalesButton v-model="mostrarTotales" :panel-id="totalesId" />
           </div>
         </div>
       </v-card>
 
       <!-- Métricas de Actividad Protocolar -->
-      <v-row class="mb-6">
+      <v-row v-show="mostrarTotales" :id="totalesId" class="mb-6">
         <v-col cols="12" sm="4">
           <v-card variant="outlined" class="pa-4 bg-surface">
             <div class="d-flex align-center justify-space-between">
@@ -456,7 +461,7 @@ onMounted(cargarFicha)
 
       <!-- Pestañas Notariales 360° -->
       <v-card variant="outlined">
-        <v-tabs v-model="activeTab" color="primary" density="comfortable">
+        <v-tabs v-model="activeTab" class="notaria-detail-tabs" color="primary" density="comfortable">
           <v-tab value="escrituras" prepend-icon="mdi-file-document-multiple-outline">
             Historial de Escrituras ({{ escrituras.length }})
           </v-tab>
@@ -548,7 +553,7 @@ onMounted(cargarFicha)
               <!-- Filiación / Constitución -->
               <v-col cols="12" md="6">
                 <v-card variant="outlined" class="pa-4 h-100">
-                  <div class="text-subtitle-2 font-weight-bold text-primary mb-3 d-flex align-center">
+                  <div class="notaria-card-title notaria-weight-bold text-primary mb-3 d-flex align-center">
                     <v-icon icon="mdi-badge-account-horizontal-outline" class="mr-2" size="small" />
                     {{ compareciente.tipo_persona === 'fisica' ? 'Identificación y Filiación' : 'Datos Constitutivos' }}
                   </div>
@@ -590,7 +595,7 @@ onMounted(cargarFicha)
               <!-- Domicilio y Contacto -->
               <v-col cols="12" md="6">
                 <v-card variant="outlined" class="pa-4 h-100">
-                  <div class="text-subtitle-2 font-weight-bold text-primary mb-3 d-flex align-center">
+                  <div class="notaria-card-title notaria-weight-bold text-primary mb-3 d-flex align-center">
                     <v-icon icon="mdi-map-marker-outline" class="mr-2" size="small" />
                     Domicilio y Notificaciones
                   </div>
@@ -619,7 +624,7 @@ onMounted(cargarFicha)
                   <v-divider class="my-3" />
 
                   <div>
-                    <div class="text-subtitle-2 font-weight-bold text-primary mb-2 d-flex align-center">
+                    <div class="notaria-card-title notaria-weight-bold text-primary mb-2 d-flex align-center">
                       <v-icon icon="mdi-phone-outline" class="mr-2" size="small" />
                       Canales de Contacto
                     </div>
@@ -641,7 +646,7 @@ onMounted(cargarFicha)
           <v-window-item value="representaciones">
             <!-- Si es persona moral: apoderados y beneficiarios -->
             <div v-if="compareciente.tipo_persona === 'moral'">
-              <h3 class="text-subtitle-2 font-weight-bold text-primary mb-2">
+              <h3 class="notaria-card-title notaria-weight-bold text-primary mb-2">
                 Apoderados y Representantes Legales
               </h3>
               <v-table density="compact" class="border rounded mb-6">
@@ -672,7 +677,7 @@ onMounted(cargarFicha)
                 </tbody>
               </v-table>
 
-              <h3 class="text-subtitle-2 font-weight-bold text-secondary mb-2">
+              <h3 class="notaria-card-title notaria-weight-bold text-secondary mb-2">
                 Beneficiarios Controladores (CFF Art. 32-B Quáter)
               </h3>
               <v-table density="compact" class="border rounded">
@@ -706,7 +711,7 @@ onMounted(cargarFicha)
 
             <!-- Si es persona física: sociedades donde comparece como apoderado -->
             <div v-else>
-              <h3 class="text-subtitle-2 font-weight-bold text-primary mb-2">
+              <h3 class="notaria-card-title notaria-weight-bold text-primary mb-2">
                 Sociedades donde ejerce Representación Legal
               </h3>
               <v-table density="compact" class="border rounded">

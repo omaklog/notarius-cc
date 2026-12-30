@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useSupabaseClient } from '#imports'
 import ComparecienteFisicaForm from '~/components/comparecientes/ComparecienteFisicaForm.vue'
@@ -6,11 +7,16 @@ import type { CatalogoItem, ComparecienteFisicaFormValues } from '~/components/c
 import ComparecienteSearchDialog from '~/components/comparecientes/ComparecienteSearchDialog.vue'
 import type { RolOption } from '~/components/comparecientes/ComparecienteSearchDialog.vue'
 import { useExpedienteDocumentos } from '~/composables/useExpedienteDocumentos'
+import EscrituraTabHeader from '~/components/escrituras/EscrituraTabHeader.vue'
 
 const props = defineProps<{
   escrituraId: string
   actoJuridicoId?: string
   instrumentoNumero?: number | string
+}>()
+
+const emit = defineEmits<{
+  'actualizar-total': [total: number | null]
 }>()
 
 export interface EscrituraComparecienteRow {
@@ -113,6 +119,7 @@ async function cargar(): Promise<void> {
 
   if (error) {
     errorMessage.value = `Error al cargar comparecientes: ${error.message}`
+    emit('actualizar-total', null)
   } else {
     comparecientes.value = (data ?? []).map((row: any) => {
       const comp = row.comparecientes as { id: string; nombre: string; tipo_persona: string; rfc?: string } | null
@@ -128,6 +135,7 @@ async function cargar(): Promise<void> {
         porcentaje_participacion: row.porcentaje_participacion,
       }
     })
+    emit('actualizar-total', new Set(comparecientes.value.map(({ compareciente_id }) => compareciente_id)).size)
   }
 
   loading.value = false
@@ -271,38 +279,22 @@ defineExpose({
 </script>
 
 <template>
-  <div class="pa-2">
-    <!-- Encabezado de la Sección -->
-    <div class="d-flex flex-wrap align-center justify-space-between mb-4 ga-3">
-      <div>
-        <div class="d-flex align-center">
-          <h2 class="text-h6 font-weight-bold text-primary mr-3">
-            Otorgantes y Comparecientes
-          </h2>
-          <v-chip
-            v-if="totalPorcentajeAsignado > 0"
-            size="small"
-            :color="totalPorcentajeAsignado > 100 ? 'error' : 'secondary'"
-            variant="tonal"
-            class="font-weight-bold"
-          >
-            Alícuota Asignada: {{ totalPorcentajeAsignado.toFixed(2) }}%
-          </v-chip>
-        </div>
-        <p class="text-caption text-medium-emphasis mb-0">
-          Acreditación de partes otorgantes con filtro estricto de roles permitidos por el acto jurídico.
-        </p>
-      </div>
-
-      <v-btn
-        color="primary"
-        variant="elevated"
-        prepend-icon="mdi-account-search-outline"
-        @click="showSearchDialog = true"
-      >
-        Vincular Compareciente
-      </v-btn>
-    </div>
+  <div>
+    <EscrituraTabHeader
+      title="Otorgantes y Comparecientes"
+      description="Acreditación de partes otorgantes con filtro estricto de roles permitidos por el acto jurídico."
+    >
+      <template v-if="totalPorcentajeAsignado > 0" #status>
+        <v-chip size="small" :color="totalPorcentajeAsignado > 100 ? 'error' : 'secondary'" variant="tonal">
+          Alícuota asignada: {{ totalPorcentajeAsignado.toFixed(2) }}%
+        </v-chip>
+      </template>
+      <template #actions>
+        <v-btn color="primary" variant="flat" size="small" prepend-icon="mdi-plus" class="text-none" @click="showSearchDialog = true">
+          Vincular Compareciente
+        </v-btn>
+      </template>
+    </EscrituraTabHeader>
 
     <v-alert
       v-if="errorMessage"
@@ -317,32 +309,31 @@ defineExpose({
     </v-alert>
 
     <!-- Lista de Comparecientes Vinculados -->
-    <v-card variant="outlined" class="mb-4">
+    <v-card v-if="loading || comparecientes.length || !errorMessage" variant="outlined" class="escritura-tab-card mb-4">
       <div v-if="loading" class="pa-6 text-center">
         <v-progress-circular indeterminate color="primary" size="32" class="mb-2" />
         <div class="text-caption text-medium-emphasis">Cargando comparecientes...</div>
       </div>
 
-      <div v-else-if="comparecientes.length === 0" class="pa-8 text-center bg-surface">
-        <v-icon icon="mdi-account-group-outline" size="48" color="medium-emphasis" class="mb-2" />
-        <h3 class="text-subtitle-1 font-weight-bold mb-1">
-          Sin comparecientes vinculados
-        </h3>
-        <p class="text-caption text-medium-emphasis mb-4">
+      <div v-else-if="comparecientes.length === 0 && !errorMessage" class="escritura-tab-empty">
+        <v-avatar size="44" color="primary" variant="tonal" icon="mdi-account-group-outline" class="mb-2" />
+        <h3>Sin comparecientes vinculados</h3>
+        <p>
           Esta escritura aún no tiene otorgantes registrados. Utilice el buscador para vincularlos desde el padrón notarial.
         </p>
         <v-btn
           color="primary"
           variant="outlined"
           size="small"
-          prepend-icon="mdi-account-plus"
+          prepend-icon="mdi-plus"
+          class="mt-3 text-none"
           @click="showSearchDialog = true"
         >
           Vincular primer compareciente
         </v-btn>
       </div>
 
-      <v-table v-else density="comfortable" hover>
+      <v-table v-else-if="comparecientes.length" density="comfortable" hover>
         <thead>
           <tr>
             <th>Compareciente</th>
@@ -412,6 +403,8 @@ defineExpose({
       </v-table>
     </v-card>
 
+    <slot v-if="!loading" name="cotejos" :comparecientes="comparecientes" />
+
     <!-- Modal de Búsqueda Predictiva y Asociación -->
     <ComparecienteSearchDialog
       v-model="showSearchDialog"
@@ -426,26 +419,13 @@ defineExpose({
     <!-- Diálogo de Alta Rápida de Compareciente (si no existe en padrón) -->
     <v-dialog v-model="showCreateDialog" max-width="850" persistent scrollable>
       <v-card class="rounded-lg">
-        <v-card-title class="pa-4 bg-primary text-white d-flex align-center justify-space-between">
-          <div class="d-flex align-center">
-            <v-icon icon="mdi-account-plus" class="mr-2" />
-            <div>
-              <div class="text-subtitle-1 font-weight-bold">
-                Alta Rápida de Compareciente en Padrón
-              </div>
-              <div class="text-caption text-white-50">
-                Registro notarial inmediato de persona física para vinculación
-              </div>
-            </div>
-          </div>
-          <v-btn
-            icon="mdi-close"
-            variant="text"
-            color="white"
-            density="compact"
-            @click="showCreateDialog = false"
-          />
-        </v-card-title>
+        <NotariaModalHeader
+          title="Alta Rápida de Compareciente en Padrón"
+          icon="mdi-account-plus"
+          description="Registro notarial inmediato de persona física para vinculación"
+          closable
+          @close="showCreateDialog = false"
+        />
 
         <v-card-text class="pa-6">
           <ComparecienteFisicaForm

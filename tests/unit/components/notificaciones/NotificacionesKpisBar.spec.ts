@@ -12,7 +12,6 @@ describe('NotificacionesKpisBar', () => {
     tasa_entrega_porcentaje: 98,
     total_whatsapp: 1290,
     total_correo: 500,
-    total_sms: 52,
     total_fallidos: 18,
     pendientes_reintento: 18,
   }

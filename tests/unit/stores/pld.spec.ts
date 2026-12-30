@@ -92,4 +92,37 @@ describe('usePldStore', () => {
     expect(res?.calificacion_aviso).toBe('aviso_ordinario')
     expect(store.evaluacionActual?.estatus_global).toBe('aprobado')
   })
+
+  it('edita un cotejo reutilizado y conserva la fecha original de su evidencia', async () => {
+    const anterior = {
+      id: 'cotejo-1',
+      escritura_id: 'esc-1',
+      compareciente_id: 'comp-1',
+      lista_id: 'lista-1',
+      metodo: 'reutilizado_asistido' as const,
+      resultado: 'limpio' as const,
+      evidencia_storage_path: 'pld-evidencias/esc-origen/archivo.png',
+      consulta_original_fecha: '2026-11-01T00:00:00Z',
+      created_at: '2026-11-02T00:00:00Z',
+    }
+    const update = vi.fn().mockReturnValue({
+      eq: vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({ single: vi.fn().mockResolvedValue({ data: anterior, error: null }) }),
+      }),
+    })
+    mockSupabase.from.mockReturnValue({ update })
+    mockSupabase.rpc.mockResolvedValue({ data: null, error: null })
+    const store = usePldStore()
+    store.consultasMap = { 'comp-1': { 'lista-1': anterior } }
+
+    await store.guardarConsulta({
+      escrituraId: 'esc-1', comparecienteId: 'comp-1', listaId: 'lista-1', resultado: 'limpio',
+      evidenciaStoragePath: anterior.evidencia_storage_path, notas: 'Nota de revisión',
+    })
+
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({
+      notas: 'Nota de revisión', metodo: 'reutilizado_asistido', consulta_original_fecha: anterior.consulta_original_fecha,
+    }))
+    expect(update.mock.calls[0][0]).not.toHaveProperty('escritura_id')
+  })
 })

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { onMounted, ref } from 'vue'
 import { useSupabaseClient } from '#imports'
 
@@ -271,8 +272,8 @@ defineExpose({
   <div>
     <div class="d-flex align-center justify-space-between mb-4">
       <div>
-        <h1 class="text-h5">Catálogo de Actos Jurídicos</h1>
-        <p class="text-body-2 text-medium-emphasis">
+        <h1 class="notaria-page-title">Catálogo de Actos Jurídicos</h1>
+        <p class="notaria-lead mt-1">
           Administración de tipos de actos notariales y su clasificación traslativa/no traslativa.
         </p>
       </div>
@@ -293,8 +294,8 @@ defineExpose({
       {{ errorMessage }}
     </v-alert>
 
-    <v-card variant="outlined">
-      <v-list v-if="!loading && actos.length > 0">
+    <v-card variant="outlined" class="notaria-list-card">
+      <v-list v-if="!loading && actos.length > 0" class="notaria-list">
         <v-list-item
           v-for="acto in actos"
           :key="acto.id"
@@ -365,9 +366,7 @@ defineExpose({
 
     <v-dialog v-model="showDialog" max-width="500" persistent>
       <v-card color="surface" elevation="8" rounded="lg">
-        <v-card-title>
-          {{ editingActo ? 'Editar acto jurídico' : 'Nuevo acto jurídico' }}
-        </v-card-title>
+        <NotariaModalHeader :title="editingActo ? 'Editar acto jurídico' : 'Nuevo acto jurídico'" />
         <v-card-text>
           <v-alert
             v-if="formError"
@@ -445,12 +444,15 @@ defineExpose({
     <!-- Diálogo de asignación de roles de compareciente permitidos -->
     <v-dialog v-model="showRolesDialog" max-width="600" persistent>
       <v-card color="surface" elevation="8" rounded="lg">
-        <v-card-title class="d-flex align-center justify-space-between">
-          <span>Roles permitidos: {{ configuringActo?.nombre }}</span>
-          <v-chip size="small" variant="tonal" color="primary">
-            {{ rolesSeleccionados.length }} seleccionados
-          </v-chip>
-        </v-card-title>
+        <NotariaModalHeader
+          :title="`Roles permitidos: ${configuringActo?.nombre ?? ''}`"
+        >
+          <template #actions>
+            <v-chip size="small" variant="tonal">
+              {{ rolesSeleccionados.length }} seleccionados
+            </v-chip>
+          </template>
+        </NotariaModalHeader>
         <v-card-text>
           <v-alert
             v-if="rolesError"

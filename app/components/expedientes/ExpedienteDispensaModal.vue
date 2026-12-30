@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { ref, watch } from "vue";
 import { useExpedientes } from "~/composables/useExpedientes";
 
@@ -62,23 +63,13 @@ async function handleAutorizarDispensa(): Promise<void> {
     @update:model-value="emit('update:modelValue', $event)"
   >
     <v-card class="bg-white">
-      <v-card-title class="pa-4 bg-grey-lighten-4 border-b d-flex align-center justify-space-between">
-        <div class="d-flex align-center ga-2">
-          <v-avatar color="#A9762E" variant="tonal" size="36">
-            <v-icon size="20" color="#A9762E">mdi-shield-edit</v-icon>
-          </v-avatar>
-          <div>
-            <div class="text-subtitle-1 font-weight-bold" style="color: #1B3A5F;">
-              Autorizar Dispensa Notarial
-            </div>
-            <div class="text-caption text-medium-emphasis">
-              Excepción fundada a requisito documental obligatorio
-            </div>
-          </div>
-        </div>
-
-        <v-btn icon="mdi-close" variant="text" size="small" @click="emit('update:modelValue', false)" />
-      </v-card-title>
+      <NotariaModalHeader
+        title="Autorizar Dispensa Notarial"
+        icon="mdi-shield-edit"
+        description="Excepción fundada a requisito documental obligatorio"
+        closable
+        @close="emit('update:modelValue', false)"
+      />
 
       <v-card-text class="pa-4">
         <v-alert

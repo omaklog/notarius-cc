@@ -1,12 +1,12 @@
 <template>
-  <v-card variant="outlined" class="rounded-xl border shadow-sm flex-grow-1 d-flex flex-column overflow-hidden bg-surface">
+  <v-card variant="outlined" class="notaria-table-card flex-grow-1 d-flex flex-column overflow-hidden bg-surface">
     <!-- Header de la tabla y Filtros rápidos -->
-    <div class="pa-4 border-b d-flex flex-wrap align-center justify-space-between ga-3 bg-surface-light">
-      <div class="d-flex align-center ga-2">
+    <div class="pa-4 border-b d-flex flex-wrap align-center justify-space-between ga-3">
+      <div class="d-flex flex-wrap align-center ga-2">
         <v-icon color="primary" size="20">mdi-format-list-bulleted</v-icon>
-        <span class="text-subtitle-2 font-weight-bold text-primary">
+        <h2 class="notaria-card-title notaria-card-title--compact notaria-weight-bold">
           Bitácora Oficial de Envíos y Acuses
-        </span>
+        </h2>
         <v-chip size="x-small" variant="tonal" color="primary" class="font-weight-medium">
           {{ items.length }} registros
         </v-chip>
@@ -20,7 +20,8 @@
           density="compact"
           color="primary"
           variant="outlined"
-          class="rounded-lg"
+          class="notificaciones-canales"
+          aria-label="Filtrar por canal"
           @update:model-value="onFiltroChange"
         >
           <v-btn value="todos" size="small">Todos</v-btn>
@@ -32,10 +33,6 @@
             <v-icon start size="15" color="primary">mdi-email-outline</v-icon>
             Correo
           </v-btn>
-          <v-btn value="sms" size="small">
-            <v-icon start size="15">mdi-message-text-outline</v-icon>
-            SMS
-          </v-btn>
         </v-btn-toggle>
 
         <v-select
@@ -44,6 +41,7 @@
           density="compact"
           variant="outlined"
           hide-details
+          aria-label="Filtrar por estatus"
           class="filtro-estatus-select"
           style="min-width: 140px;"
           @update:model-value="onFiltroChange"
@@ -56,6 +54,7 @@
       <v-text-field
         v-model="terminoBusqueda"
         prepend-inner-icon="mdi-magnify"
+        aria-label="Buscar notificaciones"
         placeholder="Buscar por compareciente, instrumento o contacto..."
         density="compact"
         variant="outlined"
@@ -66,26 +65,31 @@
     </div>
 
     <!-- Tabla interactiva -->
-    <v-table density="comfortable" hover class="notificaciones-table flex-grow-1 overflow-y-auto">
+    <v-table
+      v-tabla-desplazable="'Bitácora de notificaciones'"
+      density="comfortable"
+      hover
+      class="notaria-table notificaciones-table"
+    >
       <thead>
-        <tr class="bg-surface-light text-caption text-uppercase text-grey-darken-2">
-          <th class="text-left font-weight-bold" style="width: 110px;">Folio / Inst.</th>
-          <th class="text-left font-weight-bold">Compareciente</th>
-          <th class="text-left font-weight-bold">Notificación / Asunto</th>
-          <th class="text-left font-weight-bold" style="width: 120px;">Envío</th>
-          <th class="text-left font-weight-bold" style="width: 130px;">Estatus</th>
-          <th class="text-right font-weight-bold" style="width: 100px;">Acciones</th>
+        <tr>
+          <th scope="col" class="text-left" style="width: 110px;">Instrumento</th>
+          <th scope="col" class="text-left">Compareciente</th>
+          <th scope="col" class="text-left">Notificación / Asunto</th>
+          <th scope="col" class="text-left" style="width: 120px;">Envío</th>
+          <th scope="col" class="text-left" style="width: 130px;">Estatus</th>
+          <th scope="col" class="text-right" style="width: 100px;">Acciones</th>
         </tr>
       </thead>
       <tbody>
         <tr v-if="cargando">
-          <td colspan="6" class="text-center py-6 text-grey">
+          <td colspan="6" class="text-center py-6 text-medium-emphasis">
             <v-progress-circular indeterminate size="24" color="primary" class="mr-2" />
             Cargando bitácora de notificaciones...
           </td>
         </tr>
         <tr v-else-if="itemsFiltrados.length === 0">
-          <td colspan="6" class="text-center py-6 text-grey">
+          <td colspan="6" class="text-center py-6 text-medium-emphasis">
             No se encontraron notificaciones que coincidan con los filtros aplicados.
           </td>
         </tr>
@@ -94,18 +98,21 @@
           :key="item.id"
           :class="[
             'cursor-pointer transition-colors',
-            selectedId === item.id ? 'bg-blue-lighten-5 border-start-primary' : '',
-            item.estatus === 'fallido' ? 'bg-red-lighten-5' : '',
+            {
+              'border-start-primary': selectedId === item.id,
+              'notificacion-seleccionada': selectedId === item.id,
+              'notificacion-fallida': item.estatus === 'fallido',
+            },
           ]"
           @click="$emit('select', item)"
         >
-          <!-- Folio / Instrumento -->
-          <td class="font-weight-bold text-primary font-monospace">
+          <!-- Instrumento -->
+          <td class="font-weight-bold text-primary font-mono">
             <template v-if="item.escrituras?.instrumento">
-              #{{ item.escrituras.instrumento }}
+              {{ item.escrituras.instrumento }}
             </template>
             <template v-else>
-              <span class="text-grey font-weight-regular text-caption">S/I</span>
+              <span class="text-medium-emphasis font-weight-regular text-caption">S/I</span>
             </template>
           </td>
 
@@ -114,11 +121,12 @@
             <div class="font-weight-medium text-body-2">
               {{ item.destinatario_nombre }}
             </div>
-            <div class="text-caption text-grey d-flex align-center ga-1">
+            <div class="text-caption text-medium-emphasis d-flex align-center ga-1">
               <v-icon size="13" :color="colorCanal(item.canal)">
                 {{ iconoCanal(item.canal) }}
               </v-icon>
-              <span>{{ item.destinatario_contacto }}</span>
+              <span v-if="item.canal === 'sms'">SMS histórico · {{ item.destinatario_contacto }}</span>
+              <span v-else>{{ item.destinatario_contacto }}</span>
             </div>
           </td>
 
@@ -127,14 +135,20 @@
             <div class="text-body-2 font-weight-medium text-truncate" style="max-width: 240px;">
               {{ item.asunto || item.cuerpo_renderizado }}
             </div>
-            <div class="text-caption text-grey text-truncate" style="max-width: 240px;">
+            <div class="text-caption text-medium-emphasis text-truncate" style="max-width: 240px;">
               {{ item.cuerpo_renderizado }}
             </div>
           </td>
 
           <!-- Fecha de Envío -->
-          <td class="text-caption font-monospace text-grey-darken-1">
-            {{ formatearFecha(item.created_at) }}
+          <td class="text-caption font-mono text-medium-emphasis">
+            <span
+              v-for="linea in formatearFechaEnvio(item.created_at)"
+              :key="linea"
+              class="d-block text-no-wrap"
+            >
+              {{ linea }}
+            </span>
           </td>
 
           <!-- Estatus -->
@@ -158,6 +172,7 @@
               <template #activator="{ props: tooltipProps }">
                 <v-btn
                   v-bind="tooltipProps"
+                  aria-label="Ver detalle de notificación"
                   icon="mdi-eye-outline"
                   variant="text"
                   size="small"
@@ -167,15 +182,16 @@
               </template>
             </v-tooltip>
 
-            <v-tooltip text="Reenviar Notificación" location="top">
+            <v-tooltip v-if="item.canal !== 'sms'" text="Reenviar Notificación" location="top">
               <template #activator="{ props: tooltipProps }">
                 <v-btn
                   v-bind="tooltipProps"
                   :data-testid="`btn-reenviar-${item.id}`"
+                  aria-label="Reenviar notificación"
                   icon="mdi-refresh"
                   variant="text"
                   size="small"
-                  :color="item.estatus === 'fallido' ? 'error' : 'grey-darken-1'"
+                  :color="item.estatus === 'fallido' ? 'error' : 'primary'"
                   @click.stop="$emit('reenviar', item)"
                 />
               </template>
@@ -189,8 +205,10 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import { vTablaDesplazable } from '~/directives/tablaDesplazable'
 import type {
   NotificacionBitacoraItem,
+  CanalBitacoraNotificacion,
   CanalNotificacion,
   EstatusNotificacion,
 } from '~/types/notificaciones'
@@ -251,7 +269,7 @@ const itemsFiltrados = computed(() => {
   })
 })
 
-function iconoCanal(canal: CanalNotificacion): string {
+function iconoCanal(canal: CanalBitacoraNotificacion): string {
   switch (canal) {
     case 'whatsapp': return 'mdi-whatsapp'
     case 'correo': return 'mdi-email-outline'
@@ -260,7 +278,7 @@ function iconoCanal(canal: CanalNotificacion): string {
   }
 }
 
-function colorCanal(canal: CanalNotificacion): string {
+function colorCanal(canal: CanalBitacoraNotificacion): string {
   switch (canal) {
     case 'whatsapp': return 'success'
     case 'correo': return 'primary'
@@ -302,18 +320,17 @@ function etiquetaEstatus(estatus: EstatusNotificacion): string {
   }
 }
 
-function formatearFecha(fechaIso: string): string {
-  if (!fechaIso) return ''
+function formatearFechaEnvio(fechaIso: string): string[] {
+  if (!fechaIso) return []
   try {
-    const d = new Date(fechaIso)
-    return d.toLocaleDateString('es-MX', {
-      day: '2-digit',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
+    const fecha = new Date(fechaIso)
+    const dia = fecha.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' })
+    if (Number.isNaN(fecha.getTime())) return [dia]
+
+    const hora = fecha.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
+    return [dia, hora]
   } catch {
-    return fechaIso
+    return [fechaIso]
   }
 }
 </script>
@@ -322,7 +339,21 @@ function formatearFecha(fechaIso: string): string {
 .border-start-primary {
   border-left: 4px solid rgb(var(--v-theme-primary)) !important;
 }
-.cursor-pointer {
-  cursor: pointer;
+.notificacion-seleccionada {
+  background-color: var(--color-surface-variant);
+}
+
+.notificacion-fallida {
+  background-color: color-mix(in srgb, var(--color-danger) 9%, var(--color-surface));
+}
+
+.notificaciones-table td:last-child {
+  white-space: nowrap;
+}
+
+@media (max-width: 599px) {
+  .notificaciones-canales :deep(.v-btn) {
+    padding-inline: var(--space-2);
+  }
 }
 </style>

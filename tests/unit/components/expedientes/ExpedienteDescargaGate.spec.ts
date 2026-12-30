@@ -2,7 +2,6 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import ExpedienteDispensaModal from "@/components/expedientes/ExpedienteDispensaModal.vue";
 import { crearArchivoZip, estructurarExpedienteParaZip } from "@/utils/zipExpediente";
-import { generarHtmlCaratulaExpediente } from "@/utils/pdfExpediente";
 import { createTestVuetify } from "../../test-utils";
 
 const mockRegistrarDispensa = vi.fn().mockResolvedValue({ id: "disp-1" });
@@ -29,54 +28,19 @@ describe("zipExpediente util", () => {
     expect(zipBytes[3]).toBe(0x04);
   });
 
-  it("organiza documentos en carpetas canónicas e incluye manifiestos", () => {
-    const zipBytes = estructurarExpedienteParaZip({
-      escrituraNumero: "48102",
-      archivos: [
-        {
-          nombre: "titulo.pdf",
-          categoria: "inmueble",
-          cotejado: true,
-          data: "PDF dummy data",
-        },
-        {
-          nombre: "ine.jpg",
-          categoria: "compareciente",
-          compareciente: "Juan Pérez",
-          cotejado: false,
-          data: "JPG dummy data",
-        },
-      ],
-    });
+  it("incluye solo los archivos y conserva distintos los nombres repetidos", () => {
+    const zip = estructurarExpedienteParaZip([
+      { nombre: "titulo.pdf", categoria: "inmueble", data: "PDF de prueba" },
+      { nombre: "ine.jpg", categoria: "compareciente", data: "Imagen de prueba" },
+      { nombre: "ine.jpg", categoria: "compareciente", data: "Segunda imagen" },
+    ]);
 
-    expect(zipBytes).toBeInstanceOf(Uint8Array);
-    expect(zipBytes.length).toBeGreaterThan(100);
-  });
-});
-
-describe("pdfExpediente util", () => {
-  it("genera el HTML con carátula e inventario de cotejos", () => {
-    const html = generarHtmlCaratulaExpediente({
-      escrituraNumero: 48102,
-      actoJuridico: "COMPRAVENTA",
-      fechaEmision: "15 de Septiembre de 2026",
-      documentos: [
-        {
-          nombre: "titulo_propiedad.pdf",
-          categoria: "inmueble",
-          cotejado: true,
-          tipo_exhibido: "original",
-          cotejado_por: "Lic. Carlos Trejo",
-          fecha_cotejo: "2026-09-10T12:00:00Z",
-        },
-      ],
-    });
-
-    expect(html).toContain("Notaría Pública No. 42");
-    expect(html).toContain("Escritura No. 48102");
-    expect(html).toContain("titulo_propiedad.pdf");
-    expect(html).toContain("✔ COTEJADO (ORIGINAL)");
-    expect(html).toContain("FE PÚBLICA DE COTEJO NOTARIAL");
+    const contenido = new TextDecoder().decode(zip);
+    expect(contenido).toContain("01_Inmueble_Objeto/titulo.pdf");
+    expect(contenido).toContain("02_Comparecientes_KYC/ine.jpg");
+    expect(contenido).toContain("02_Comparecientes_KYC/ine (2).jpg");
+    expect(contenido).not.toMatch(/manifiesto_expediente/);
+    expect(new DataView(zip.buffer).getUint16(zip.length - 12, true)).toBe(3);
   });
 });
 

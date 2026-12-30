@@ -105,8 +105,8 @@ describe('administracion-general/uma.vue', () => {
 
     const anioActual = new Date().getFullYear()
     expect(wrapper.text()).toContain(`¡Atención! Valor de la UMA para el ejercicio ${anioActual} pendiente de confirmación`)
-    expect(wrapper.text()).toContain('Confirmar que no cambió')
-    expect(wrapper.text()).toContain('Consultar INEGI en línea')
+    expect(wrapper.get('[role="alert"]').text()).toContain('Ratificar valor vigente')
+    expect(wrapper.findAll('button').filter(button => button.text() === 'Consultar INEGI')).toHaveLength(1)
   })
 
   it('muestra las opciones oficiales de fallback cuando falla la consulta al INEGI (Opción C)', async () => {

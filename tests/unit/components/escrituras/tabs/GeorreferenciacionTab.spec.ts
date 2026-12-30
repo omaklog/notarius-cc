@@ -1,6 +1,8 @@
 import { mount, flushPromises } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import GeorreferenciacionTab from '~/components/escrituras/tabs/GeorreferenciacionTab.vue'
+import PredioMapaLeaflet from '~/components/georreferenciacion/PredioMapaLeaflet.vue'
+import PredioColindanciasForm from '~/components/georreferenciacion/PredioColindanciasForm.vue'
 import { createTestVuetify } from '../../../test-utils'
 
 const mockPrediosData = [
@@ -29,7 +31,9 @@ const mockPrediosData = [
     },
     colindancias: [
       { orientacion: 'Norte', distancia_m: 20, colinda_con: 'Calle Juárez' },
-      { orientacion: 'Sur', distancia_m: 20, colinda_con: 'Lote 2' }
+      { orientacion: 'Sur', distancia_m: 20, colinda_con: 'Lote 2' },
+      { orientacion: 'Este', distancia_m: 18, colinda_con: 'Lote 3' },
+      { orientacion: 'Oeste', distancia_m: 18, colinda_con: 'Lote 4' }
     ],
     foto_fachada_url: 'https://storage.example.com/fachada1.jpg',
     foto_fachada_storage_path: 'escrituras/esc-123/fachada1.jpg',
@@ -66,6 +70,14 @@ const mockPrediosData = [
 
 const mockFrom = vi.fn()
 const mockStorageFrom = vi.fn()
+const mockCapturarMapa = vi.fn().mockResolvedValue('data:image/jpeg;base64,croquis')
+
+vi.mock('~/composables/useConfiguracionNotarial', () => ({
+  useConfiguracionNotarial: () => ({
+    cargarConfiguracion: async () => ({ numero_notaria: 128, entidad_federativa: 'Oaxaca' }),
+    titularCompleto: { value: 'Lic. Helena García' },
+  }),
+}))
 
 vi.mock('#imports', () => ({
   useSupabaseClient: () => ({
@@ -202,7 +214,7 @@ describe('GeorreferenciacionTab.vue', () => {
 
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Acto Traslativo de Dominio')
+    expect(wrapper.text()).toContain('Delimita un predio para protocolizar')
     expect(wrapper.text()).toContain('Pendiente de Delimitar')
   })
 
@@ -225,14 +237,16 @@ describe('GeorreferenciacionTab.vue', () => {
 
     await flushPromises()
 
-    const chips = wrapper.findAll('.v-chip')
-    const chipLoteB = chips.find((c) => c.text().includes('Lote B'))
+    const chipLoteB = wrapper.findAll('button.v-chip').find((c) => c.text().includes('Lote B'))
     expect(chipLoteB).toBeDefined()
 
     await chipLoteB!.trigger('click')
     await flushPromises()
 
-    expect(wrapper.html()).toContain('Lote B (Subdivisión)')
+    expect(chipLoteB!.attributes('aria-pressed')).toBe('true')
+    const mapa = wrapper.getComponent(PredioMapaLeaflet)
+    expect(mapa.props('predioActivoId')).toBe('pred-2')
+    expect(mapa.props('modelValue')).toEqual(mockPrediosData[1]!.geometria.coordinates[0])
   })
 
   it('guarda el predio activo y emite status-change y cambio-cumplimiento', async () => {
@@ -264,10 +278,81 @@ describe('GeorreferenciacionTab.vue', () => {
     expect(wrapper.emitted('cambio-cumplimiento')).toBeTruthy()
   })
 
-  it('permite alternar pantalla completa emitiendo abrir-fullscreen', async () => {
+  it.each([false, true])('advierte la diferencia antes de guardar y permite confirmar (pantalla completa: %s)', async (isFullscreen) => {
+    const wrapper = mount(GeorreferenciacionTab, {
+      props: { escrituraId: 'esc-123', isFullscreen },
+      global: {
+        plugins: [vuetify],
+        stubs: {
+          ClientOnly: { template: '<div><slot /></div>' },
+          PredioMapaLeaflet: { template: '<div><slot name="overlay" /></div>' },
+          VDialog: { props: ['modelValue'], template: '<div v-if="modelValue"><slot /></div>' },
+        },
+      },
+    })
+    await flushPromises()
+    const colindancias = wrapper.getComponent(PredioColindanciasForm)
+    colindancias.vm.$emit('change', mockPrediosData[0]!.colindancias.slice(0, 3))
+    await wrapper.vm.$nextTick()
+    const boton = (texto: string) => wrapper.findAll('button').find(item => item.text() === texto)!
+    const update = mockFrom.mock.results[0]!.value.update
+
+    await boton('Guardar Predio').trigger('click')
+    expect(wrapper.text()).toContain('El polígono tiene 4 lados y en la lista hay 3 colindancias.')
+    expect(update).not.toHaveBeenCalled()
+    await boton('Revisar colindancias').trigger('click')
+    expect(wrapper.text()).not.toContain('Guardar de todos modos')
+    expect(update).not.toHaveBeenCalled()
+
+    await boton('Guardar Predio').trigger('click')
+    await boton('Guardar de todos modos').trigger('click')
+    await flushPromises()
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(wrapper.emitted('status-change')).toBeTruthy()
+  })
+
+  it.each([false, true])('bloquea el guardado si falta el polígono o las colindancias (pantalla completa: %s)', async (isFullscreen) => {
+    const wrapper = mount(GeorreferenciacionTab, {
+      props: { escrituraId: 'esc-123', isFullscreen },
+      global: {
+        plugins: [vuetify],
+        stubs: {
+          ClientOnly: { template: '<div><slot /></div>' },
+          PredioMapaLeaflet: { template: '<div><slot name="overlay" /></div>' },
+        },
+      },
+    })
+    await flushPromises()
+
+    const btnGuardar = () => wrapper.findAll('button').find(button => button.text() === 'Guardar Predio')!
+    expect(btnGuardar().element.disabled).toBe(false)
+
+    const mapa = wrapper.getComponent(PredioMapaLeaflet)
+    mapa.vm.$emit('change', [])
+    await wrapper.vm.$nextTick()
+    expect(btnGuardar().element.disabled).toBe(true)
+    expect(wrapper.text()).toContain('Dibuja y cierra el polígono del predio')
+
+    mapa.vm.$emit('change', mockPrediosData[0]!.geometria.coordinates[0])
+    const colindancias = wrapper.getComponent(PredioColindanciasForm)
+    colindancias.vm.$emit('change', [
+      ...mockPrediosData[0]!.colindancias.slice(0, 2),
+      { orientacion: 'Este', distancia_m: 18, colinda_con: '  ' },
+    ])
+    await wrapper.vm.$nextTick()
+    expect(btnGuardar().element.disabled).toBe(true)
+    expect(wrapper.text()).toContain('en al menos 3 colindancias')
+
+    colindancias.vm.$emit('change', mockPrediosData[0]!.colindancias)
+    await wrapper.vm.$nextTick()
+    expect(btnGuardar().element.disabled).toBe(false)
+  })
+
+  it('comparte las pestañas y el borrador al alternar con pantalla completa', async () => {
     const wrapper = mount(GeorreferenciacionTab, {
       props: {
         escrituraId: 'esc-123',
+        instrumento: 100,
         isFullscreen: false
       },
       global: {
@@ -275,7 +360,7 @@ describe('GeorreferenciacionTab.vue', () => {
         stubs: {
           ClientOnly: { template: '<div><slot /></div>' },
           PredioMapaLeaflet: {
-            template: '<div class="stub-mapa" />',
+            template: '<div class="stub-mapa"><slot name="overlay" /></div>',
             props: ['modelValue', 'predios', 'predioActivoId', 'editable']
           }
         }
@@ -283,13 +368,88 @@ describe('GeorreferenciacionTab.vue', () => {
     })
 
     await flushPromises()
+    const panel = wrapper.get('.geo-details-panel')
+    const accionesNormal = panel.get('[aria-label="Acciones del predio"]')
+    expect(accionesNormal.text()).toContain('Guardar Predio')
+    expect(accionesNormal.text()).not.toContain('Cédula PDF')
+    const encabezadoPredio = panel.get('.geo-details-panel__header')
+    const accionesCabecera = encabezadoPredio.findAll('button')
+    expect(accionesCabecera.map(boton => boton.attributes('aria-label'))).toEqual(['Cédula PDF', 'Eliminar Lote'])
+    for (const boton of accionesCabecera) expect(boton.classes()).toContain('v-btn--variant-outlined')
+    expect(wrapper.get('.geo-titulo button[aria-label="Citar para Ubicación"]').classes()).toContain('v-btn--variant-outlined')
+    expect(panel.text()).toContain('Superficie calculada del polígono')
+    const pestana = (texto: string) => panel.findAll('[role="tab"]').find(item => item.text() === texto)!
+    const seccion = (texto: string) => panel.get(`[id="${pestana(texto).attributes('aria-controls')}"]`)
+    expect(seccion('Datos').element.style.display).not.toBe('none')
+    expect(seccion('Colindancias').element.style.display).toBe('none')
+    expect(seccion('Fachada').element.style.display).toBe('none')
 
-    const btnFullscreen = wrapper.findAll('button').find((b) => b.text().includes('Pantalla Completa'))
-    expect(btnFullscreen).toBeDefined()
+    const referencia = seccion('Datos').get('textarea')
+    await referencia.setValue('Borrador de la descripción del predio')
+    await pestana('Colindancias').trigger('click')
+    expect(seccion('Datos').element.style.display).toBe('none')
+    expect(seccion('Colindancias').element.style.display).not.toBe('none')
 
-    await btnFullscreen!.trigger('click')
+    await wrapper.get('button[aria-label="Pantalla completa"]').trigger('click')
     expect(wrapper.emitted('abrir-fullscreen')).toBeTruthy()
     expect(wrapper.emitted('toggle-fullscreen')).toBeTruthy()
+
+    const mapa = wrapper.get('.stub-mapa').element
+    await wrapper.setProps({ isFullscreen: true })
+
+    const pie = wrapper.get('footer')
+    const detalles = pie.get('button[aria-controls]')
+    expect(detalles.attributes('aria-controls')).toBe(panel.attributes('id'))
+    expect(pestana('Colindancias').attributes('aria-selected')).toBe('true')
+
+    expect(pie.text()).toContain('Guardar Predio')
+    expect(detalles.text()).toBe('Editar datos del predio')
+    expect(detalles.element.style.visibility).toBe('hidden')
+    expect(panel.attributes('hidden')).toBeUndefined()
+    expect(mapa.contains(panel.element)).toBe(true)
+    expect(wrapper.get('.stub-mapa').element).toBe(mapa)
+    expect(wrapper.find('button[aria-label="Cédula PDF"]').exists()).toBe(false)
+    expect(wrapper.find('button[aria-label="Citar para Ubicación"]').exists()).toBe(false)
+
+    const barraCompleta = wrapper.get('.geo-screen-header')
+    expect(barraCompleta.text()).toContain('Instrumento 100')
+    expect(barraCompleta.get('select[aria-label="Lote"]').element.value).toBe('pred-1')
+    expect(barraCompleta.get('button[aria-label="Agregar lote"]').isVisible()).toBe(true)
+    expect(wrapper.find('button[aria-label="Eliminar Lote"]').exists()).toBe(false)
+
+    wrapper.getComponent(PredioMapaLeaflet).vm.$emit('inicio-dibujo')
+    await wrapper.vm.$nextTick()
+    expect(detalles.attributes('aria-expanded')).toBe('false')
+    expect(detalles.element.style.visibility).toBe('')
+    expect(panel.attributes('hidden')).toBeDefined()
+    wrapper.getComponent(PredioMapaLeaflet).vm.$emit('cancelar-dibujo')
+    await wrapper.vm.$nextTick()
+    expect(detalles.element.style.visibility).toBe('hidden')
+    expect(panel.attributes('hidden')).toBeUndefined()
+
+    await panel.get('button[aria-label="Cerrar datos del predio"]').trigger('click')
+    expect(detalles.attributes('aria-expanded')).toBe('false')
+    expect(detalles.element.style.visibility).toBe('')
+    expect(panel.attributes('hidden')).toBeDefined()
+
+    await detalles.trigger('click')
+    expect(detalles.element.style.visibility).toBe('hidden')
+    expect(panel.attributes('hidden')).toBeUndefined()
+
+    await pestana('Fachada').trigger('click')
+    await barraCompleta.get('button[aria-label="Cerrar pantalla completa"]').trigger('click')
+    expect(wrapper.emitted('cerrar-fullscreen')).toHaveLength(1)
+    await wrapper.setProps({ isFullscreen: false })
+    expect(wrapper.find('footer').exists()).toBe(false)
+    expect(panel.attributes('hidden')).toBeUndefined()
+    expect(wrapper.get('.stub-mapa').element).toBe(mapa)
+    expect(pestana('Fachada').attributes('aria-selected')).toBe('true')
+    expect(panel.get('.geo-details-panel__header button[aria-label="Cédula PDF"]').exists()).toBe(true)
+    expect(panel.get('.geo-details-panel__header button[aria-label="Eliminar Lote"]').exists()).toBe(true)
+    expect(wrapper.findAll('button[aria-label="Citar para Ubicación"]')).toHaveLength(1)
+    expect(seccion('Fachada').element.style.display).not.toBe('none')
+    await pestana('Datos').trigger('click')
+    expect(seccion('Datos').get('textarea').element.value).toBe('Borrador de la descripción del predio')
   })
 
   it('abre el diálogo de previsualización de Cédula PDF al pulsar Cédula PDF', async () => {
@@ -319,6 +479,9 @@ describe('GeorreferenciacionTab.vue', () => {
 
     // Verifica que el diálogo se abrió y tiene el título correspondiente
     expect(document.body.textContent).toContain('Cédula Técnica Notarial de Georreferenciación')
+    expect(wrapper.vm.htmlReportePdf.match(/Notaría Pública No\. 128/g)).toHaveLength(1)
+    expect(wrapper.vm.htmlReportePdf).toContain('Lic. Helena García · Oaxaca')
+    expect(wrapper.vm.htmlReportePdf).not.toContain('sello-recuadro')
   })
 
   it('permite ajustar el zoom del croquis con los botones + y - en el modal PDF', async () => {
@@ -332,7 +495,11 @@ describe('GeorreferenciacionTab.vue', () => {
           ClientOnly: { template: '<div><slot /></div>' },
           PredioMapaLeaflet: {
             template: '<div class="stub-mapa" />',
-            props: ['modelValue', 'predios', 'predioActivoId', 'editable']
+            props: ['modelValue', 'predios', 'predioActivoId', 'editable'],
+            methods: {
+              capturarMapaBase64: mockCapturarMapa,
+              obtenerZoomCroquis: () => ({ minimo: 0, maximo: 19, inicial: 19 }),
+            },
           }
         }
       }
@@ -346,13 +513,24 @@ describe('GeorreferenciacionTab.vue', () => {
     await flushPromises()
 
     // Botones de zoom en el toolbar
-    const btnMinus = document.querySelector('button[title*="Alejar mapa"]') as HTMLButtonElement
-    const btnPlus = document.querySelector('button[title*="Acercar mapa"]') as HTMLButtonElement
+    const dialogos = document.querySelectorAll('.v-dialog--active, .v-overlay--active.v-dialog')
+    const dialogo = dialogos[dialogos.length - 1]
+    const btnMinus = dialogo?.querySelector('button[title*="Alejar mapa"]') as HTMLButtonElement
+    const btnPlus = dialogo?.querySelector('button[title*="Acercar mapa"]') as HTMLButtonElement
 
     expect(btnMinus).not.toBeNull()
     expect(btnPlus).not.toBeNull()
     expect(btnMinus.disabled).toBe(false)
+    expect(btnPlus.disabled).toBe(true)
+    expect(mockCapturarMapa).toHaveBeenLastCalledWith(19)
+
+    btnMinus.click()
+    await flushPromises()
+    expect(mockCapturarMapa).toHaveBeenLastCalledWith(18)
     expect(btnPlus.disabled).toBe(false)
+    btnPlus.click()
+    await flushPromises()
+    expect(mockCapturarMapa).toHaveBeenLastCalledWith(19)
   })
 
   it('abre el modal de notificaciones para citar al compareciente a ubicar el predio al pulsar Citar para Ubicación', async () => {
@@ -443,10 +621,10 @@ describe('GeorreferenciacionTab.vue', () => {
 
     await flushPromises()
 
-    const btnCitarAlerta = wrapper.findAll('button').find((b) => b.text().includes('Citar Compareciente'))
-    expect(btnCitarAlerta).toBeDefined()
+    const accionesCita = wrapper.findAll('button').filter((b) => b.text().includes('Citar para Ubicación'))
+    expect(accionesCita).toHaveLength(1)
 
-    await btnCitarAlerta!.trigger('click')
+    await accionesCita[0]!.trigger('click')
     await flushPromises()
 
     expect(wrapper.vm.modalNotificarVisible).toBe(true)

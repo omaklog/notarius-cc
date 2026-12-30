@@ -6,20 +6,13 @@
     @update:model-value="$emit('update:modelValue', $event)"
   >
     <v-card class="rounded-lg">
-      <v-card-title class="d-flex align-center justify-space-between bg-error text-white pa-4">
-        <div class="d-flex align-center gap-2">
-          <v-icon icon="mdi-book-lock-outline" class="mr-2" />
-          <span class="text-h6 font-weight-bold">Clausura y Cierre Formal de Libro de Cotejos</span>
-        </div>
-        <v-btn
-          icon="mdi-close"
-          variant="text"
-          density="compact"
-          color="white"
-          :disabled="guardando"
-          @click="cerrar"
-        />
-      </v-card-title>
+      <NotariaModalHeader
+        title="Clausura y Cierre Formal de Libro de Cotejos"
+        icon="mdi-book-lock-outline"
+        closable
+        :close-disabled="guardando"
+        @close="cerrar"
+      />
 
       <v-card-text class="pa-5">
         <v-alert
@@ -84,6 +77,7 @@
 </template>
 
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { ref, watch } from 'vue'
 import type { LibroCotejo } from '~/types/cotejos'
 import { useCotejos } from '~/composables/useCotejos'

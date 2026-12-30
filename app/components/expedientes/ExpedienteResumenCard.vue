@@ -62,7 +62,7 @@ const semaforoConfig = computed(() => {
 </script>
 
 <template>
-  <v-card variant="outlined" class="mb-4 bg-white pa-4">
+  <v-card variant="outlined" class="escritura-tab-card mb-4 pa-4">
     <div class="d-flex flex-wrap align-center justify-space-between ga-3 mb-3">
       <!-- Indicador principal de semáforo -->
       <div class="d-flex align-center ga-3">
@@ -138,10 +138,10 @@ const semaforoConfig = computed(() => {
         </v-btn>
 
         <v-btn
-          color="#1B3A5F"
+          color="primary"
           variant="elevated"
           size="small"
-          class="text-white font-weight-medium"
+          class="font-weight-medium"
           prepend-icon="mdi-plus"
           @click="emit('subir-documento')"
         >

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { ref, watch } from 'vue'
 import type { HonorariosCuenta, EstatusFacturacion, MetodoPagoSAT } from '~/types/honorarios'
 
@@ -101,14 +102,12 @@ function onGuardar() {
 <template>
   <v-dialog :model-value="modelValue" max-width="650" persistent @update:model-value="emit('update:modelValue', $event)">
     <v-card class="rounded-lg">
-      <v-toolbar color="primary" density="compact" dark class="px-4">
-        <v-icon icon="mdi-file-certificate-outline" class="mr-2" />
-        <v-toolbar-title class="text-subtitle-1 font-weight-bold">
-          Datos Fiscales y Comprobante CFDI 4.0
-        </v-toolbar-title>
-        <v-spacer />
-        <v-btn icon="mdi-close" variant="text" size="small" @click="cerrar" />
-      </v-toolbar>
+      <NotariaModalHeader
+        title="Datos Fiscales y Comprobante CFDI 4.0"
+        icon="mdi-file-certificate-outline"
+        closable
+        @close="cerrar"
+      />
 
       <v-card-text class="pa-5">
         <v-form v-model="valid" @submit.prevent="onGuardar">

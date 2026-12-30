@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { useSupabaseClient } from '#imports'
+import { obtenerIconoPasoTramite } from '~/utils/iconosPasosTramite'
 import type {
   DependenciaOficial,
   TipoTramiteNotarial,
@@ -11,6 +12,7 @@ import type {
   PasoTramite,
   PasoEscrituraItem,
   HistorialPasoEscritura,
+  ResumenMovimientosTramite,
   DependenciaTramiteCard,
   PayloadAgregarPaso
 } from '~/types/tramites'
@@ -35,25 +37,27 @@ export const DEPENDENCIAS_OFICIALES_DEFAULT: DependenciaOficial[] = [
   { id: 'dep-5', sigla: 'INFONAVIT', nombre: 'INFONAVIT - Créditos y Titulación', clave_numerica: 5, dias_habiles_compromiso: 10, activo: true }
 ]
 
-/** Catálogo oficial canónico de los 17 pasos asociados a las dependencias autorizadas */
+/** Catálogo predeterminado de pasos asociados a las dependencias autorizadas */
 export const PASOS_CATALOGO_DEFAULT: PasoTramite[] = [
-  { id: 1, nombre: 'CAPTURA', orden: 1, dependencia_clave: 0, genera_orden_pago: false, activo: true, dependencia_sigla: 'NOTARIA', dependencia_nombre: 'Notaría / Gestión Interna' },
-  { id: 2, nombre: 'ING. CAT. EST.', orden: 2, dependencia_clave: 1, genera_orden_pago: false, activo: true, dependencia_sigla: 'CATASTRO_EST', dependencia_nombre: 'Dirección de Catastro Estatal' },
-  { id: 4, nombre: 'RECHAZO CAT. EST.', orden: 3, dependencia_clave: 1, genera_orden_pago: false, activo: true, dependencia_sigla: 'CATASTRO_EST', dependencia_nombre: 'Dirección de Catastro Estatal' },
-  { id: 3, nombre: 'O.P. CAT. EST.', orden: 4, dependencia_clave: 1, genera_orden_pago: true, activo: true, dependencia_sigla: 'CATASTRO_EST', dependencia_nombre: 'Dirección de Catastro Estatal' },
-  { id: 6, nombre: 'CORREGIR CED. EST.', orden: 5, dependencia_clave: 1, genera_orden_pago: false, activo: true, dependencia_sigla: 'CATASTRO_EST', dependencia_nombre: 'Dirección de Catastro Estatal' },
-  { id: 5, nombre: 'CEDULA CAT. EST.', orden: 6, dependencia_clave: 1, genera_orden_pago: false, activo: true, dependencia_sigla: 'CATASTRO_EST', dependencia_nombre: 'Dirección de Catastro Estatal' },
-  { id: 14, nombre: 'ING. TRAM. MUN.', orden: 7, dependencia_clave: 2, genera_orden_pago: false, activo: true, dependencia_sigla: 'CATASTRO_MUN', dependencia_nombre: 'Catastro y Tesorería Municipal' },
-  { id: 15, nombre: 'RECHAZO MUNICIPAL', orden: 8, dependencia_clave: 2, genera_orden_pago: false, activo: true, dependencia_sigla: 'CATASTRO_MUN', dependencia_nombre: 'Catastro y Tesorería Municipal' },
-  { id: 16, nombre: 'O.P. MUNICIPAL', orden: 9, dependencia_clave: 2, genera_orden_pago: true, activo: true, dependencia_sigla: 'CATASTRO_MUN', dependencia_nombre: 'Catastro y Tesorería Municipal' },
-  { id: 7, nombre: 'PAGO T.D.', orden: 10, dependencia_clave: 0, genera_orden_pago: false, activo: true, dependencia_sigla: 'NOTARIA', dependencia_nombre: 'Notaría / Gestión Interna' },
-  { id: 17, nombre: 'P.T. FIRMADO Y SELLADO', orden: 11, dependencia_clave: 0, genera_orden_pago: false, activo: true, dependencia_sigla: 'NOTARIA', dependencia_nombre: 'Notaría / Gestión Interna' },
-  { id: 8, nombre: 'ORD. DE PAG. R.P.P.', orden: 12, dependencia_clave: 3, genera_orden_pago: true, activo: true, dependencia_sigla: 'RPP', dependencia_nombre: 'Registro Público de la Propiedad' },
-  { id: 9, nombre: 'INGRESO A R.P.P.', orden: 13, dependencia_clave: 3, genera_orden_pago: false, activo: true, dependencia_sigla: 'RPP', dependencia_nombre: 'Registro Público de la Propiedad' },
-  { id: 10, nombre: 'RECHAZO R.P.P.', orden: 14, dependencia_clave: 3, genera_orden_pago: false, activo: true, dependencia_sigla: 'RPP', dependencia_nombre: 'Registro Público de la Propiedad' },
-  { id: 11, nombre: 'REINGRESO A R.P.P', orden: 15, dependencia_clave: 3, genera_orden_pago: false, activo: true, dependencia_sigla: 'RPP', dependencia_nombre: 'Registro Público de la Propiedad' },
-  { id: 12, nombre: 'SALIDA DE R.P.P', orden: 16, dependencia_clave: 4, genera_orden_pago: false, activo: true, dependencia_sigla: 'CONTROL_INT', dependencia_nombre: 'Control Interno y Entrega de Testimonio' },
-  { id: 13, nombre: '1ER TEST AL CLIENTE', orden: 17, dependencia_clave: 4, genera_orden_pago: false, activo: true, dependencia_sigla: 'CONTROL_INT', dependencia_nombre: 'Control Interno y Entrega de Testimonio' }
+  { id: 1, nombre: 'CAPTURA', orden: 1, dependencia_clave: 0, genera_orden_pago: false, icono: 'mdi-flag-outline', activo: true, dependencia_sigla: 'NOTARIA', dependencia_nombre: 'Notaría / Gestión Interna' },
+  { id: 2, nombre: 'ING. CAT. EST.', orden: 2, dependencia_clave: 1, genera_orden_pago: false, icono: 'mdi-tray-arrow-down', activo: true, dependencia_sigla: 'CATASTRO_EST', dependencia_nombre: 'Dirección de Catastro Estatal' },
+  { id: 4, nombre: 'RECHAZO CAT. EST.', orden: 3, dependencia_clave: 1, genera_orden_pago: false, icono: 'mdi-alert-circle-outline', activo: true, dependencia_sigla: 'CATASTRO_EST', dependencia_nombre: 'Dirección de Catastro Estatal' },
+  { id: 3, nombre: 'O.P. CAT. EST.', orden: 4, dependencia_clave: 1, genera_orden_pago: true, icono: 'mdi-receipt-text-outline', activo: true, dependencia_sigla: 'CATASTRO_EST', dependencia_nombre: 'Dirección de Catastro Estatal' },
+  { id: 6, nombre: 'CORREGIR CED. EST.', orden: 5, dependencia_clave: 1, genera_orden_pago: false, icono: 'mdi-pencil-outline', activo: true, dependencia_sigla: 'CATASTRO_EST', dependencia_nombre: 'Dirección de Catastro Estatal' },
+  { id: 5, nombre: 'CEDULA CAT. EST.', orden: 6, dependencia_clave: 1, genera_orden_pago: false, icono: 'mdi-file-certificate-outline', concluye_tramite: true, activo: true, dependencia_sigla: 'CATASTRO_EST', dependencia_nombre: 'Dirección de Catastro Estatal' },
+  { id: 14, nombre: 'ING. TRAM. MUN.', orden: 7, dependencia_clave: 2, genera_orden_pago: false, icono: 'mdi-tray-arrow-down', activo: true, dependencia_sigla: 'CATASTRO_MUN', dependencia_nombre: 'Catastro y Tesorería Municipal' },
+  { id: 15, nombre: 'RECHAZO MUNICIPAL', orden: 8, dependencia_clave: 2, genera_orden_pago: false, icono: 'mdi-alert-circle-outline', activo: true, dependencia_sigla: 'CATASTRO_MUN', dependencia_nombre: 'Catastro y Tesorería Municipal' },
+  { id: 16, nombre: 'O.P. MUNICIPAL', orden: 9, dependencia_clave: 2, genera_orden_pago: true, icono: 'mdi-receipt-text-outline', activo: true, dependencia_sigla: 'CATASTRO_MUN', dependencia_nombre: 'Catastro y Tesorería Municipal' },
+  { id: 7, nombre: 'PAGO T.D.', orden: 10, dependencia_clave: 0, genera_orden_pago: false, icono: 'mdi-receipt-text-outline', activo: true, dependencia_sigla: 'NOTARIA', dependencia_nombre: 'Notaría / Gestión Interna' },
+  { id: 17, nombre: 'P.T. FIRMADO Y SELLADO', orden: 11, dependencia_clave: 0, genera_orden_pago: false, icono: 'mdi-draw-pen', activo: true, dependencia_sigla: 'NOTARIA', dependencia_nombre: 'Notaría / Gestión Interna' },
+  { id: 8, nombre: 'ORD. DE PAG. R.P.P.', orden: 12, dependencia_clave: 3, genera_orden_pago: true, icono: 'mdi-receipt-text-outline', activo: true, dependencia_sigla: 'RPP', dependencia_nombre: 'Registro Público de la Propiedad' },
+  { id: 9, nombre: 'INGRESO A R.P.P.', orden: 13, dependencia_clave: 3, genera_orden_pago: false, icono: 'mdi-tray-arrow-down', activo: true, dependencia_sigla: 'RPP', dependencia_nombre: 'Registro Público de la Propiedad' },
+  { id: 10, nombre: 'RECHAZO R.P.P.', orden: 14, dependencia_clave: 3, genera_orden_pago: false, icono: 'mdi-alert-circle-outline', activo: true, dependencia_sigla: 'RPP', dependencia_nombre: 'Registro Público de la Propiedad' },
+  { id: 11, nombre: 'REINGRESO A R.P.P', orden: 15, dependencia_clave: 3, genera_orden_pago: false, icono: 'mdi-tray-arrow-down', activo: true, dependencia_sigla: 'RPP', dependencia_nombre: 'Registro Público de la Propiedad' },
+  { id: 12, nombre: 'SALIDA DE R.P.P', orden: 16, dependencia_clave: 4, genera_orden_pago: false, icono: 'mdi-tray-arrow-up', concluye_tramite: true, activo: true, dependencia_sigla: 'CONTROL_INT', dependencia_nombre: 'Control Interno y Entrega de Testimonio' },
+  { id: 13, nombre: '1ER TEST AL CLIENTE', orden: 17, dependencia_clave: 4, genera_orden_pago: false, icono: 'mdi-check-circle-outline', concluye_tramite: true, activo: true, dependencia_sigla: 'CONTROL_INT', dependencia_nombre: 'Control Interno y Entrega de Testimonio' },
+  { id: 18, nombre: 'Cédula Catastral Municipal', orden: 18, dependencia_clave: 2, genera_orden_pago: false, icono: 'mdi-file-certificate-outline', concluye_tramite: true, activo: true, dependencia_sigla: 'CATASTRO_MUN', dependencia_nombre: 'Catastro y Tesorería Municipal' },
+  { id: 19, nombre: 'Inscripción en R.P.P.', orden: 19, dependencia_clave: 3, genera_orden_pago: false, icono: 'mdi-file-certificate-outline', concluye_tramite: true, activo: true, dependencia_sigla: 'RPP', dependencia_nombre: 'Registro Público de la Propiedad' }
 ]
 
 // Estado reactivo singleton compartido a nivel de módulo
@@ -147,7 +151,7 @@ export function useTramites() {
           *,
           cat_tipos_tramite_notarial (*),
           cat_dependencias_oficiales (*),
-          usuarios:responsable_id (id, nombre_completo),
+          usuarios:profiles!responsable_id (id, nombre_completo),
           tramite_prevenciones (*)
         `)
         .eq('escritura_id', escrituraId)
@@ -181,7 +185,7 @@ export function useTramites() {
           cat_tipos_tramite_notarial (*),
           cat_dependencias_oficiales (*),
           escrituras (id, instrumento, expediente, actos_juridicos (nombre)),
-          usuarios:responsable_id (id, nombre_completo),
+          usuarios:profiles!responsable_id (id, nombre_completo),
           tramite_prevenciones (*)
         `)
         .order('created_at', { ascending: false })
@@ -325,6 +329,8 @@ export function useTramites() {
       const mm = String(hoy.getMonth() + 1).padStart(2, '0')
       const dd = String(hoy.getDate()).padStart(2, '0')
       payload.fecha_conclusion = `${yyyy}-${mm}-${dd}`
+    } else if (nuevoEstado !== 'concluido_favorable') {
+      payload.fecha_conclusion = null
     }
 
     return await actualizarTramite(id, payload)
@@ -490,6 +496,8 @@ export function useTramites() {
             dependencia_clave: p.dependencia_clave,
             dependencia_id: p.dependencia_id || dep?.id || null,
             genera_orden_pago: !!p.genera_orden_pago,
+            concluye_tramite: !!p.concluye_tramite,
+            icono: obtenerIconoPasoTramite(p.icono).value,
             activo: p.activo ?? true,
             dependencia_sigla: dep?.sigla || fallbackPaso?.dependencia_sigla || '',
             dependencia_nombre: dep?.nombre || fallbackPaso?.dependencia_nombre || '',
@@ -617,12 +625,16 @@ export function useTramites() {
   async function guardarPasoCatalogo(paso: Partial<PasoTramite>): Promise<void> {
     cargando.value = true
     try {
+      const dependenciaClave = paso.dependencia_clave ?? 0
+      const dependencia = dependencias.value.find(dep => dep.clave_numerica === dependenciaClave && esUuidValido(dep.id))
       const payload: any = {
         nombre: paso.nombre?.trim(),
         orden: Number(paso.orden) || 1,
-        dependencia_clave: paso.dependencia_clave ?? 0,
-        dependencia_id: paso.dependencia_id || null,
+        dependencia_clave: dependenciaClave,
+        dependencia_id: dependencia?.id ?? null,
         genera_orden_pago: !!paso.genera_orden_pago,
+        ...(paso.concluye_tramite !== undefined ? { concluye_tramite: paso.concluye_tramite } : {}),
+        ...(paso.icono !== undefined ? { icono: obtenerIconoPasoTramite(paso.icono).value } : {}),
         activo: paso.activo ?? true
       }
 
@@ -784,6 +796,7 @@ export function useTramites() {
             ultima_orden_pago_id: r.ultima_orden_pago_id,
             ultimo_genera_orden_pago: !!r.ultimo_genera_orden_pago,
             total_movimientos: Number(r.total_movimientos) || 1,
+            movimientos_sin_tramite: Number(r.movimientos_sin_tramite ?? r.total_movimientos),
             historial: historialPorDependencia.value[r.dependencia_clave] || [],
             expandido: false
           }
@@ -843,6 +856,7 @@ export function useTramites() {
           ultima_orden_pago_id: ultimo.orden_pago_id || null,
           ultimo_genera_orden_pago: !!(pasoMeta?.genera_orden_pago ?? ultimo.cat_pasos_tramite?.genera_orden_pago),
           total_movimientos: items.length,
+          movimientos_sin_tramite: items.filter(item => !item.tramite_id).length,
           historial: historialPorDependencia.value[depClave] || [],
           expandido: false
         })
@@ -859,28 +873,67 @@ export function useTramites() {
     }
   }
 
-  /**
-   * Carga el historial cronológico completo de una dependencia para la escritura
-   */
+  /** Resume los historiales por trámite sin cargar sus notas ni órdenes. */
+  async function cargarResumenMovimientosEscritura(escrituraId: string): Promise<Record<string, ResumenMovimientosTramite>> {
+    const resumen: Record<string, ResumenMovimientosTramite> = {}
+    const porPagina = 500
+    for (let inicio = 0; ; inicio += porPagina) {
+      const { data, error: errorConsulta } = await supabase
+        .from('v_tramite_pasos_historial')
+        .select('tramite_id,paso_nombre,fecha_registro')
+        .eq('escritura_id', escrituraId)
+        .not('tramite_id', 'is', null)
+        .order('fecha_registro', { ascending: false })
+        .order('registro_id', { ascending: false })
+        .range(inicio, inicio + porPagina - 1)
+
+      if (errorConsulta) throw errorConsulta
+      for (const { tramite_id, paso_nombre, fecha_registro } of data ?? []) {
+        const item = resumen[tramite_id] ??= { total: 0, ultimoPaso: paso_nombre, fecha: fecha_registro }
+        item.total++
+      }
+      if (!data || data.length < porPagina) return resumen
+    }
+  }
+
+  /** Carga el historial cronológico por dependencia o trámite. */
   async function cargarHistorialDependencia(
     escrituraId: string,
-    dependenciaClave: number
+    dependenciaClave: number | undefined,
+    tramiteId?: string | null
   ): Promise<HistorialPasoEscritura[]> {
+    function consultar(tabla: string, columnas: string) {
+      let consulta = supabase.from(tabla).select(columnas).eq('escritura_id', escrituraId)
+      if (tramiteId) {
+        consulta = consulta.eq('tramite_id', tramiteId)
+      } else {
+        consulta = consulta.eq('dependencia_clave', dependenciaClave)
+        if (tramiteId === null) consulta = consulta.is('tramite_id', null)
+      }
+      return consulta.order('fecha_registro', { ascending: false })
+    }
+
+    function actualizarResumen(resultado: HistorialPasoEscritura[]) {
+      if (tramiteId !== undefined || dependenciaClave == null) return
+      historialPorDependencia.value[dependenciaClave] = resultado
+      const resumen = dependenciasCards.value.find(d => d.dependencia_clave === dependenciaClave)
+      if (resumen) {
+        resumen.historial = resultado
+        resumen.total_movimientos = resultado.length
+      }
+    }
+
     try {
-      // 1. Intentar vista v_tramite_pasos_historial
-      const { data: histData, error: histErr } = await supabase
-        .from('v_tramite_pasos_historial')
-        .select('*')
-        .eq('escritura_id', escrituraId)
-        .eq('dependencia_clave', dependenciaClave)
-        .order('fecha_registro', { ascending: false })
+      const { data: histData, error: histErr } = await consultar('v_tramite_pasos_historial', '*')
 
       if (!histErr && histData) {
         const resultado: HistorialPasoEscritura[] = histData.map((h: any) => ({
           registro_id: h.registro_id || h.id,
+          tramite_id: h.tramite_id,
           escritura_id: h.escritura_id,
           paso_id: h.paso_id,
           paso_nombre: h.paso_nombre,
+          paso_icono: h.paso_icono,
           paso_orden: h.paso_orden,
           genera_orden_pago: !!h.genera_orden_pago,
           dependencia_clave: h.dependencia_clave,
@@ -900,40 +953,27 @@ export function useTramites() {
           orden_pago_linea_captura: h.orden_pago_linea_captura
         }))
 
-        historialPorDependencia.value[dependenciaClave] = resultado
-
-        const targetCard = dependenciasCards.value.find(
-          (c) => c.dependencia_clave === dependenciaClave
-        )
-        if (targetCard) {
-          targetCard.historial = resultado
-          targetCard.total_movimientos = resultado.length
-        }
-
+        actualizarResumen(resultado)
         return resultado
       }
 
-      // Fallback a tabla tramite_pasos_escritura
-      const { data: rawData, error: rawErr } = await supabase
-        .from('tramite_pasos_escritura')
-        .select(`
-          *,
-          cat_pasos_tramite (*),
-          cat_dependencias_oficiales (*),
-          profiles:completado_por (id, nombre_completo),
-          ordenes_pago:orden_pago_id (id, folio, monto, estado, linea_captura)
-        `)
-        .eq('escritura_id', escrituraId)
-        .eq('dependencia_clave', dependenciaClave)
-        .order('fecha_registro', { ascending: false })
+      const { data: rawData, error: rawErr } = await consultar('tramite_pasos_escritura', `
+        *,
+        cat_pasos_tramite (*),
+        cat_dependencias_oficiales (*),
+        profiles:profiles!completado_por (id, nombre_completo),
+        ordenes_pago:ordenes_pago!orden_pago_id (id, folio, monto, estado, linea_captura)
+      `)
 
       if (rawErr) throw rawErr
 
       const resultado: HistorialPasoEscritura[] = (rawData || []).map((r: any) => ({
         registro_id: r.id,
+        tramite_id: r.tramite_id,
         escritura_id: r.escritura_id,
         paso_id: r.paso_id,
         paso_nombre: r.cat_pasos_tramite?.nombre || `Paso #${r.paso_id}`,
+        paso_icono: r.cat_pasos_tramite?.icono,
         paso_orden: r.cat_pasos_tramite?.orden || 1,
         genera_orden_pago: !!r.cat_pasos_tramite?.genera_orden_pago,
         dependencia_clave: r.dependencia_clave,
@@ -953,15 +993,7 @@ export function useTramites() {
         orden_pago_linea_captura: r.ordenes_pago?.linea_captura
       }))
 
-      historialPorDependencia.value[dependenciaClave] = resultado
-      const targetCard = dependenciasCards.value.find(
-        (c) => c.dependencia_clave === dependenciaClave
-      )
-      if (targetCard) {
-        targetCard.historial = resultado
-        targetCard.total_movimientos = resultado.length
-      }
-
+      actualizarResumen(resultado)
       return resultado
     } catch (err: any) {
       error.value = err.message || 'Error al cargar historial de la dependencia'
@@ -1006,9 +1038,9 @@ export function useTramites() {
       const rowToInsert: any = {
         escritura_id: payload.escritura_id,
         paso_id: payload.paso_id,
+        ...(payload.tramite_id ? { tramite_id: payload.tramite_id } : {}),
         dependencia_clave: depClave,
         dependencia_id: depId,
-        folio_volante: payload.folio_volante?.trim() || null,
         notas: payload.notas?.trim() || null,
         fecha_registro: payload.fecha_registro || new Date().toISOString(),
         completado: true,
@@ -1024,109 +1056,6 @@ export function useTramites() {
         .single()
 
       if (inErr) throw inErr
-
-      // Sincronización automática con tramites_escritura (para reflejar en Total Trámites y tabla procesal)
-      const effectiveDepId = (inserted as any)?.dependencia_id || depId
-      if (effectiveDepId && esUuidValido(effectiveDepId) && esUuidValido(payload.escritura_id)) {
-        try {
-          const { data: existencias } = await supabase
-            .from('tramites_escritura')
-            .select('id, estado, tipo_tramite_id, folio_dependencia')
-            .eq('escritura_id', payload.escritura_id)
-            .eq('dependencia_id', effectiveDepId)
-            .limit(1)
-
-          const pasoNombre = (pasoMeta?.nombre || '').toUpperCase()
-          let nuevoEstado: EstadoTramite = 'en_proceso'
-          let esConclusion = false
-
-          if (pasoNombre.includes('RECHAZO') || pasoNombre.includes('OBSERVACION') || pasoNombre.includes('PREVENCION')) {
-            nuevoEstado = 'prevenido_observado'
-          } else if (
-            pasoNombre.includes('CEDULA') ||
-            pasoNombre.includes('1ER TEST') ||
-            pasoNombre.includes('SALIDA') ||
-            pasoNombre.includes('CONCLUIDO')
-          ) {
-            nuevoEstado = 'concluido_favorable'
-            esConclusion = true
-          } else if (pasoNombre.includes('ING.') || pasoNombre.includes('INGRESO') || pasoNombre.includes('REINGRESO')) {
-            nuevoEstado = 'ingresado_dependencia'
-          }
-
-          const fechaIso = payload.fecha_registro ? payload.fecha_registro.split('T')[0] : new Date().toISOString().split('T')[0]
-
-          if (existencias && existencias.length > 0) {
-            const tr = existencias[0]
-            const updatePayload: any = {
-              estado: nuevoEstado,
-              updated_at: new Date().toISOString()
-            }
-            if (payload.folio_volante?.trim()) {
-              updatePayload.folio_dependencia = payload.folio_volante.trim()
-            }
-            if (payload.orden_pago_id) {
-              updatePayload.orden_pago_id = payload.orden_pago_id
-            }
-            if (esConclusion) {
-              updatePayload.fecha_conclusion = fechaIso
-            }
-            await supabase
-              .from('tramites_escritura')
-              .update(updatePayload)
-              .eq('id', tr.id)
-          } else {
-            let tipoId: string | null = null
-            let faseDefault: any = 'previo'
-            let diasHabiles = 10
-
-            const tipoMatch = tiposTramite.value.find((t) => t.dependencia_id === effectiveDepId)
-            if (tipoMatch) {
-              tipoId = tipoMatch.id
-              faseDefault = tipoMatch.fase_default || 'previo'
-              diasHabiles = tipoMatch.dias_habiles_compromiso || 10
-            } else {
-              const { data: tipoDb } = await supabase
-                .from('cat_tipos_tramite_notarial')
-                .select('id, fase_default, dias_habiles_compromiso')
-                .eq('dependencia_id', effectiveDepId)
-                .eq('activo', true)
-                .limit(1)
-
-              if (tipoDb && tipoDb.length > 0) {
-                tipoId = tipoDb[0].id
-                faseDefault = tipoDb[0].fase_default || 'previo'
-                diasHabiles = tipoDb[0].dias_habiles_compromiso || 10
-              }
-            }
-
-            if (tipoId) {
-              const fechaLimite = calcularFechaLimiteDiasHabiles(fechaIso, diasHabiles)
-              const nuevoTramitePayload: any = {
-                escritura_id: payload.escritura_id,
-                dependencia_id: effectiveDepId,
-                tipo_tramite_id: tipoId,
-                fase: faseDefault,
-                estado: nuevoEstado,
-                folio_dependencia: payload.folio_volante?.trim() || null,
-                fecha_ingreso: fechaIso,
-                fecha_limite_estimada: fechaLimite,
-                responsable_id: userId,
-                observaciones: payload.notas?.trim() || null,
-                orden_pago_id: payload.orden_pago_id || null
-              }
-              if (esConclusion) {
-                nuevoTramitePayload.fecha_conclusion = fechaIso
-              }
-              await supabase
-                .from('tramites_escritura')
-                .insert(nuevoTramitePayload)
-            }
-          }
-        } catch (syncErr) {
-          console.warn('Advertencia en sincronización de trámite formal:', syncErr)
-        }
-      }
 
       // Refrescar tarjetas, historial y trámites formales de la escritura
       await Promise.all([
@@ -1152,7 +1081,6 @@ export function useTramites() {
     dependenciaClave: number,
     primerPasoId: number,
     notas?: string,
-    folio?: string,
     ordenPagoId?: string | null
   ): Promise<void> {
     await agregarPasoHistorial({
@@ -1160,7 +1088,6 @@ export function useTramites() {
       paso_id: primerPasoId,
       dependencia_clave: dependenciaClave,
       notas,
-      folio_volante: folio,
       orden_pago_id: ordenPagoId
     })
   }
@@ -1195,6 +1122,7 @@ export function useTramites() {
     obtenerPasosPorDependencia,
     cargarTarjetasDependencias,
     cargarHistorialDependencia,
+    cargarResumenMovimientosEscritura,
     agregarPasoHistorial,
     iniciarGestionDependencia,
     calcularSemaforo: calcularSemaforoTramite

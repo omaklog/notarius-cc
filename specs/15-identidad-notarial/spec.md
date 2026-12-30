@@ -92,6 +92,7 @@ Como usuario operativo (abogado redactor, gestor o asistente), quiero que el mem
 - **FR-010**: El sistema DEBE añadir el acceso directo "Identidad Notarial y Fe Pública" en el panel principal `/administracion-general`.
 - **FR-011**: El sistema DEBE inyectar reactivamente el nombre y logotipo de la notaría en la barra de navegación superior (`AppNavbar.vue`) y en los reportes imprimibles (`ReporteIndiceVolumenImprimible.vue`).
 - **FR-012**: El sistema DEBE incluir validaciones de formulario con feedback visual antes del guardado.
+- **FR-013**: La [Cédula Técnica de Georreferenciación](../09-georreferenciacion/spec.md) DEBE tomar el número de notaría de la configuración vigente para el encabezado y el sello. El encabezado incluye el nombre y título del titular y la entidad federativa cuando están disponibles. Un fallo de carga permite emitir una vista previa con membrete genérico sin número asignado.
 
 ### Key Entities
 

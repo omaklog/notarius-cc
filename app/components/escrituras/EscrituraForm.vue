@@ -139,16 +139,19 @@ defineExpose({ onSubmit })
         min="1"
       />
     </div>
-    <v-select
+    <v-autocomplete
       v-model="actoJuridicoId"
       v-bind="actoJuridicoIdAttrs"
       label="Acto jurídico"
+      placeholder="Escribe para buscar acto jurídico..."
       :items="actosJuridicos"
       item-title="nombre"
       item-value="id"
       :error-messages="errors.actoJuridicoId ? [errors.actoJuridicoId] : []"
       variant="outlined"
       density="comfortable"
+      clearable
+      no-data-text="No se encontraron actos jurídicos"
       class="mb-2"
     />
     <v-text-field

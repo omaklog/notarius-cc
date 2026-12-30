@@ -1,3 +1,5 @@
+import type { ModuloCumplimiento } from '~/composables/useModulosCumplimiento'
+
 export interface NavPermiso {
   modulo: string
   accion: string
@@ -8,6 +10,7 @@ export interface NavItem {
   to: string
   icon: string
   permiso: NavPermiso
+  moduloCumplimiento?: ModuloCumplimiento
 }
 
 export interface NavGroup {
@@ -31,8 +34,8 @@ const navGroups: NavGroup[] = [
     label: 'Cumplimiento',
     icon: 'mdi-shield-check-outline',
     items: [
-      { label: 'Cumplimiento PLD/UIF', to: '/cumplimiento-pld', icon: 'mdi-shield-search', permiso: { modulo: 'pld', accion: 'ver' } },
-      { label: 'Avisos SAT/UIF', to: '/avisos-sat', icon: 'mdi-file-alert-outline', permiso: { modulo: 'avisos_sat', accion: 'ver' } },
+      { label: 'Cumplimiento PLD/UIF', to: '/cumplimiento-pld', icon: 'mdi-shield-search', permiso: { modulo: 'pld', accion: 'ver' }, moduloCumplimiento: 'pld' },
+      { label: 'Avisos SAT/UIF', to: '/avisos-sat', icon: 'mdi-file-alert-outline', permiso: { modulo: 'avisos_sat', accion: 'ver' }, moduloCumplimiento: 'avisos_sat' },
     ],
   },
   {

@@ -34,13 +34,13 @@ export interface ReporteEscrituraGeneralItem {
 
 export interface VolumenIndiceCard {
   volumen: number
-  anio: number
+  anios: number[]
   total_escrituras: number
   instrumento_desde: number
   instrumento_hasta: number
   escrituras_foliadas: number
-  escrituras_pendientes: number
-  foliado_completo: boolean
+  cerrado: boolean
+  version: number
 }
 
 export interface ComparecienteIndiceResumen {
@@ -75,11 +75,13 @@ export interface ResumenFinancieroCobranza {
   total_cobrado_mes: number
   total_saldo_pendiente: number
   cuentas_deudoras: {
+    cuenta_id: string
     escritura_id: string
     instrumento: number
     cliente_nombre: string
-    monto_total: number
-    monto_pagado: number
+    concepto: string
+    total: number
+    pagado: number
     saldo_pendiente: number
   }[]
 }

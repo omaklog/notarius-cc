@@ -13,10 +13,10 @@ import type {
   DatosOperacionAvisoXml,
 } from '~/types/avisosSat';
 import { useAvisosSatCalculos } from '~/composables/useAvisosSatCalculos';
+import { useModulosCumplimiento } from '~/composables/useModulosCumplimiento';
 import {
   generarXmlAvisoIndividual,
   generarXmlPaqueteConsolidado,
-  generarXmlInformeCeros,
   descargarArchivoXmlEnNavegador,
 } from '~/utils/xmlGeneradorAvisosSat';
 import {
@@ -24,12 +24,31 @@ import {
   type DatosCedulaAvisoSat,
 } from '~/utils/pdfCedulaAvisoSat';
 
+type SenalLpb = 'coincidencia_confirmada' | 'evaluada_sin_coincidencia' | 'pendiente_evaluacion';
+
+type ComparecienteXml = {
+  rol: string | null;
+  tipo_persona: 'fisica' | 'moral';
+  nombre: string;
+  primer_apellido: string | null;
+  segundo_apellido: string | null;
+  rfc: string | null;
+  curp: string | null;
+};
+
+function nombreAcusePdf(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return `${Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')}.pdf`;
+}
+
 export function useAvisosSat(escrituraIdParam?: MaybeRef<string | undefined>) {
   const supabase = useSupabaseClient();
+  const { cargar: refrescarModulos } = useModulosCumplimiento();
   const { evaluarObligacionAviso, calcularFechaLimiteSat } = useAvisosSatCalculos();
 
   const avisoActual = ref<AvisoSatItem | null>(null);
   const dictamenActual = ref<DictamenAvisoSat | null>(null);
+  const senalLpb = ref<SenalLpb>('pendiente_evaluacion');
   const avisosPeriodo = ref<AvisoSatItem[]>([]);
   const kpisPeriodo = ref<KpisAvisosSatPeriodo | null>(null);
   const cargando = ref(false);
@@ -44,6 +63,22 @@ export function useAvisosSat(escrituraIdParam?: MaybeRef<string | undefined>) {
     nombreNotario: 'Lic. Roberto Méndez',
   };
 
+  async function autorizar(accion: string, escrituraId?: string | null): Promise<void> {
+    const { error: err } = await supabase.rpc('fn_autorizar_aviso_sat', {
+      p_accion: accion,
+      p_escritura_id: escrituraId ?? null,
+    });
+    if (err) throw err;
+  }
+
+  function informarError(err: unknown, mensaje: string): void {
+    const detalle = (err as { message?: string } | null)?.message;
+    error.value = detalle || mensaje;
+    if (detalle === 'El módulo está desactivado para esta notaría') {
+      void refrescarModulos({ forzar: true });
+    }
+  }
+
   /**
    * Carga el aviso SAT y dictamina la obligación para una escritura específica
    */
@@ -55,6 +90,8 @@ export function useAvisosSat(escrituraIdParam?: MaybeRef<string | undefined>) {
     error.value = null;
 
     try {
+      await autorizar('ver', id);
+
       // 1. Consultar si ya existe un registro de aviso en avisos_sat
       const { data: avisoExistente, error: errAviso } = await supabase
         .from('avisos_sat')
@@ -85,15 +122,13 @@ export function useAvisosSat(escrituraIdParam?: MaybeRef<string | undefined>) {
 
       if (errEsc) throw errEsc;
 
-      // 3. Revisar si hay coincidencias activas en Lista de Personas Bloqueadas (LPB)
-      const { data: matchesLpb } = await supabase
-        .from('pld_consultas')
-        .select('id, resultado, pld_listas_catalogo!inner(codigo)')
-        .eq('escritura_id', id)
-        .eq('pld_listas_catalogo.codigo', 'lpb_uif')
-        .eq('resultado', 'coincidencia_bloqueante');
-
-      const tieneCoincidenciaLpb = (matchesLpb && matchesLpb.length > 0) || false;
+      const { data: senal, error: errSenal } = await supabase.rpc('fn_senal_lpb_aviso_sat', {
+        p_escritura_id: id,
+      });
+      if (errSenal?.code === '42501') throw errSenal;
+      senalLpb.value = !errSenal && (senal === 'coincidencia_confirmada' || senal === 'evaluada_sin_coincidencia')
+        ? senal
+        : 'pendiente_evaluacion';
 
       // 4. Obtener UMA vigente a la fecha del acto
       const fechaActo = esc.fecha_celebracion || (esc as any).fecha_firma || new Date().toISOString().slice(0, 10);
@@ -118,7 +153,7 @@ export function useAvisosSat(escrituraIdParam?: MaybeRef<string | undefined>) {
         esVulnerable,
         montoMxn,
         umaVigente,
-        tieneCoincidenciaLpb,
+        tieneCoincidenciaLpb: senalLpb.value === 'coincidencia_confirmada',
       });
 
       dictamenActual.value = dictamen;
@@ -153,8 +188,11 @@ export function useAvisosSat(escrituraIdParam?: MaybeRef<string | undefined>) {
       }
 
       return avisoActual.value;
-    } catch (e: any) {
-      error.value = e.message || 'Error al cargar aviso de la escritura';
+    } catch (e) {
+      avisoActual.value = null;
+      dictamenActual.value = null;
+      senalLpb.value = 'pendiente_evaluacion';
+      informarError(e, 'Error al cargar aviso de la escritura');
       return null;
     } finally {
       cargando.value = false;
@@ -169,6 +207,8 @@ export function useAvisosSat(escrituraIdParam?: MaybeRef<string | undefined>) {
     error.value = null;
 
     try {
+      await autorizar('ver');
+
       // 1. Consultar avisos existentes del periodo
       const { data: avisosData, error: errAvisos } = await supabase
         .from('v_avisos_sat_detalle')
@@ -214,8 +254,10 @@ export function useAvisosSat(escrituraIdParam?: MaybeRef<string | undefined>) {
         requiere_informe_ceros: sujetasAviso === 0,
         informe_ceros_presentado: tieneInformeCeros,
       };
-    } catch (e: any) {
-      error.value = e.message || 'Error al consultar avisos del periodo';
+    } catch (e) {
+      avisosPeriodo.value = [];
+      kpisPeriodo.value = null;
+      informarError(e, 'Error al consultar avisos del periodo');
     } finally {
       cargando.value = false;
     }
@@ -229,6 +271,8 @@ export function useAvisosSat(escrituraIdParam?: MaybeRef<string | undefined>) {
     error.value = null;
 
     try {
+      await autorizar('generar_xml', escrituraId);
+
       // Obtener datos detallados de escritura, comparecientes e inmuebles
       const { data: esc, error: errEsc } = await supabase
         .from('escrituras')
@@ -245,35 +289,20 @@ export function useAvisosSat(escrituraIdParam?: MaybeRef<string | undefined>) {
       if (errEsc) throw errEsc;
 
       // Obtener comparecientes
-      const { data: compData } = await supabase
-        .from('escritura_comparecientes')
-        .select(`
-          rol,
-          comparecientes (
-            tipo_persona,
-            nombre,
-            apellido_paterno,
-            apellido_materno,
-            razon_social,
-            rfc,
-            curp
-          )
-        `)
-        .eq('escritura_id', escrituraId);
-
-      const personasXml: DatosOperacionAvisoXml['personas'] = (compData || []).map((c: any) => {
-        const comp = c.comparecientes || {};
-        const esMoral = comp.tipo_persona === 'moral';
-        return {
-          rol: c.rol === 'enajenante' || c.rol === 'vendedor' ? '1' : '2',
-          tipoPersona: esMoral ? 'M' : 'F',
-          nombreRazonSocial: esMoral ? (comp.razon_social || comp.nombre) : comp.nombre,
-          apellidoPaterno: comp.apellido_paterno,
-          apellidoMaterno: comp.apellido_materno,
-          rfc: comp.rfc,
-          curp: comp.curp,
-        };
+      const { data: compData, error: errComp } = await supabase.rpc('fn_comparecientes_aviso_sat_para_xml', {
+        p_escritura_id: escrituraId,
       });
+      if (errComp) throw errComp;
+
+      const personasXml: DatosOperacionAvisoXml['personas'] = ((compData ?? []) as ComparecienteXml[]).map(comp => ({
+        rol: comp.rol === 'enajenante' || comp.rol === 'vendedor' ? '1' : '2',
+        tipoPersona: comp.tipo_persona === 'moral' ? 'M' : 'F',
+        nombreRazonSocial: comp.nombre,
+        apellidoPaterno: comp.primer_apellido ?? undefined,
+        apellidoMaterno: comp.segundo_apellido ?? undefined,
+        rfc: comp.rfc ?? undefined,
+        curp: comp.curp ?? undefined,
+      }));
 
       const fechaActo = esc.fecha_celebracion || (esc as any).fecha_firma || new Date().toISOString().slice(0, 10);
       const numeroInstrumentoVal = esc.instrumento ? String(esc.instrumento) : ((esc as any).numero_instrumento ? String((esc as any).numero_instrumento) : 'S/N');
@@ -290,45 +319,26 @@ export function useAvisosSat(escrituraIdParam?: MaybeRef<string | undefined>) {
         personas: personasXml,
       };
 
-      const resultado = generarXmlAvisoIndividual(notariaDefecto, operacion);
-
-      // Actualizar o crear registro en avisos_sat
-      const anio = parseInt(fechaActo.slice(0, 4), 10);
-      const mes = parseInt(fechaActo.slice(5, 7), 10);
-
-      const { data: avisoGuardado, error: errUpsert } = await supabase
-        .from('avisos_sat')
-        .upsert(
-          {
-            escritura_id: escrituraId,
-            periodo_anio: anio,
-            periodo_mes: mes,
-            tipo_aviso: 'ordinario',
-            estatus: 'xml_generado',
-            archivo_xml_nombre: resultado.nombreArchivo,
-            monto_operacion_mxn: operacion.montoOperacionMxn,
-            monto_operacion_uma: dictamenActual.value?.monto_uma || 0,
-            detalles_json: { layout_version: '2.4', fecha_generacion: new Date().toISOString() },
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: 'escritura_id' }
-        )
-        .select()
-        .single();
-
-      if (!errUpsert && avisoGuardado) {
-        avisoActual.value = {
-          ...avisoActual.value,
-          ...avisoGuardado,
-        };
-      }
-
-      // Descargar en navegador
+      const enEscrituraActual = avisoActual.value?.escritura_id === escrituraId;
+      const avisoRegistrado = avisosPeriodo.value.find(aviso => aviso.escritura_id === escrituraId);
+      const esUrgente = enEscrituraActual
+        ? avisoActual.value?.tipo_aviso === '24_horas' || dictamenActual.value?.tipo_aviso === '24_horas'
+        : avisoRegistrado?.tipo_aviso === '24_horas';
+      const resultado = generarXmlAvisoIndividual(notariaDefecto, operacion, esUrgente ? '3' : '1');
+      const { data: avisoGuardado, error: errGuardado } = await supabase.rpc('fn_guardar_xml_aviso_sat', {
+        p_escritura_id: escrituraId,
+        p_archivo: resultado.nombreArchivo,
+        p_monto_uma: enEscrituraActual ? (dictamenActual.value?.monto_uma ?? 0) : (avisoRegistrado?.monto_operacion_uma ?? 0),
+        p_tipo_aviso: esUrgente ? '24_horas' : 'ordinario',
+      });
+      if (errGuardado) throw errGuardado;
+      if (!avisoGuardado) throw new Error('No se pudo guardar el aviso');
+      if (enEscrituraActual) avisoActual.value = { ...avisoActual.value, ...avisoGuardado };
       descargarArchivoXmlEnNavegador(resultado.nombreArchivo, resultado.contenidoXml);
 
       return resultado;
-    } catch (e: any) {
-      error.value = e.message || 'Error al generar layout XML';
+    } catch (e) {
+      informarError(e, 'Error al generar layout XML');
       throw e;
     } finally {
       guardando.value = false;
@@ -343,12 +353,10 @@ export function useAvisosSat(escrituraIdParam?: MaybeRef<string | undefined>) {
     error.value = null;
 
     try {
-      const { data: avisos, error: errAvisos } = await supabase
-        .from('v_avisos_sat_detalle')
-        .select('*')
-        .eq('periodo_anio', anio)
-        .eq('periodo_mes', mes)
-        .eq('tipo_aviso', 'ordinario');
+      const { data: avisos, error: errAvisos } = await supabase.rpc('fn_avisos_sat_para_xml_mensual', {
+        p_anio: anio,
+        p_mes: mes,
+      });
 
       if (errAvisos) throw errAvisos;
 
@@ -367,8 +375,8 @@ export function useAvisosSat(escrituraIdParam?: MaybeRef<string | undefined>) {
       descargarArchivoXmlEnNavegador(resultado.nombreArchivo, resultado.contenidoXml);
 
       return resultado;
-    } catch (e: any) {
-      error.value = e.message || 'Error al compilar paquete consolidado XML';
+    } catch (e) {
+      informarError(e, 'Error al compilar paquete consolidado XML');
       throw e;
     } finally {
       guardando.value = false;
@@ -392,31 +400,23 @@ export function useAvisosSat(escrituraIdParam?: MaybeRef<string | undefined>) {
 
       // Subir archivo PDF de acuse al bucket expedientes si se adjuntó
       if (archivoPdf) {
-        const extension = archivoPdf.name.split('.').pop() || 'pdf';
-        const rutaStorage = `avisos_sat/${new Date().getFullYear()}/${Date.now()}_acuse_${folioAcuse}.${extension}`;
-        
+        const rutaStorage = `avisos_sat/acuse/${avisoId}/${nombreAcusePdf()}`;
         const { error: errUpload } = await supabase.storage
           .from('expedientes')
-          .upload(rutaStorage, archivoPdf, { upsert: true });
-
-        if (!errUpload) {
-          archivoPdfUrl = rutaStorage;
+          .upload(rutaStorage, archivoPdf, { contentType: 'application/pdf' });
+        if (errUpload) {
+          await autorizar('ver');
+          throw errUpload;
         }
+        archivoPdfUrl = rutaStorage;
       }
 
-      // Actualizar registro en avisos_sat
-      const { data, error: errUpdate } = await supabase
-        .from('avisos_sat')
-        .update({
-          folio_acuse_sat: folioAcuse,
-          fecha_presentacion_sat: fechaPresentacion,
-          archivo_acuse_pdf_url: archivoPdfUrl,
-          estatus: 'presentado',
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', avisoId)
-        .select()
-        .single();
+      const { data, error: errUpdate } = await supabase.rpc('fn_registrar_acuse_aviso_sat', {
+        p_aviso_id: avisoId,
+        p_folio: folioAcuse,
+        p_fecha: fechaPresentacion,
+        p_archivo: archivoPdfUrl ?? null,
+      });
 
       if (errUpdate) throw errUpdate;
 
@@ -428,8 +428,8 @@ export function useAvisosSat(escrituraIdParam?: MaybeRef<string | undefined>) {
       }
 
       return data;
-    } catch (e: any) {
-      error.value = e.message || 'Error al registrar acuse SAT';
+    } catch (e) {
+      informarError(e, 'Error al registrar acuse SAT');
       throw e;
     } finally {
       guardando.value = false;
@@ -450,35 +450,28 @@ export function useAvisosSat(escrituraIdParam?: MaybeRef<string | undefined>) {
     error.value = null;
 
     try {
+      await autorizar('ceros');
       let archivoPdfUrl: string | undefined = undefined;
 
       if (archivoPdf) {
-        const rutaStorage = `avisos_sat/${anio}/ceros_${mes}_${Date.now()}.pdf`;
+        const rutaStorage = `avisos_sat/ceros/${anio}/${String(mes).padStart(2, '0')}/${nombreAcusePdf()}`;
         const { error: errUpload } = await supabase.storage
           .from('expedientes')
-          .upload(rutaStorage, archivoPdf, { upsert: true });
-        if (!errUpload) {
-          archivoPdfUrl = rutaStorage;
+          .upload(rutaStorage, archivoPdf, { contentType: 'application/pdf' });
+        if (errUpload) {
+          await autorizar('ceros');
+          throw errUpload;
         }
+        archivoPdfUrl = rutaStorage;
       }
 
-      const { data, error: errInsert } = await supabase
-        .from('avisos_sat')
-        .insert({
-          escritura_id: null,
-          periodo_anio: anio,
-          periodo_mes: mes,
-          tipo_aviso: 'ceros',
-          estatus: 'presentado',
-          folio_acuse_sat: folioAcuse,
-          fecha_presentacion_sat: fechaPresentacion,
-          archivo_acuse_pdf_url: archivoPdfUrl,
-          monto_operacion_mxn: 0,
-          monto_operacion_uma: 0,
-          detalles_json: { declaracion: 'Informe en ceros Art. 17 Fracc. XII LFPIORPI' },
-        })
-        .select()
-        .single();
+      const { data, error: errInsert } = await supabase.rpc('fn_declarar_ceros_sat', {
+        p_anio: anio,
+        p_mes: mes,
+        p_folio: folioAcuse,
+        p_fecha: fechaPresentacion,
+        p_archivo: archivoPdfUrl ?? null,
+      });
 
       if (errInsert) throw errInsert;
 
@@ -486,8 +479,8 @@ export function useAvisosSat(escrituraIdParam?: MaybeRef<string | undefined>) {
       await cargarAvisosPeriodo(anio, mes);
 
       return data;
-    } catch (e: any) {
-      error.value = e.message || 'Error al declarar informe en ceros';
+    } catch (e) {
+      informarError(e, 'Error al declarar informe en ceros');
       throw e;
     } finally {
       guardando.value = false;
@@ -497,13 +490,45 @@ export function useAvisosSat(escrituraIdParam?: MaybeRef<string | undefined>) {
   /**
    * Abre la Cédula Institucional en PDF para imprimir o guardar
    */
-  function emitirCedulaPdf(datos: DatosCedulaAvisoSat): void {
-    imprimirCedulaAvisoSat(datos, notariaDefecto);
+  async function emitirCedulaPdf(datos: DatosCedulaAvisoSat, escrituraId = unref(escrituraIdParam)): Promise<void> {
+    try {
+      await autorizar('ver', escrituraId);
+      imprimirCedulaAvisoSat(datos, notariaDefecto);
+    } catch (e) {
+      informarError(e, 'Error al emitir la cédula');
+    }
+  }
+
+  async function descargarXmlGuardado(nombre: string, contenido: string, escrituraId: string): Promise<void> {
+    try {
+      await autorizar('generar_xml', escrituraId);
+      descargarArchivoXmlEnNavegador(nombre, contenido);
+    } catch (e) {
+      informarError(e, 'Error al descargar el XML');
+    }
+  }
+
+  async function descargarAcusePdf(ruta: string, escrituraId: string): Promise<void> {
+    try {
+      await autorizar('ver', escrituraId);
+      const { data, error: err } = await supabase.storage.from('expedientes').download(ruta);
+      if (err) throw err;
+      if (!data) throw new Error('El archivo de acuse no está disponible');
+      const url = URL.createObjectURL(data);
+      const enlace = document.createElement('a');
+      enlace.href = url;
+      enlace.download = 'Acuse SAT.pdf';
+      enlace.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      informarError(e, 'Error al descargar el acuse');
+    }
   }
 
   return {
     avisoActual,
     dictamenActual,
+    senalLpb,
     avisosPeriodo,
     kpisPeriodo,
     cargando,
@@ -516,5 +541,7 @@ export function useAvisosSat(escrituraIdParam?: MaybeRef<string | undefined>) {
     registrarAcuseSat,
     declararInformeCeros,
     emitirCedulaPdf,
+    descargarXmlGuardado,
+    descargarAcusePdf,
   };
 }

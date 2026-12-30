@@ -100,7 +100,7 @@ async function guardarPermisos(): Promise<void> {
 
 <template>
   <div v-if="!loading && rol">
-    <h1 class="text-h5 mb-4">Editar rol: {{ rol.nombre }}</h1>
+    <h1 class="notaria-page-title notaria-weight-regular mb-4">Editar rol: {{ rol.nombre }}</h1>
 
     <v-alert v-if="errorMessage" type="error" variant="tonal" density="compact" class="mb-4">
       {{ errorMessage }}
@@ -118,7 +118,7 @@ async function guardarPermisos(): Promise<void> {
     </v-card>
 
     <v-card variant="outlined" class="pa-4">
-      <h2 class="text-subtitle-1 mb-2">Permisos</h2>
+      <h2 class="notaria-card-title notaria-weight-bold mb-2">Permisos</h2>
       <PermissionChecklist v-model="asignaciones" :permisos="permisos" />
       <v-btn color="primary" :loading="saving" @click="guardarPermisos">Guardar permisos</v-btn>
     </v-card>

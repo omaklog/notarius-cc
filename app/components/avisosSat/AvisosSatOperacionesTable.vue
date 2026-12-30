@@ -1,14 +1,14 @@
 <template>
-  <v-card variant="outlined" class="rounded-lg bg-surface border">
+  <v-card variant="outlined" class="notaria-table-card">
     <!-- Barra superior de filtros y búsqueda -->
-    <v-card-item class="py-3 px-4 border-b bg-grey-lighten-5">
+    <v-card-item class="py-3 px-4 border-b bg-surface-variant">
       <div class="d-flex flex-column flex-md-row align-start align-md-center justify-space-between ga-3">
         <!-- Filtros por Chips / Pestañas -->
-        <v-chip-group v-model="filtroSeleccionado" mandatory color="primary">
+        <v-chip-group v-model="filtroSeleccionado" mandatory color="primary" class="w-100">
           <v-chip value="todas" filter variant="tonal" size="small">
             Todas ({{ conteos.todas }})
           </v-chip>
-          <v-chip value="pendientes" filter variant="tonal" color="amber-darken-3" size="small">
+          <v-chip value="pendientes" filter variant="tonal" color="warning" size="small">
             Pendientes ({{ conteos.pendientes }})
           </v-chip>
           <v-chip value="presentadas" filter variant="tonal" color="success" size="small">
@@ -20,9 +20,10 @@
         </v-chip-group>
 
         <!-- Buscador contextual -->
-        <div style="min-width: 280px; max-width: 360px;" class="w-100 w-md-auto">
+        <div style="max-width: 360px;" class="w-100">
           <v-text-field
             v-model="busqueda"
+            aria-label="Buscar avisos SAT"
             placeholder="Buscar por instrumento, cliente o RFC..."
             density="compact"
             variant="outlined"
@@ -35,18 +36,23 @@
     </v-card-item>
 
     <!-- Tabla interactiva -->
-    <v-table density="comfortable" class="text-body-2">
+    <v-table
+      v-tabla-desplazable="'Operaciones y avisos SAT del periodo'"
+      class="notaria-table"
+      density="comfortable"
+      hover
+    >
       <thead>
-        <tr class="bg-grey-lighten-5">
-          <th class="text-left font-weight-bold" style="width: 120px;">Instrumento</th>
-          <th class="text-left font-weight-bold" style="width: 110px;">Fecha Firma</th>
-          <th class="text-left font-weight-bold">Acto Jurídico</th>
-          <th class="text-left font-weight-bold">Cliente / Comparecientes</th>
-          <th class="text-right font-weight-bold" style="width: 140px;">Monto MXN</th>
-          <th class="text-right font-weight-bold" style="width: 120px;">Monto UMAs</th>
-          <th class="text-center font-weight-bold" style="width: 150px;">Estatus Aviso</th>
-          <th class="text-left font-weight-bold" style="width: 160px;">Folio Acuse SAT</th>
-          <th class="text-center font-weight-bold" style="width: 130px;">Acciones</th>
+        <tr>
+          <th scope="col" class="text-left text-no-wrap" style="width: 120px;">Instrumento</th>
+          <th scope="col" class="text-left text-no-wrap" style="width: 110px;">Fecha Firma</th>
+          <th scope="col" class="text-left text-no-wrap">Acto Jurídico</th>
+          <th scope="col" class="text-left text-no-wrap">Cliente / Comparecientes</th>
+          <th scope="col" class="text-right text-no-wrap" style="width: 140px;">Monto MXN</th>
+          <th scope="col" class="text-right text-no-wrap" style="width: 120px;">Monto UMAs</th>
+          <th scope="col" class="text-center text-no-wrap" style="width: 150px;">Estatus Aviso</th>
+          <th scope="col" class="text-left text-no-wrap" style="width: 160px;">Folio Acuse SAT</th>
+          <th scope="col" class="text-center text-no-wrap" style="width: 130px;">Acciones</th>
         </tr>
       </thead>
       <tbody>
@@ -67,7 +73,7 @@
               </span>
             </div>
           </td>
-          <td class="text-caption text-grey-darken-2">
+          <td class="text-caption text-medium-emphasis text-no-wrap">
             {{ item.fecha_acto || item.created_at?.slice(0, 10) }}
           </td>
           <td>
@@ -81,10 +87,10 @@
               {{ item.cliente_principal || 'Partes del instrumento' }}
             </div>
           </td>
-          <td class="text-right font-mono font-weight-medium">
+          <td class="text-right text-no-wrap font-mono font-weight-medium">
             {{ formatearMonto(item.monto_operacion_mxn) }}
           </td>
-          <td class="text-right font-mono text-caption text-grey-darken-3">
+          <td class="text-right text-no-wrap font-mono text-caption text-medium-emphasis">
             {{ Number(item.monto_operacion_uma || 0).toLocaleString('es-MX', { maximumFractionDigits: 1 }) }}
           </td>
           <td class="text-center">
@@ -101,7 +107,7 @@
             <div v-if="item.folio_acuse_sat" class="font-mono text-caption font-weight-bold text-primary text-truncate">
               {{ item.folio_acuse_sat }}
             </div>
-            <span v-else class="text-caption text-grey">Sin acuse</span>
+            <span v-else class="text-caption text-medium-emphasis">Sin acuse</span>
           </td>
           <td class="text-center">
             <div class="d-flex align-center justify-center ga-1">
@@ -127,7 +133,7 @@
                 icon="mdi-check-decagram-outline"
                 variant="text"
                 size="small"
-                :color="item.estatus === 'presentado' ? 'success' : 'amber-darken-3'"
+                :color="item.estatus === 'presentado' ? 'success' : 'warning'"
                 title="Registrar Acuse SAT"
                 @click="$emit('registrar-acuse', item)"
               />
@@ -136,8 +142,8 @@
         </tr>
 
         <tr v-if="operacionesFiltradas.length === 0">
-          <td colspan="9" class="text-center py-8 text-grey">
-            <v-icon size="36" class="mb-2 text-grey-lighten-1">mdi-file-search-outline</v-icon>
+          <td colspan="9" class="text-center py-8 text-medium-emphasis">
+            <v-icon size="36" class="mb-2 text-medium-emphasis">mdi-file-search-outline</v-icon>
             <div>No se encontraron avisos con el filtro seleccionado.</div>
           </td>
         </tr>
@@ -148,6 +154,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import { vTablaDesplazable } from '~/directives/tablaDesplazable';
 import type { AvisoSatItem } from '~/types/avisosSat';
 
 const props = withDefaults(
@@ -210,7 +217,7 @@ function obtenerColorEstatus(estatus: string, tipoAviso?: string): string {
   if (tipoAviso === '24_horas') return 'error';
   if (estatus === 'presentado') return 'success';
   if (estatus === 'xml_generado') return 'primary';
-  return 'amber-darken-3';
+  return 'warning';
 }
 
 function obtenerEtiquetaEstatus(estatus: string, tipoAviso?: string): string {

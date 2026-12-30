@@ -1,6 +1,6 @@
 import { createError, defineEventHandler, readBody } from 'h3'
 import { serverSupabaseClient } from '#supabase/server'
-import type { CanalNotificacion, EstatusNotificacion } from '~/types/notificaciones'
+import { esCanalNotificacion, type CanalNotificacion } from '~/types/notificaciones'
 import { getNotificacionProvider } from '../../utils/notificaciones/provider'
 import { generarUrlWhatsAppWeb } from '../../../app/utils/interpoladorNotificaciones'
 
@@ -16,6 +16,13 @@ export default defineEventHandler(async (event) => {
     throw createError({
       statusCode: 400,
       statusMessage: 'Identificador de notificación no proporcionado.',
+    })
+  }
+
+  if (body.canal_alternativo !== undefined && !esCanalNotificacion(body.canal_alternativo)) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'Canal alternativo no admitido.',
     })
   }
 
@@ -43,7 +50,14 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const canalFinal: CanalNotificacion = body.canal_alternativo || notificacion.canal
+  if (!esCanalNotificacion(notificacion.canal)) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'Las notificaciones de canales históricos son solo de consulta.',
+    })
+  }
+
+  const canalFinal = body.canal_alternativo ?? notificacion.canal
   const intentosActualizados = (notificacion.intentos_envio || 1) + 1
 
   let whatsappWebUrl: string | undefined

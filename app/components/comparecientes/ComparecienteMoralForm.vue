@@ -169,12 +169,12 @@ defineExpose({ onSubmit })
 </script>
 
 <template>
-  <v-form @submit.prevent="onSubmit">
+  <v-form class="notaria-content--compliance" @submit.prevent="onSubmit">
     <!-- Sección 1: Datos Constitutivos y Mercantiles -->
     <div class="mb-4">
       <div class="d-flex align-center mb-2">
         <v-icon icon="mdi-domain" color="primary" class="mr-2" size="small" />
-        <span class="text-subtitle-2 font-weight-bold text-primary">
+        <span class="notaria-card-title notaria-card-title--compact notaria-weight-medium text-primary">
           1. Datos Constitutivos y Mercantiles
         </span>
       </div>
@@ -321,7 +321,7 @@ defineExpose({ onSubmit })
     <div class="mb-4">
       <div class="d-flex align-center mb-2">
         <v-icon icon="mdi-map-marker-outline" color="primary" class="mr-2" size="small" />
-        <span class="text-subtitle-2 font-weight-bold text-primary">2. Domicilio Fiscal</span>
+        <span class="notaria-card-title notaria-card-title--compact notaria-weight-medium text-primary">2. Domicilio Fiscal</span>
       </div>
       <v-divider class="mb-3" />
 
@@ -404,7 +404,7 @@ defineExpose({ onSubmit })
     <div class="mb-4">
       <div class="d-flex align-center mb-2">
         <v-icon icon="mdi-phone-outline" color="primary" class="mr-2" size="small" />
-        <span class="text-subtitle-2 font-weight-bold text-primary">3. Canales de Contacto</span>
+        <span class="notaria-card-title notaria-card-title--compact notaria-weight-medium text-primary">3. Canales de Contacto</span>
       </div>
       <v-divider class="mb-3" />
 

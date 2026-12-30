@@ -1,13 +1,12 @@
 <template>
   <v-dialog v-model="dialogVisible" max-width="540px" persistent>
     <v-card class="rounded-lg">
-      <v-toolbar color="primary" density="compact" class="px-2">
-        <v-icon class="mr-2">mdi-file-document-check-outline</v-icon>
-        <v-toolbar-title class="text-subtitle-1 font-weight-bold">
-          Declarar Informe Mensual en Ceros (SAT SPPLD)
-        </v-toolbar-title>
-        <v-btn icon="mdi-close" variant="text" size="small" @click="dialogVisible = false" />
-      </v-toolbar>
+      <NotariaModalHeader
+        title="Declarar Informe Mensual en Ceros (SAT SPPLD)"
+        icon="mdi-file-document-check-outline"
+        closable
+        @close="dialogVisible = false"
+      />
 
       <v-card-text class="pa-4">
         <v-alert
@@ -79,6 +78,7 @@
 </template>
 
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { ref, computed, watch } from 'vue';
 
 const props = defineProps<{

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { ref, computed, watch } from 'vue'
 import type { HonorariosPartida } from '~/types/honorarios'
 import { useHonorariosCalculos } from '~/composables/useHonorariosCalculos'
@@ -74,14 +75,12 @@ function onGuardar() {
 <template>
   <v-dialog :model-value="modelValue" max-width="600" persistent @update:model-value="emit('update:modelValue', $event)">
     <v-card class="rounded-lg">
-      <v-toolbar color="primary" density="compact" dark class="px-4">
-        <v-icon icon="mdi-receipt-text-outline" class="mr-2" />
-        <v-toolbar-title class="text-subtitle-1 font-weight-bold">
-          {{ partidaAEditar ? 'Editar Partida de Cobro' : 'Agregar Partida de Cotización' }}
-        </v-toolbar-title>
-        <v-spacer />
-        <v-btn icon="mdi-close" variant="text" size="small" @click="cerrar" />
-      </v-toolbar>
+      <NotariaModalHeader
+        :title="partidaAEditar ? 'Editar Partida de Cobro' : 'Agregar Partida de Cotización'"
+        icon="mdi-receipt-text-outline"
+        closable
+        @close="cerrar"
+      />
 
       <v-card-text class="pa-5">
         <v-form v-model="valid" @submit.prevent="onGuardar">

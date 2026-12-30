@@ -38,7 +38,7 @@ export class MockNotificacionProvider implements NotificacionProvider {
     const idExterno = `mock-msg-${Date.now()}-${Math.floor(Math.random() * 1000)}`
 
     // WhatsApp Web se marca inicialmente como 'enviado' para que el usuario abra la ventana
-    // Correo y SMS simulados se marcan como 'entregado'
+    // El correo simulado se marca como 'entregado'
     const estatus: EstatusNotificacion = input.canal === 'whatsapp' ? 'enviado' : 'entregado'
 
     return {

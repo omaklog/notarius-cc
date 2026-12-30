@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { useReportesNotariales } from '~/composables/useReportesNotariales'
+import type { VolumenIndiceCard } from '~/types/reportes'
 
 const mockEscrituras = [
   {
@@ -8,21 +9,15 @@ const mockEscrituras = [
     anio: 2026,
     volumen: 5,
     estatus: 'protocolizada',
-    created_at: '2026-09-01T10:00:00Z',
+    created_at: '2026-09-02T10:00:00Z',
     fecha_celebracion: '2026-09-15',
     responsable_id: 'user-redactor-1',
     acto_juridico_id: 'acto-compraventa',
-    pagina_inicial: 1,
-    pagina_final: 10,
-    profiles: { id: 'user-redactor-1', nombre: 'Lic. Fernando García' },
+    redactor: { nombre_completo: 'Lic. Fernando García' },
     actos_juridicos: { id: 'acto-compraventa', nombre: 'COMPRAVENTA' },
-    tramites: [
-      { id: 't-1', estatus: 'concluido' },
-      { id: 't-2', estatus: 'en_proceso' },
-    ],
-    escritura_comparecientes: [
-      { rol: 'enajenante', comparecientes: { nombre: 'Juan Pérez' } },
-      { rol: 'adquiriente', comparecientes: { nombre: 'María López' } },
+    tramites_escritura: [
+      { id: 't-1', estado: 'concluido_favorable' },
+      { id: 't-2', estado: 'en_proceso' },
     ],
   },
   {
@@ -35,14 +30,11 @@ const mockEscrituras = [
     fecha_celebracion: null,
     responsable_id: 'user-redactor-1',
     acto_juridico_id: 'acto-compraventa',
-    pagina_inicial: null,
-    pagina_final: null,
-    profiles: { id: 'user-redactor-1', nombre: 'Lic. Fernando García' },
+    redactor: { nombre_completo: 'Lic. Fernando García' },
     actos_juridicos: { id: 'acto-compraventa', nombre: 'COMPRAVENTA' },
-    tramites: [
-      { id: 't-3', estatus: 'en_proceso' },
+    tramites_escritura: [
+      { id: 't-3', estado: 'en_proceso' },
     ],
-    escritura_comparecientes: [],
   },
   {
     id: 'esc-3',
@@ -54,39 +46,40 @@ const mockEscrituras = [
     fecha_celebracion: null,
     responsable_id: 'user-redactor-2',
     acto_juridico_id: 'acto-donacion',
-    pagina_inicial: 21,
-    pagina_final: 25,
-    profiles: { id: 'user-redactor-2', nombre: 'Lic. Sofía Morales' },
+    redactor: { nombre_completo: 'Lic. Sofía Morales' },
     actos_juridicos: { id: 'acto-donacion', nombre: 'DONACION' },
-    tramites: [],
-    escritura_comparecientes: [],
+    tramites_escritura: [],
   },
 ]
 
 const mockFrom = vi.fn()
+const mockRpc = vi.fn()
 
-function createBuilder(data: any) {
-  const p: any = Promise.resolve({ data, error: null })
-  p.select = vi.fn().mockReturnValue(p)
-  p.order = vi.fn().mockReturnValue(p)
-  p.eq = vi.fn().mockReturnValue(p)
-  p.update = vi.fn().mockReturnValue(p)
-  return p
+function simularConsultas(escrituras: typeof mockEscrituras, volumenes: VolumenIndiceCard[]) {
+  const range = vi.fn((desde: number, hasta: number) => ({
+    data: volumenes.slice(desde, hasta + 1), error: null,
+  }))
+  mockFrom.mockImplementation((tabla: string) => {
+    if (tabla === 'escrituras') {
+      return { select: () => ({ order: () => ({ data: escrituras, error: null }) }) }
+    }
+    if (tabla === 'v_volumenes_indices') {
+      return { select: () => ({ order: () => ({ range }) }) }
+    }
+    throw new Error(`Consulta inesperada a ${tabla}`)
+  })
+  return range
 }
 
 vi.mock('#imports', () => ({
-  useSupabaseClient: () => ({
-    from: mockFrom,
-  }),
+  useSupabaseClient: () => ({ from: mockFrom, rpc: mockRpc }),
 }))
 
 describe('useReportesNotariales', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-
-    mockFrom.mockImplementation((table: string) => {
-      return createBuilder(mockEscrituras)
-    })
+    mockRpc.mockResolvedValue({ data: false, error: null })
+    simularConsultas(mockEscrituras, [])
   })
 
   it('inicializa con el periodo del mes actual', () => {
@@ -130,7 +123,7 @@ describe('useReportesNotariales', () => {
     await cargarReporteGeneral()
 
     expect(escriturasGeneral.value.length).toBe(3)
-    // esc-1 tiene 1 liberado (concluido) y 1 asignado (en_proceso)
+    // esc-1 tiene 1 liberado (concluido_favorable) y 1 asignado (en_proceso)
     const esc1 = escriturasGeneral.value.find((e) => e.instrumento === 101)
     expect(esc1).toBeDefined()
     expect(esc1?.tramites_liberados).toBe(1)
@@ -142,27 +135,48 @@ describe('useReportesNotariales', () => {
     expect(escriturasFiltradasGeneral.value[0].instrumento).toBe(101)
   })
 
-  it('calcula estado de completitud de foliado por volumen en cargarVolumenes', async () => {
-    const { cargarVolumenes, volumenes } = useReportesNotariales()
+  it('carga todas las páginas de índices con los totales de foliado de la vista', async () => {
+    const indices = Array.from({ length: 501 }, (_, i) => ({
+      volumen: 501 - i,
+      anios: [2026],
+      instrumento_desde: 1001 - i * 2,
+      instrumento_hasta: 1002 - i * 2,
+      total_escrituras: 2,
+      escrituras_foliadas: i === 0 ? 1 : 2,
+      cerrado: i !== 0,
+      version: 1,
+    }))
+    const range = simularConsultas([], indices)
+    mockRpc.mockResolvedValueOnce({ data: true, error: null })
+    const { cargarVolumenes, volumenes, errorVolumenes, puedeGestionarVolumenes } = useReportesNotariales()
 
     await cargarVolumenes()
 
-    // Volumen 5 tiene 2 escrituras: esc-1 con folios (1-10) y esc-2 sin folios (null). Foliado incompleto.
-    // Volumen 6 tiene 1 escritura: esc-3 con folios (21-25). Foliado completo.
-    const vol5 = volumenes.value.find((v) => v.volumen === 5)
-    const vol6 = volumenes.value.find((v) => v.volumen === 6)
+    expect(errorVolumenes.value).toBe('')
+    expect(mockRpc).toHaveBeenCalledWith('fn_puede_gestionar_estado_volumen')
+    expect(puedeGestionarVolumenes.value).toBe(true)
+    expect(range.mock.calls).toEqual([[0, 499], [500, 999]])
+    expect(volumenes.value).toEqual(indices)
+  })
 
-    expect(vol5).toBeDefined()
-    expect(vol5?.total_escrituras).toBe(2)
-    expect(vol5?.escrituras_foliadas).toBe(1)
-    expect(vol5?.escrituras_pendientes).toBe(1)
-    expect(vol5?.foliado_completo).toBe(false)
+  it('muestra indicadores en cero y listas vacías sin escrituras ni volúmenes', async () => {
+    simularConsultas([], [])
+    const reporte = useReportesNotariales()
+    await reporte.cargarDashboard()
+    await reporte.cargarReporteGeneral()
+    await reporte.cargarVolumenes()
 
-    expect(vol6).toBeDefined()
-    expect(vol6?.total_escrituras).toBe(1)
-    expect(vol6?.escrituras_foliadas).toBe(1)
-    expect(vol6?.escrituras_pendientes).toBe(0)
-    expect(vol6?.foliado_completo).toBe(true)
+    expect(mockFrom.mock.calls).toEqual([['escrituras'], ['escrituras'], ['v_volumenes_indices']])
+    expect(reporte.error.value).toBeNull()
+    expect(reporte.errorVolumenes.value).toBe('')
+    expect(reporte.puedeGestionarVolumenes.value).toBe(false)
+    expect(reporte.kpisMes.value).toEqual({
+      total_abiertas_mes: 0, total_firmadas_mes: 0, total_en_tramite: 0, total_canceladas: 0,
+    })
+    expect(reporte.cargaRedactores.value).toEqual([])
+    expect(reporte.topActos.value).toEqual([])
+    expect(reporte.escriturasGeneral.value).toEqual([])
+    expect(reporte.volumenes.value).toEqual([])
   })
 
   it('valida que la página final no sea menor a la página inicial al actualizar foliado', async () => {

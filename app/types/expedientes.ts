@@ -2,7 +2,8 @@ export type CategoriaDocumental =
   | "inmueble"
   | "compareciente"
   | "fiscal"
-  | "interno";
+  | "interno"
+  | "otro";
 
 export type TipoDocumentoExhibido =
   | "original"
@@ -102,6 +103,7 @@ export interface ExpedienteItemConsolidado {
   origen_documento: "escritura" | "compareciente";
   compareciente_id?: string | null;
   compareciente_nombre?: string | null;
+  puede_eliminar?: boolean;
 }
 
 export interface ExpedienteDispensa {

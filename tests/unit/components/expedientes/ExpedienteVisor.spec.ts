@@ -40,7 +40,7 @@ const mockDocSimple: ExpedienteItemConsolidado = {
   compareciente_nombre: "María Morales Gómez",
 };
 
-const mockObtenerUrlFirmada = vi.fn().mockResolvedValue("blob:http://localhost:3000/mock-pdf");
+const mockObtenerUrlFirmada = vi.fn().mockResolvedValue("about:blank");
 
 vi.mock("~/composables/useExpedienteDocumentos", () => ({
   useExpedienteDocumentos: () => ({
@@ -53,9 +53,9 @@ describe("ExpedienteVisorModal.vue", () => {
     vi.clearAllMocks();
   });
 
-  it("muestra datos del documento y banner de cotejo si está cotejado contra original", async () => {
+  it("muestra el nombre y el cotejo histórico cuando existe", async () => {
     const vuetify = createTestVuetify();
-    mount(ExpedienteVisorModal, {
+    const wrapper = mount(ExpedienteVisorModal, {
       props: {
         modelValue: true,
         documento: mockDocCotejado,
@@ -65,13 +65,14 @@ describe("ExpedienteVisorModal.vue", () => {
     await flushPromises();
 
     expect(document.body.textContent).toContain("titulo_propiedad_123.pdf");
-    expect(document.body.textContent).toContain("DOCUMENTO COTEJADO CONTRA ORIGINAL EXHIBIDO");
+    expect(document.body.textContent).toContain("Cotejo registrado · original");
     expect(document.body.textContent).toContain("Lic. Carlos Trejo");
+    wrapper.unmount();
   });
 
   it("renderiza iframe para documentos PDF", async () => {
     const vuetify = createTestVuetify();
-    mount(ExpedienteVisorModal, {
+    const wrapper = mount(ExpedienteVisorModal, {
       props: {
         modelValue: true,
         documento: mockDocCotejado,
@@ -82,12 +83,71 @@ describe("ExpedienteVisorModal.vue", () => {
 
     const iframe = document.body.querySelector("iframe");
     expect(iframe).not.toBeNull();
-    expect(iframe?.getAttribute("src")).toBe("blob:http://localhost:3000/mock-pdf");
+    expect(iframe?.getAttribute("src")).toBe("about:blank");
+    expect(document.body.querySelector('[aria-label="Zoom de la imagen"]')).toBeNull();
+    wrapper.unmount();
+  });
+
+  it("muestra un grupo de zoom para la imagen y permite volver al ajuste inicial", async () => {
+    const wrapper = mount(ExpedienteVisorModal, {
+      props: { modelValue: true, documento: mockDocSimple },
+      global: { plugins: [createTestVuetify()] },
+    });
+    await flushPromises();
+
+    const zoom = document.body.querySelector('[aria-label="Zoom de la imagen"]')!;
+    zoom.querySelector<HTMLButtonElement>('[aria-label="Ampliar zoom"]')!.click();
+    await flushPromises();
+    expect(zoom.textContent).toContain("125%");
+
+    zoom.querySelector<HTMLButtonElement>('[title="Restablecer zoom"]')!.click();
+    await flushPromises();
+    expect(zoom.textContent).toContain("100%");
+    wrapper.unmount();
+  });
+
+  it("permite descargar aunque la vista previa no esté disponible", async () => {
+    mockObtenerUrlFirmada.mockResolvedValueOnce("");
+    const wrapper = mount(ExpedienteVisorModal, {
+      props: { modelValue: true, documento: mockDocSimple },
+      global: { plugins: [createTestVuetify()] },
+    });
+    await flushPromises();
+
+    const dialogo = [...document.body.querySelectorAll('[role="dialog"]')]
+      .find((dialog) => dialog.textContent?.includes(mockDocSimple.archivo_nombre))!;
+    expect(dialogo.textContent).toContain("Vista previa no disponible");
+    const descarga = [...dialogo.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Descargar")!;
+    expect(descarga.disabled).toBe(false);
+    descarga.click();
+    expect(wrapper.emitted("descargar-documento")).toEqual([[mockDocSimple]]);
+    expect(wrapper.emitted("update:modelValue")).toBeUndefined();
+    wrapper.unmount();
+  });
+
+  it("ofrece la descarga de un documento de Word sin tratarlo como imagen", async () => {
+    const documento = {
+      ...mockDocSimple,
+      archivo_nombre: "Contrato.docx",
+      mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    };
+    const wrapper = mount(ExpedienteVisorModal, {
+      props: { modelValue: true, documento },
+      global: { plugins: [createTestVuetify()] },
+    });
+    await flushPromises();
+
+    const dialogo = document.body.querySelector('[role="dialog"]')!;
+    expect(dialogo.textContent).toContain("Contrato.docx");
+    expect(dialogo.querySelector("img")).toBeNull();
+    expect(dialogo.querySelector('button[aria-label="Descargar"]')).not.toBeNull();
+    expect(mockObtenerUrlFirmada).not.toHaveBeenCalled();
+    wrapper.unmount();
   });
 });
 
 describe("ExpedienteDocumentosTable.vue", () => {
-  it("renderiza documentos con badges de origen e insignias de cotejo notarial", () => {
+  it("renderiza los archivos y su origen sin mostrar una columna de cotejo", () => {
     const vuetify = createTestVuetify();
     const wrapper = mount(ExpedienteDocumentosTable, {
       props: {
@@ -98,11 +158,10 @@ describe("ExpedienteDocumentosTable.vue", () => {
 
     expect(wrapper.text()).toContain("titulo_propiedad_123.pdf");
     expect(wrapper.text()).toContain("Instrumento Notarial");
-    expect(wrapper.text()).toContain("Cotejado (original)");
 
     expect(wrapper.text()).toContain("ine_anverso.jpg");
     expect(wrapper.text()).toContain("María Morales Gómez");
-    expect(wrapper.text()).toContain("Copia simple");
+    expect(wrapper.text()).not.toMatch(/Cotejo|Copia simple/);
   });
 
   it("permite selección múltiple de documentos", async () => {
@@ -115,6 +174,6 @@ describe("ExpedienteDocumentosTable.vue", () => {
       global: { plugins: [vuetify] },
     });
 
-    expect(wrapper.text()).toContain("1 seleccionados");
+    expect(wrapper.text()).toContain("1 en selección");
   });
 });

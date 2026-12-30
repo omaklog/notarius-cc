@@ -1,4 +1,11 @@
-export type CanalNotificacion = 'correo' | 'whatsapp' | 'sms'
+export const CANALES_NOTIFICACION = ['whatsapp', 'correo'] as const
+
+export type CanalNotificacion = typeof CANALES_NOTIFICACION[number]
+export type CanalBitacoraNotificacion = CanalNotificacion | 'sms'
+
+export function esCanalNotificacion(canal: unknown): canal is CanalNotificacion {
+  return CANALES_NOTIFICACION.some(activo => activo === canal)
+}
 
 export type EstatusNotificacion = 'pendiente' | 'enviado' | 'entregado' | 'leido' | 'fallido'
 
@@ -49,7 +56,7 @@ export interface NotificacionBitacoraItem {
   plantilla_id?: string | null
   escritura_id?: string | null
   compareciente_id?: string | null
-  canal: CanalNotificacion
+  canal: CanalBitacoraNotificacion
   destinatario_nombre: string
   destinatario_contacto: string
   asunto?: string | null
@@ -78,7 +85,6 @@ export interface NotificacionesKpis {
   tasa_entrega_porcentaje: number
   total_whatsapp: number
   total_correo: number
-  total_sms: number
   total_fallidos: number
   pendientes_reintento: number
 }

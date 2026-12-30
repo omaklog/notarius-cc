@@ -6,7 +6,6 @@ import {
   getEstadoOrdenLabel,
   getEstadoOrdenColor,
   getMetodoPagoLabel,
-  getQuienCubreLabel,
 } from '~/utils/ordenesPagoUtils'
 
 describe('ordenesPagoUtils', () => {
@@ -93,11 +92,9 @@ describe('ordenesPagoUtils', () => {
       expect(getEstadoOrdenColor('pagado')).toBe('success')
     })
 
-    it('asigna etiquetas a métodos de pago y procedencia de fondos', () => {
+    it('asigna etiquetas a métodos de pago', () => {
       expect(getMetodoPagoLabel('transferencia_spei')).toBe('Transferencia SPEI')
       expect(getMetodoPagoLabel('cheque_caja')).toBe('Cheque de Caja')
-      expect(getQuienCubreLabel('adquirente')).toBe('Adquirente / Comprador')
-      expect(getQuienCubreLabel('notaria_fondo_revolvente')).toBe('Notaría (Fondo Revolvente)')
     })
   })
 })

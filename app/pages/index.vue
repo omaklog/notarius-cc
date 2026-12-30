@@ -1,7 +1,7 @@
 <template>
   <div>
-    <h1 class="text-h5 mb-2">Inicio</h1>
-    <p class="text-body-2 text-medium-emphasis">
+    <h1 class="notaria-page-title notaria-page-title--display notaria-weight-regular mb-2">Inicio</h1>
+    <p class="notaria-lead">
       Selecciona un módulo en el menú lateral para comenzar.
     </p>
   </div>

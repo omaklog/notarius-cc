@@ -1,9 +1,10 @@
 <template>
   <div class="avisos-tab">
+    <EscrituraTabHeader title="Avisos SAT / UIF" description="Consulta el dictamen, los vencimientos y el acuse del aviso de este instrumento." />
     <!-- Estado de carga -->
     <v-card v-if="cargando" variant="outlined" class="pa-8 text-center rounded-lg bg-surface">
       <v-progress-circular indeterminate color="primary" size="48" class="mb-3" />
-      <div class="text-body-2 text-grey-darken-1 font-weight-medium">
+      <div class="text-body-2 text-medium-emphasis font-weight-medium">
         Evaluando dictamen normativo y consultando avisos SAT...
       </div>
     </v-card>
@@ -53,7 +54,7 @@
                 </v-chip>
                 <v-chip
                   v-else-if="dictamenActual?.requiere_aviso"
-                  color="amber-darken-3"
+                  color="warning"
                   size="small"
                   variant="tonal"
                   class="font-weight-bold"
@@ -61,7 +62,7 @@
                   Pendiente de Envío
                 </v-chip>
                 <v-chip
-                  v-else
+                  v-else-if="senalLpb !== 'pendiente_evaluacion'"
                   color="grey"
                   size="small"
                   variant="tonal"
@@ -69,19 +70,22 @@
                 >
                   Exento
                 </v-chip>
+                <v-chip v-if="senalLpb === 'pendiente_evaluacion'" color="warning" size="small" variant="tonal">
+                  Pendiente de evaluación LPB
+                </v-chip>
               </div>
-              <div class="text-body-2 text-grey-darken-2 mt-1">
-                {{ dictamenActual?.mensaje_diagnostico || 'Evaluación de actividad vulnerable conforme al Art. 17 Fracc. XII LFPIORPI.' }}
+              <div class="text-body-2 text-medium-emphasis mt-1">
+                {{ mensajeDictamen }}
               </div>
             </div>
           </div>
 
           <!-- Botones de Acción Primaria -->
-          <div class="d-flex align-center flex-wrap ga-2 w-100 w-md-auto justify-end">
+          <div class="d-flex align-center flex-wrap ga-2 justify-md-end">
             <v-btn
               v-if="dictamenActual?.requiere_aviso"
               color="primary"
-              variant="elevated"
+              variant="flat"
               prepend-icon="mdi-xml"
               size="default"
               class="text-none font-weight-bold"
@@ -104,8 +108,8 @@
 
             <v-btn
               v-if="dictamenActual?.requiere_aviso"
-              variant="tonal"
-              color="amber-darken-3"
+              variant="outlined"
+              color="primary"
               prepend-icon="mdi-check-decagram-outline"
               size="default"
               class="text-none font-weight-medium"
@@ -130,21 +134,21 @@
       <v-row dense class="mb-4">
         <!-- Tarjeta Izquierda: Dictamen PLD y Umbrales en UMA -->
         <v-col cols="12" md="6">
-          <v-card variant="outlined" class="rounded-lg h-100 bg-surface border">
-            <v-card-item class="py-3 px-4 border-b bg-grey-lighten-5">
+          <v-card variant="outlined" class="escritura-tab-card h-100">
+            <v-card-item class="py-3 px-4 border-b bg-surface-variant">
               <div class="d-flex align-center">
                 <v-icon color="primary" class="mr-2">mdi-scale-balance</v-icon>
-                <span class="text-subtitle-2 font-weight-bold text-primary">
+                <span class="notaria-card-title notaria-weight-bold text-primary">
                   Dictamen PLD y Cálculo de Umbrales en UMA
                 </span>
               </div>
             </v-card-item>
             <v-card-text class="pa-4">
               <div class="mb-3">
-                <div class="text-caption text-grey-darken-1">Acto Jurídico Formalizado:</div>
-                <div class="text-body-2 font-weight-bold text-grey-darken-3">
+                <div class="text-caption text-medium-emphasis">Acto Jurídico Formalizado:</div>
+                <div class="text-body-2 font-weight-bold text-medium-emphasis">
                   {{ avisoActual?.acto_juridico_nombre || 'Compraventa de Inmueble' }}
-                  <span class="text-caption font-weight-regular text-grey">
+                  <span class="text-caption font-weight-regular text-medium-emphasis">
                     ({{ avisoActual?.es_actividad_vulnerable ? 'Actividad Vulnerable Art. 17 Fracc. XII' : 'No Vulnerable' }})
                   </span>
                 </div>
@@ -152,37 +156,37 @@
 
               <v-row dense class="mb-2">
                 <v-col cols="6">
-                  <div class="text-caption text-grey-darken-1">Monto de la Operación:</div>
+                  <div class="text-caption text-medium-emphasis">Monto de la Operación:</div>
                   <div class="text-subtitle-2 font-mono font-weight-bold text-primary">
                     {{ formatearMontoMxn(avisoActual?.monto_operacion_mxn || 0) }}
                   </div>
                 </v-col>
                 <v-col cols="6">
-                  <div class="text-caption text-grey-darken-1">UMA Vigente a la Fecha del Acto:</div>
+                  <div class="text-caption text-medium-emphasis">UMA Vigente a la Fecha del Acto:</div>
                   <div class="text-subtitle-2 font-mono font-weight-bold">
                     $ {{ (dictamenActual?.uma_vigente || 108.57).toFixed(2) }} MXN
                   </div>
                 </v-col>
               </v-row>
 
-              <div class="bg-grey-lighten-5 rounded p-3 pa-3 border mb-3">
+              <div class="bg-surface-variant rounded p-3 pa-3 border mb-3">
                 <div class="d-flex justify-space-between align-center mb-1">
-                  <span class="text-caption font-weight-medium text-grey-darken-2">Equivalente en UMAs:</span>
-                  <span class="text-subtitle-2 font-mono font-weight-bold" :class="dictamenActual?.excede_umbral ? 'text-amber-darken-3' : 'text-success'">
+                  <span class="text-caption font-weight-medium text-medium-emphasis">Equivalente en UMAs:</span>
+                  <span class="text-subtitle-2 font-mono font-weight-bold" :class="dictamenActual?.excede_umbral ? 'text-warning' : 'text-success'">
                     {{ (dictamenActual?.monto_uma || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 }) }} UMAs
                   </span>
                 </div>
                 <div class="d-flex justify-space-between align-center mb-2">
-                  <span class="text-caption text-grey">Umbral Legal de Aviso:</span>
-                  <span class="text-caption font-mono text-grey-darken-2">16,050.00 UMAs</span>
+                  <span class="text-caption text-medium-emphasis">Umbral Legal de Aviso:</span>
+                  <span class="text-caption font-mono text-medium-emphasis">16,050.00 UMAs</span>
                 </div>
                 <v-progress-linear
                   :model-value="porcentajeUmbral"
-                  :color="dictamenActual?.excede_umbral ? 'amber-darken-3' : 'success'"
+                  :color="dictamenActual?.excede_umbral ? 'warning' : 'success'"
                   height="8"
                   rounded
                 />
-                <div class="text-caption text-right text-grey mt-1">
+                <div class="text-caption text-right text-medium-emphasis mt-1">
                   {{ dictamenActual?.excede_umbral ? `Supera el umbral por ${((dictamenActual?.monto_uma || 0) - 16050).toLocaleString('es-MX', { maximumFractionDigits: 2 })} UMAs` : 'Dentro del margen exento' }}
                 </div>
               </div>
@@ -192,11 +196,11 @@
 
         <!-- Tarjeta Derecha: Indicador de Vencimiento Legal Inteligente -->
         <v-col cols="12" md="6">
-          <v-card variant="outlined" class="rounded-lg h-100 bg-surface border">
-            <v-card-item class="py-3 px-4 border-b bg-grey-lighten-5">
+          <v-card variant="outlined" class="escritura-tab-card h-100">
+            <v-card-item class="py-3 px-4 border-b bg-surface-variant">
               <div class="d-flex align-center">
                 <v-icon color="primary" class="mr-2">mdi-calendar-clock</v-icon>
-                <span class="text-subtitle-2 font-weight-bold text-primary">
+                <span class="notaria-card-title notaria-weight-bold text-primary">
                   Indicador de Vencimiento Legal Inteligente
                 </span>
               </div>
@@ -204,13 +208,13 @@
             <v-card-text class="pa-4">
               <v-row dense class="mb-3">
                 <v-col cols="12" sm="6">
-                  <div class="text-caption text-grey-darken-1">Fecha Límite Base:</div>
+                  <div class="text-caption text-medium-emphasis">Fecha Límite Base:</div>
                   <div class="text-body-2 font-weight-medium">
                     {{ fechaLimiteInfo.fecha_limite_base }} (Día 17)
                   </div>
                 </v-col>
                 <v-col cols="12" sm="6">
-                  <div class="text-caption text-grey-darken-1">Prórroga por 6° Dígito RFC:</div>
+                  <div class="text-caption text-medium-emphasis">Prórroga por 6° Dígito RFC:</div>
                   <div class="text-body-2 font-weight-bold text-primary">
                     +{{ fechaLimiteInfo.dias_prorroga_rfc }} días hábiles (RMF)
                   </div>
@@ -218,21 +222,21 @@
               </v-row>
 
               <div class="pa-3 rounded border mb-3" :class="fechaLimiteBoxClass">
-                <div class="text-caption text-grey-darken-1">Fecha Límite Legal Efectiva:</div>
+                <div class="text-caption text-medium-emphasis">Fecha Límite Legal Efectiva:</div>
                 <div class="text-h6 font-weight-bold" :class="fechaLimiteTextoClass">
                   {{ fechaLimiteInfo.fecha_limite_efectiva }}
                 </div>
                 <div class="d-flex align-center mt-1">
-                  <v-icon size="16" :color="fechaLimiteInfo.semaforo_urgencia" class="mr-1">
+                  <v-icon size="16" :color="fechaLimiteColor" class="mr-1">
                     {{ fechaLimiteInfo.semaforo_urgencia === 'rojo' ? 'mdi-alert-octagon' : (fechaLimiteInfo.semaforo_urgencia === 'amarillo' ? 'mdi-clock-alert' : 'mdi-clock-check') }}
                   </v-icon>
-                  <span class="text-caption font-weight-bold" :class="`text-${fechaLimiteInfo.semaforo_urgencia}`">
+                  <span class="text-caption font-weight-bold" :class="fechaLimiteTextoClass">
                     {{ fechaLimiteInfo.texto_tiempo_restante }}
                   </span>
                 </div>
               </div>
 
-              <div class="text-caption text-grey">
+              <div class="text-caption text-medium-emphasis">
                 <v-icon size="14">mdi-information-outline</v-icon>
                 Conforme al Art. 17 LFPIORPI y el CFF, la presentación extemporánea genera multas de 200 a 2,000 UMAs.
               </div>
@@ -252,7 +256,7 @@
       <v-card
         variant="outlined"
         class="rounded-lg pa-4 border"
-        :class="avisoActual?.estatus === 'presentado' ? 'bg-green-lighten-5 border-success' : 'bg-grey-lighten-5'"
+        :class="avisoActual?.estatus === 'presentado' ? 'bg-surface-variant border-success' : 'bg-surface-variant'"
       >
         <div class="d-flex flex-column flex-sm-row align-start align-sm-center justify-space-between ga-3">
           <div class="d-flex align-center ga-3">
@@ -263,20 +267,20 @@
               {{ avisoActual?.estatus === 'presentado' ? 'mdi-certificate' : 'mdi-file-clock-outline' }}
             </v-icon>
             <div>
-              <div class="text-subtitle-2 font-weight-bold" :class="avisoActual?.estatus === 'presentado' ? 'text-success' : 'text-grey-darken-3'">
+              <div class="text-subtitle-2 font-weight-bold" :class="avisoActual?.estatus === 'presentado' ? 'text-success' : 'text-medium-emphasis'">
                 {{ avisoActual?.estatus === 'presentado' ? 'Acuse Oficial de Aceptación SAT Registrado' : 'Aviso Pendiente de Carga en el Portal SPPLD' }}
               </div>
               <div v-if="avisoActual?.folio_acuse_sat" class="text-caption font-mono mt-1">
                 <strong>Folio de Aceptación:</strong> {{ avisoActual.folio_acuse_sat }}
                 <span v-if="avisoActual.fecha_presentacion_sat"> · Fecha: {{ avisoActual.fecha_presentacion_sat }}</span>
               </div>
-              <div v-else class="text-caption text-grey">
+              <div v-else class="text-caption text-medium-emphasis">
                 Una vez cargado el archivo XML en el portal SPPLD, registre el folio de aceptación emitido por el SAT para cumplir con el expediente inmutable.
               </div>
             </div>
           </div>
 
-          <div class="d-flex ga-2">
+          <div class="d-flex flex-wrap ga-2">
             <v-btn
               v-if="avisoActual?.archivo_acuse_pdf_url"
               variant="outlined"
@@ -322,13 +326,13 @@
 </template>
 
 <script setup lang="ts">
+import EscrituraTabHeader from '~/components/escrituras/EscrituraTabHeader.vue'
 import { ref, computed, onMounted } from 'vue';
 import { useAvisosSat } from '~/composables/useAvisosSat';
 import { useAvisosSatCalculos } from '~/composables/useAvisosSatCalculos';
 import AvisosSatCedulaPreview from '~/components/avisosSat/AvisosSatCedulaPreview.vue';
 import AvisosSatRegistrarAcuseModal from '~/components/avisosSat/modal/AvisosSatRegistrarAcuseModal.vue';
 import AvisosSatXmlPreviewModal from '~/components/avisosSat/modal/AvisosSatXmlPreviewModal.vue';
-import { descargarArchivoXmlEnNavegador } from '~/utils/xmlGeneradorAvisosSat';
 
 const props = defineProps<{
   escrituraId: string;
@@ -342,6 +346,7 @@ const emit = defineEmits<{
 const {
   avisoActual,
   dictamenActual,
+  senalLpb,
   cargando,
   guardando,
   error,
@@ -349,6 +354,8 @@ const {
   generarXmlIndividualPorEscritura,
   registrarAcuseSat,
   emitirCedulaPdf,
+  descargarXmlGuardado,
+  descargarAcusePdf,
 } = useAvisosSat(props.escrituraId);
 
 const { calcularFechaLimiteSat, formatearMontoMxn } = useAvisosSatCalculos();
@@ -375,13 +382,14 @@ const fechaLimiteInfo = computed(() => {
 // Semáforo y estilos
 const semaforoColor = computed(() => {
   if (dictamenActual.value?.tipo_aviso === '24_horas') return 'error';
-  if (dictamenActual.value?.tipo_aviso === 'ordinario') return 'amber-darken-3';
+  if (dictamenActual.value?.tipo_aviso === 'ordinario') return 'warning';
   return 'grey';
 });
 
 const semaforoIcono = computed(() => {
   if (dictamenActual.value?.tipo_aviso === '24_horas') return 'mdi-alert-octagon';
   if (dictamenActual.value?.tipo_aviso === 'ordinario') return 'mdi-alert-circle-outline';
+  if (senalLpb.value === 'pendiente_evaluacion') return 'mdi-clipboard-clock-outline';
   return 'mdi-check-circle-outline';
 });
 
@@ -392,32 +400,37 @@ const tituloSemaforo = computed(() => {
   if (dictamenActual.value?.tipo_aviso === 'ordinario') {
     return 'Sujeta a Aviso Ordinario SAT (LFPIORPI Art. 17 Fracc. XII)';
   }
+  if (senalLpb.value === 'pendiente_evaluacion') return 'Evaluación de Avisos SAT/UIF';
   return 'Operación Exenta de Aviso Ordinario ante el SAT';
 });
 
+const mensajeDictamen = computed(() => {
+  if (senalLpb.value === 'pendiente_evaluacion' && dictamenActual.value?.tipo_aviso === 'exento') {
+    return 'Los datos de la operación no indican un aviso ordinario. La revisión de la Lista de Personas Bloqueadas sigue pendiente.';
+  }
+  return dictamenActual.value?.mensaje_diagnostico || 'Evaluación de actividad vulnerable conforme al Art. 17 Fracc. XII LFPIORPI.';
+});
+
 const semaforoCardClass = computed(() => {
-  if (dictamenActual.value?.tipo_aviso === '24_horas') return 'bg-red-lighten-5 border-error';
-  if (dictamenActual.value?.tipo_aviso === 'ordinario') return 'bg-amber-lighten-5 border-amber-darken-2';
-  return 'bg-grey-lighten-5';
+  if (dictamenActual.value?.tipo_aviso === '24_horas') return 'bg-surface-variant border-error';
+  if (dictamenActual.value?.tipo_aviso === 'ordinario') return 'bg-surface-variant border-warning';
+  return 'bg-surface-variant';
 });
 
 const semaforoTextoClass = computed(() => {
   if (dictamenActual.value?.tipo_aviso === '24_horas') return 'text-error';
-  if (dictamenActual.value?.tipo_aviso === 'ordinario') return 'text-amber-darken-4';
-  return 'text-grey-darken-3';
+  if (dictamenActual.value?.tipo_aviso === 'ordinario') return 'text-warning';
+  return 'text-medium-emphasis';
 });
 
-const fechaLimiteBoxClass = computed(() => {
-  if (fechaLimiteInfo.value.semaforo_urgencia === 'rojo') return 'bg-red-lighten-5 border-error';
-  if (fechaLimiteInfo.value.semaforo_urgencia === 'amarillo') return 'bg-amber-lighten-5 border-amber-darken-2';
-  return 'bg-green-lighten-5 border-success';
+const fechaLimiteColor = computed(() => {
+  if (fechaLimiteInfo.value.semaforo_urgencia === 'rojo') return 'error';
+  if (fechaLimiteInfo.value.semaforo_urgencia === 'amarillo') return 'warning';
+  return 'success';
 });
 
-const fechaLimiteTextoClass = computed(() => {
-  if (fechaLimiteInfo.value.semaforo_urgencia === 'rojo') return 'text-error';
-  if (fechaLimiteInfo.value.semaforo_urgencia === 'amarillo') return 'text-amber-darken-4';
-  return 'text-success';
-});
+const fechaLimiteBoxClass = computed(() => `bg-surface-variant border-${fechaLimiteColor.value}`);
+const fechaLimiteTextoClass = computed(() => `text-${fechaLimiteColor.value}`);
 
 const porcentajeUmbral = computed(() => {
   const montoUma = dictamenActual.value?.monto_uma || 0;
@@ -517,12 +530,12 @@ async function onGuardarAcuse(payload: {
 }
 
 function onDescargarXmlGuardado() {
-  descargarArchivoXmlEnNavegador(ultimoXmlNombre.value, ultimoXmlContenido.value);
+  return descargarXmlGuardado(ultimoXmlNombre.value, ultimoXmlContenido.value, props.escrituraId);
 }
 
 function onDescargarAcusePdf() {
   if (avisoActual.value?.archivo_acuse_pdf_url) {
-    window.open(avisoActual.value.archivo_acuse_pdf_url, '_blank');
+    return descargarAcusePdf(avisoActual.value.archivo_acuse_pdf_url, props.escrituraId);
   }
 }
 </script>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 import { useSupabaseClient } from '#imports'
@@ -7,7 +8,10 @@ import type { ActoJuridicoOption, EscrituraFormValues } from '~/components/escri
 import EscriturasFiltros from '~/components/escrituras/EscriturasFiltros.vue'
 import type { EscriturasFiltrosValues, ResponsableItem } from '~/components/escrituras/EscriturasFiltros.vue'
 import { useAuth } from '~/composables/useAuth'
+import TotalesButton from '~/components/layout/TotalesButton.vue'
+import { useTotalesColapsables } from '~/composables/useTotalesColapsables'
 
+const { mostrarTotales, totalesId } = useTotalesColapsables()
 const { xs } = useDisplay()
 
 interface EscrituraRow {
@@ -53,10 +57,12 @@ const estatusColor: Record<string, string> = {
   anulada: 'error',
 }
 
-const totalCount = computed(() => escrituras.value.length)
-const protocolizadasCount = computed(() => escrituras.value.filter(e => e.estatus === 'protocolizada').length)
-const borradoresCount = computed(() => escrituras.value.filter(e => e.estatus === 'borrador').length)
-const anuladasCount = computed(() => escrituras.value.filter(e => e.estatus === 'anulada').length)
+const indicadores = computed(() => [
+  { etiqueta: 'Total Registradas', valor: escrituras.value.length, color: 'primary', icono: 'mdi-book-open-page-variant-outline' },
+  { etiqueta: 'Protocolizadas', valor: escrituras.value.filter(e => e.estatus === 'protocolizada').length, color: 'success', icono: 'mdi-check-decagram-outline' },
+  { etiqueta: 'En Borrador', valor: escrituras.value.filter(e => e.estatus === 'borrador').length, color: 'warning', icono: 'mdi-file-edit-outline' },
+  { etiqueta: 'Anuladas', valor: escrituras.value.filter(e => e.estatus === 'anulada').length, color: 'error', icono: 'mdi-file-cancel-outline' },
+])
 
 async function cargarEscrituras(): Promise<void> {
   loading.value = true
@@ -195,40 +201,36 @@ async function crearEscritura(values: EscrituraFormValues): Promise<void> {
     <!-- Header Notarial -->
     <div class="d-flex flex-wrap align-center justify-space-between mb-4 ga-3">
       <div>
-        <h1 class="text-h5 font-weight-bold text-primary">Protocolo Notarial — Escrituras</h1>
-        <p class="text-body-2 text-medium-emphasis">
+        <h1 class="notaria-page-title notaria-page-title--protocol">Protocolo Notarial — Escrituras</h1>
+        <p class="notaria-lead mt-1">
           Libro de Protocolo Ordinario · Control centralizado de instrumentos y archivo notarial
         </p>
       </div>
-      <v-btn color="primary" prepend-icon="mdi-plus" elevation="1" @click="abrirRegistro">
-        Registrar escritura
-      </v-btn>
+      <div class="d-flex flex-wrap align-center justify-end ga-2 ml-auto">
+        <v-btn color="primary" prepend-icon="mdi-plus" elevation="1" @click="abrirRegistro">
+          Registrar escritura
+        </v-btn>
+        <TotalesButton v-model="mostrarTotales" :panel-id="totalesId" />
+      </div>
     </div>
 
     <!-- Tarjetas de Métricas Rápidas (KPIs) -->
-    <v-row density="comfortable" class="mb-4">
-      <v-col cols="6" sm="3">
-        <v-card variant="outlined" class="py-2 px-3">
-          <div class="text-caption text-medium-emphasis font-weight-medium">Total Registradas</div>
-          <div class="text-h6 font-weight-bold text-primary">{{ totalCount }}</div>
-        </v-card>
-      </v-col>
-      <v-col cols="6" sm="3">
-        <v-card variant="outlined" class="py-2 px-3">
-          <div class="text-caption text-medium-emphasis font-weight-medium">Protocolizadas</div>
-          <div class="text-h6 font-weight-bold text-success">{{ protocolizadasCount }}</div>
-        </v-card>
-      </v-col>
-      <v-col cols="6" sm="3">
-        <v-card variant="outlined" class="py-2 px-3">
-          <div class="text-caption text-medium-emphasis font-weight-medium">En Borrador</div>
-          <div class="text-h6 font-weight-bold text-warning">{{ borradoresCount }}</div>
-        </v-card>
-      </v-col>
-      <v-col cols="6" sm="3">
-        <v-card variant="outlined" class="py-2 px-3">
-          <div class="text-caption text-medium-emphasis font-weight-medium">Anuladas</div>
-          <div class="text-h6 font-weight-bold text-error">{{ anuladasCount }}</div>
+    <v-row v-show="mostrarTotales" :id="totalesId" density="comfortable" class="mb-4">
+      <v-col v-for="indicador in indicadores" :key="indicador.etiqueta" cols="6" md="3">
+        <v-card variant="outlined" class="notaria-metric-card d-flex align-center justify-space-between ga-2 pa-4 h-100">
+          <div>
+            <div class="notaria-metric-label">{{ indicador.etiqueta }}</div>
+            <div class="notaria-metric-value mt-1" :class="`text-${indicador.color}`">{{ indicador.valor }}</div>
+          </div>
+          <v-avatar
+            class="d-none d-md-inline-flex"
+            :color="indicador.color"
+            :icon="indicador.icono"
+            variant="tonal"
+            rounded="lg"
+            size="44"
+            aria-hidden="true"
+          />
         </v-card>
       </v-col>
     </v-row>
@@ -317,7 +319,7 @@ async function crearEscritura(values: EscrituraFormValues): Promise<void> {
 
           <template #title>
             <div class="d-flex align-center flex-wrap ga-2 font-weight-bold text-primary mb-1">
-              <span>Instrumento: {{ escritura.instrumento }} — Volumen: {{ escritura.volumen ?? '—' }}</span>
+              <span class="notaria-card-title">Instrumento: {{ escritura.instrumento }} — Volumen: {{ escritura.volumen ?? '—' }}</span>
               <span class="text-medium-emphasis font-weight-regular">— {{ escritura.objeto }}</span>
             </div>
           </template>
@@ -360,21 +362,15 @@ async function crearEscritura(values: EscrituraFormValues): Promise<void> {
       </div>
     </v-card>
 
-    <v-dialog v-model="showCreateDialog" max-width="680" persistent scrollable>
+    <v-dialog v-model="showCreateDialog" max-width="680" persistent scrollable aria-labelledby="registrar-escritura-titulo">
       <v-card color="surface" elevation="8" rounded="lg">
-        <v-card-title class="d-flex align-center justify-space-between pt-4 px-6 pb-2 border-b">
-          <div class="d-flex align-center ga-2">
-            <v-icon icon="mdi-file-document-plus-outline" color="primary" />
-            <span class="text-h6 font-weight-bold text-primary">Registrar escritura</span>
-          </div>
-          <v-btn
-            icon="mdi-close"
-            variant="text"
-            size="small"
-            density="comfortable"
-            @click="showCreateDialog = false"
-          />
-        </v-card-title>
+        <NotariaModalHeader
+          title="Registrar escritura"
+          icon="mdi-file-document-plus-outline"
+          title-id="registrar-escritura-titulo"
+          closable
+          @close="showCreateDialog = false"
+        />
         <v-card-text class="pa-6">
           <EscrituraForm :actos-juridicos="actosJuridicos" @submit="crearEscritura">
             <template #actions>

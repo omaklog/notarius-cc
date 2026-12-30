@@ -6,45 +6,28 @@
   >
     <v-card class="rounded-lg shadow-xl">
       <!-- Encabezado Modal -->
-      <v-card-item class="bg-primary text-white py-4 px-6">
-        <div class="d-flex align-center justify-space-between">
-          <div class="d-flex align-center gap-3">
-            <v-avatar color="white" size="36" class="text-primary mr-3">
-              <v-icon icon="mdi-bank-plus" size="20" />
-            </v-avatar>
-            <div>
-              <div class="text-subtitle-1 font-weight-bold leading-tight">
-                Iniciar Gestión en Dependencia
-              </div>
-              <div class="text-caption text-blue-lighten-4">
-                Habilita una nueva tarjeta de autoridad para registrar movimientos
-              </div>
-            </div>
-          </div>
-          <v-btn
-            icon="mdi-close"
-            variant="text"
-            density="comfortable"
-            color="white"
-            @click="cerrar"
-          />
-        </div>
-      </v-card-item>
+      <NotariaModalHeader
+        title="Iniciar Gestión en Dependencia"
+        icon="mdi-bank-plus"
+        description="Elige dónde se realiza el trámite."
+        closable
+        @close="cerrar"
+      />
 
       <v-card-text class="pa-6">
         <div v-if="dependenciasDisponibles.length === 0" class="text-center py-6">
           <v-icon icon="mdi-check-all" size="48" color="success" class="mb-2" />
           <div class="text-subtitle-1 font-weight-bold text-grey-darken-3">
-            Todas las Dependencias Están Iniciadas
+            No hay dependencias disponibles
           </div>
           <div class="text-caption text-grey-darken-1 mt-1">
-            Todas las autoridades oficiales configuradas en el catálogo ya cuentan con su tarjeta activa en este instrumento.
+            Agrega un tipo de trámite activo al catálogo para iniciar una gestión.
           </div>
         </div>
 
         <div v-else>
           <div class="text-caption font-weight-bold text-grey-darken-2 mb-3">
-            Selecciona la Dependencia Gubernamental a Incorporar:
+            Dependencia del trámite
           </div>
 
           <v-list class="pa-0">
@@ -66,9 +49,7 @@
                   {{ dep.nombre }}
                 </v-card-title>
                 <v-card-subtitle class="text-caption text-grey-darken-1 d-flex align-center gap-2 mt-1">
-                  <v-chip size="x-small" color="primary" variant="outlined" class="font-weight-medium">
-                    {{ dep.sigla }}
-                  </v-chip>
+                  <DependenciaChip :texto="dep.sigla" size="x-small" />
                   <span class="text-caption ml-2">
                     <v-icon icon="mdi-clock-outline" size="13" class="mr-1" />
                     {{ dep.dias_habiles_compromiso }} días hábiles promedio
@@ -105,6 +86,8 @@
 </template>
 
 <script setup lang="ts">
+import DependenciaChip from '~/components/tramites/DependenciaChip.vue'
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import type { DependenciaOficial } from '~/types/tramites'
 
 defineProps<{

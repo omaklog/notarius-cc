@@ -5,26 +5,19 @@
     persistent
     @update:model-value="$emit('update:modelValue', $event)"
   >
-    <v-card class="rounded-xl border shadow-lg bg-surface d-flex flex-column" style="max-height: 85vh;">
+    <v-card class="rounded-lg d-flex flex-column" style="max-height: 85vh;">
       <!-- Header -->
-      <v-card-title class="pa-4 bg-primary text-white d-flex align-center justify-space-between shrink-0">
-        <div class="d-flex align-center ga-2">
-          <v-icon size="22">mdi-tune-variant</v-icon>
-          <span class="text-h6 font-weight-bold">Administración de Plantillas Notariales</span>
-        </div>
-        <v-btn
-          icon="mdi-close"
-          variant="text"
-          size="small"
-          color="white"
-          @click="$emit('update:modelValue', false)"
-        />
-      </v-card-title>
+      <NotariaModalHeader
+        title="Administración de Plantillas Notariales"
+        icon="mdi-tune-variant"
+        closable
+        @close="$emit('update:modelValue', false)"
+      />
 
       <!-- Layout de 2 columnas: Lista de Plantillas a la izquierda, Editor a la derecha -->
-      <div class="d-flex flex-grow-1 overflow-hidden" style="min-height: 520px;">
+      <div class="plantillas-contenido d-flex flex-grow-1 overflow-hidden">
         <!-- Columna Izquierda: Catálogo de Plantillas -->
-        <div class="border-e d-flex flex-column bg-surface-light" style="width: 320px; min-width: 320px;">
+        <div class="plantillas-lista border-e d-flex flex-column bg-surface-variant">
           <div class="pa-3 border-b">
             <v-text-field
               v-model="filtroPlantillas"
@@ -49,13 +42,13 @@
               >
                 <template #prepend>
                   <v-icon :color="p.canal === 'whatsapp' ? 'success' : 'primary'" size="18">
-                    {{ p.canal === 'whatsapp' ? 'mdi-whatsapp' : p.canal === 'correo' ? 'mdi-email-outline' : 'mdi-message-text-outline' }}
+                    {{ p.canal === 'whatsapp' ? 'mdi-whatsapp' : 'mdi-email-outline' }}
                   </v-icon>
                 </template>
                 <v-list-item-title class="text-caption font-weight-bold text-truncate">
                   {{ p.nombre }}
                 </v-list-item-title>
-                <v-list-item-subtitle class="text-caption text-grey text-truncate">
+                <v-list-item-subtitle class="text-caption text-medium-emphasis text-truncate">
                   {{ p.codigo }}
                 </v-list-item-subtitle>
               </v-list-item>
@@ -64,10 +57,10 @@
         </div>
 
         <!-- Columna Derecha: Editor y Previsualización -->
-        <div v-if="plantillaSeleccionada" class="flex-grow-1 pa-5 overflow-y-auto d-flex flex-column ga-3">
-          <div class="d-flex align-center justify-space-between border-b pb-2">
+        <div v-if="plantillaSeleccionada" class="plantillas-editor flex-grow-1 pa-5 overflow-y-auto d-flex flex-column ga-3">
+          <div class="d-flex flex-wrap align-center justify-space-between ga-2 border-b pb-2">
             <div>
-              <div class="text-caption font-monospace text-grey">{{ formEdicion.codigo }}</div>
+              <div class="text-caption font-mono text-medium-emphasis">{{ formEdicion.codigo }}</div>
               <h3 class="text-subtitle-1 font-weight-bold text-primary">{{ formEdicion.nombre }}</h3>
             </div>
             <div class="d-flex align-center ga-3">
@@ -91,7 +84,7 @@
           <!-- Campos editables -->
           <v-row density="compact">
             <v-col cols="12" sm="8">
-              <label class="text-caption font-weight-bold text-grey-darken-2 d-block mb-1">
+              <label class="text-caption font-weight-bold text-medium-emphasis d-block mb-1">
                 Nombre de la Plantilla
               </label>
               <v-text-field
@@ -102,12 +95,12 @@
               />
             </v-col>
             <v-col cols="12" sm="4">
-              <label class="text-caption font-weight-bold text-grey-darken-2 d-block mb-1">
+              <label class="text-caption font-weight-bold text-medium-emphasis d-block mb-1">
                 Canal
               </label>
               <v-select
                 v-model="formEdicion.canal"
-                :items="['whatsapp', 'correo', 'sms']"
+                :items="CANALES_NOTIFICACION"
                 variant="outlined"
                 density="compact"
                 hide-details
@@ -116,7 +109,7 @@
           </v-row>
 
           <div v-if="formEdicion.canal === 'correo'">
-            <label class="text-caption font-weight-bold text-grey-darken-2 d-block mb-1">
+            <label class="text-caption font-weight-bold text-medium-emphasis d-block mb-1">
               Asunto del Correo
             </label>
             <v-text-field
@@ -129,7 +122,7 @@
 
           <!-- Variables dinámicas clickeables -->
           <div>
-            <label class="text-caption font-weight-bold text-grey-darken-2 d-block mb-1">
+            <label class="text-caption font-weight-bold text-medium-emphasis d-block mb-1">
               Insertar Variable Notarial Dinámica
             </label>
             <div class="d-flex flex-wrap ga-1">
@@ -139,7 +132,7 @@
                 size="small"
                 variant="outlined"
                 color="primary"
-                class="font-monospace cursor-pointer"
+                class="font-mono cursor-pointer"
                 @click="insertarVariable(v)"
               >
                 + &#123;&#123;{{ v }}&#125;&#125;
@@ -149,7 +142,7 @@
 
           <!-- Editor del cuerpo -->
           <div>
-            <label class="text-caption font-weight-bold text-grey-darken-2 d-block mb-1">
+            <label class="text-caption font-weight-bold text-medium-emphasis d-block mb-1">
               Cuerpo del Mensaje (Texto con tokens)
             </label>
             <v-textarea
@@ -164,10 +157,10 @@
 
           <!-- Previsualización en Vivo con datos ficticios -->
           <div class="mt-2">
-            <label class="text-caption font-weight-bold text-grey-darken-2 d-block mb-1">
+            <label class="text-caption font-weight-bold text-medium-emphasis d-block mb-1">
               Previsualización con Datos de Muestra
             </label>
-            <div class="pa-3 rounded-lg border bg-surface-light text-caption text-pre-wrap text-grey-darken-3 font-monospace">
+            <div class="pa-3 rounded-lg border bg-surface-variant text-caption text-pre-wrap text-medium-emphasis font-mono">
               {{ textoPrevisualizado }}
             </div>
           </div>
@@ -183,17 +176,16 @@
             {{ errorGuardado }}
           </v-alert>
         </div>
-        <div v-else class="flex-grow-1 pa-8 d-flex flex-column align-center justify-center text-grey text-center">
+        <div v-else class="flex-grow-1 pa-8 d-flex flex-column align-center justify-center text-medium-emphasis text-center">
           <v-icon size="48" color="grey-lighten-1" class="mb-2">mdi-file-document-edit-outline</v-icon>
           <div>Seleccione una plantilla de la lista lateral para editar su contenido.</div>
         </div>
       </div>
 
       <!-- Footer Actions -->
-      <v-card-actions class="pa-4 bg-surface-light border-t d-flex justify-space-between shrink-0">
+      <v-card-actions class="pa-4 bg-surface-variant border-t d-flex justify-space-between shrink-0">
         <v-btn
           variant="text"
-          color="grey-darken-1"
           class="text-none"
           @click="$emit('update:modelValue', false)"
         >
@@ -217,6 +209,8 @@
 </template>
 
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
+import { CANALES_NOTIFICACION } from '~/types/notificaciones'
 import { ref, reactive, computed, watch } from 'vue'
 import { useNotificaciones } from '~/composables/useNotificaciones'
 import { interpolarTexto } from '~/utils/interpoladorNotificaciones'
@@ -348,5 +342,30 @@ defineExpose({
 }
 .cursor-pointer {
   cursor: pointer;
+}
+
+.plantillas-contenido {
+  min-block-size: min(520px, 58vh);
+}
+
+.plantillas-lista {
+  flex: 0 0 20rem;
+  min-block-size: 0;
+}
+
+@media (max-width: 959px) {
+  .plantillas-contenido {
+    flex-direction: column;
+    overflow-y: auto !important;
+  }
+
+  .plantillas-lista {
+    flex: 0 0 auto;
+    max-block-size: 14rem;
+  }
+
+  .plantillas-editor {
+    flex-shrink: 0;
+  }
 }
 </style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { onMounted, ref } from 'vue'
 import RoleForm from '~/components/admin/RoleForm.vue'
 
@@ -62,7 +63,7 @@ async function eliminarRol(rol: RoleRow): Promise<void> {
 <template>
   <div>
     <div class="d-flex align-center justify-space-between mb-4">
-      <h1 class="text-h5">Roles</h1>
+      <h1 class="notaria-page-title notaria-weight-regular">Roles</h1>
       <v-btn color="primary" @click="showCreateDialog = true">Crear rol</v-btn>
     </div>
 
@@ -70,29 +71,31 @@ async function eliminarRol(rol: RoleRow): Promise<void> {
       {{ errorMessage }}
     </v-alert>
 
-    <v-list v-if="!loading">
-      <v-list-item
-        v-for="rol in roles"
-        :key="rol.id"
-        :to="`/administracion-general/roles/${rol.id}`"
-        :title="rol.nombre"
-        :subtitle="`${rol.usuarios_count} usuario(s)${rol.es_sistema ? ' · rol del sistema' : ''}`"
-      >
-        <template #append>
-          <v-btn
-            icon="mdi-delete-outline"
-            variant="text"
-            :disabled="rol.es_sistema || rol.usuarios_count > 0"
-            :aria-label="`Eliminar ${rol.nombre}`"
-            @click.prevent.stop="eliminarRol(rol)"
-          />
-        </template>
-      </v-list-item>
-    </v-list>
+    <v-card v-if="!loading && roles.length" variant="outlined" class="notaria-list-card">
+      <v-list class="notaria-list">
+        <v-list-item
+          v-for="rol in roles"
+          :key="rol.id"
+          :to="`/administracion-general/roles/${rol.id}`"
+          :title="rol.nombre"
+          :subtitle="`${rol.usuarios_count} usuario(s)${rol.es_sistema ? ' · rol del sistema' : ''}`"
+        >
+          <template #append>
+            <v-btn
+              icon="mdi-delete-outline"
+              variant="text"
+              :disabled="rol.es_sistema || rol.usuarios_count > 0"
+              :aria-label="`Eliminar ${rol.nombre}`"
+              @click.prevent.stop="eliminarRol(rol)"
+            />
+          </template>
+        </v-list-item>
+      </v-list>
+    </v-card>
 
     <v-dialog v-model="showCreateDialog" max-width="480">
       <v-card color="surface" elevation="8" rounded="lg">
-        <v-card-title>Crear rol</v-card-title>
+        <NotariaModalHeader title="Crear rol" />
         <v-card-text>
           <RoleForm @submit="crearRol">
             <template #actions>

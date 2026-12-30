@@ -1,12 +1,12 @@
 <template>
-  <v-card variant="outlined" class="reportes-grafica-actos pa-4 rounded-lg bg-surface h-100">
-    <div class="d-flex align-center justify-space-between mb-4">
+  <v-card variant="outlined" class="reportes-grafica-actos pa-4 h-100">
+    <div class="d-flex flex-wrap align-start justify-space-between ga-2 mb-4">
       <div>
-        <h3 class="text-subtitle-1 font-weight-bold text-grey-darken-4 mb-0 d-flex align-center">
-          <v-icon icon="mdi-chart-donut" color="primary" class="mr-2" size="20" />
+        <h3 class="notaria-card-title mb-0 d-flex align-center ga-2">
+          <v-icon icon="mdi-chart-donut" color="primary" class="flex-shrink-0" size="20" />
           <span>Top 5 Actos Notariales</span>
         </h3>
-        <p class="text-caption text-grey-darken-1 mb-0">
+        <p class="text-caption text-medium-emphasis mb-0">
           Actos jurídicos con mayor demanda en el mes consultado.
         </p>
       </div>
@@ -18,14 +18,14 @@
     <!-- Estado de Carga -->
     <div v-if="cargando" class="d-flex justify-center align-center pa-8">
       <v-progress-circular indeterminate color="primary" size="36" />
-      <span class="ml-3 text-caption text-grey-darken-1">Cargando actos notariales...</span>
+      <span class="ml-3 text-caption text-medium-emphasis">Cargando actos notariales...</span>
     </div>
 
     <!-- Estado Vacío -->
-    <div v-else-if="!actos || actos.length === 0" class="text-center pa-8 border border-dashed rounded-lg bg-grey-lighten-5">
-      <v-icon icon="mdi-file-document-outline" size="40" color="grey-darken-1" class="mb-2" />
-      <div class="text-subtitle-2 text-grey-darken-2 font-weight-bold">Sin Datos de Actos Notariales</div>
-      <div class="text-caption text-grey-darken-1">No hay actos registrados en el periodo seleccionado.</div>
+    <div v-else-if="!actos || actos.length === 0" class="text-center pa-8 border border-dashed rounded-lg bg-surface-variant">
+      <v-icon icon="mdi-file-document-outline" size="40" class="text-medium-emphasis mb-2" />
+      <div class="text-subtitle-2 text-high-emphasis font-weight-bold">Sin Datos de Actos Notariales</div>
+      <div class="text-caption text-medium-emphasis">No hay actos registrados en el periodo seleccionado.</div>
     </div>
 
     <!-- Gráfico de Dona SVG y Leyenda -->
@@ -50,7 +50,7 @@
         <!-- Centro de la dona -->
         <div class="dona-centro position-absolute">
           <div class="text-h6 font-weight-bold text-primary lh-1">{{ totalActos }}</div>
-          <div class="text-caption text-grey-darken-1 font-weight-medium" style="font-size: 11px;">Actos</div>
+          <div class="text-caption text-medium-emphasis font-weight-medium" style="font-size: 11px;">Actos</div>
         </div>
       </div>
 
@@ -63,13 +63,13 @@
         >
           <div class="d-flex align-center mr-2 text-truncate">
             <span class="color-dot mr-2 flex-shrink-0" :style="{ backgroundColor: item.color }" />
-            <span class="text-caption font-weight-medium text-grey-darken-3 text-truncate" :title="item.nombre">
+            <span class="text-caption font-weight-medium text-high-emphasis text-truncate" :title="item.nombre">
               {{ item.nombre }}
             </span>
           </div>
-          <div class="text-caption font-weight-bold text-grey-darken-2 flex-shrink-0">
+          <div class="text-caption font-weight-bold text-high-emphasis flex-shrink-0">
             {{ item.cantidad }}
-            <span class="text-caption text-grey-darken-1 font-weight-regular">({{ item.porcentaje }}%)</span>
+            <span class="text-caption text-medium-emphasis font-weight-regular">({{ item.porcentaje }}%)</span>
           </div>
         </div>
       </div>
@@ -158,7 +158,7 @@ const segmentosDona = computed(() => {
   display: inline-block;
 }
 .hover-bg:hover {
-  background-color: #f0f2f4;
+  background-color: var(--color-surface-variant);
 }
 .lh-1 {
   line-height: 1.1;

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
+import EscrituraTabHeader from '~/components/escrituras/EscrituraTabHeader.vue'
 import { ref, onMounted, computed } from 'vue'
 import type { HonorariosPartida, HonorariosPago, HonorariosCuenta } from '~/types/honorarios'
 import { useHonorarios } from '~/composables/useHonorarios'
@@ -204,6 +206,7 @@ async function onGuardarCfdi(datos: Partial<HonorariosCuenta>) {
 
 <template>
   <div class="honorarios-tab">
+    <EscrituraTabHeader title="Honorarios y liquidación" description="Consulta partidas, anticipos, pagos y facturación de la escritura." />
     <!-- Estado de carga -->
     <div v-if="cargando && !cuenta" class="text-center py-8">
       <v-progress-circular indeterminate color="primary" size="48" />
@@ -248,6 +251,20 @@ async function onGuardarCfdi(datos: Partial<HonorariosCuenta>) {
       />
     </div>
 
+    <v-alert v-else-if="error" type="error" variant="tonal" density="compact">
+      {{ error }}
+      <template #append>
+        <v-btn size="small" variant="text" @click="cargarCuenta()">Reintentar</v-btn>
+      </template>
+    </v-alert>
+    <v-card v-else variant="outlined" class="escritura-tab-card">
+      <div class="escritura-tab-empty">
+        <v-avatar size="44" color="primary" variant="tonal" icon="mdi-calculator-variant-outline" class="mb-2" />
+        <h3>Sin cuenta de honorarios</h3>
+        <p>Este instrumento aún no tiene una cuenta disponible.</p>
+      </div>
+    </v-card>
+
     <!-- Modales -->
     <HonorariosPartidaModal
       v-model="modalPartidaVisible"
@@ -287,14 +304,12 @@ async function onGuardarCfdi(datos: Partial<HonorariosCuenta>) {
     <!-- Modal Recibo de Cobro -->
     <v-dialog v-model="modalReciboVisible" max-width="500">
       <v-card v-if="reciboSeleccionado" class="rounded-lg">
-        <v-toolbar color="primary" density="compact" dark class="px-4">
-          <v-icon icon="mdi-receipt" class="mr-2" />
-          <v-toolbar-title class="text-subtitle-1 font-weight-bold">
-            Recibo de Cobro Notarial
-          </v-toolbar-title>
-          <v-spacer />
-          <v-btn icon="mdi-close" variant="text" size="small" @click="modalReciboVisible = false" />
-        </v-toolbar>
+        <NotariaModalHeader
+          title="Recibo de Cobro Notarial"
+          icon="mdi-receipt"
+          closable
+          @close="modalReciboVisible = false"
+        />
         <v-card-text class="pa-5">
           <div class="text-center mb-4">
             <div class="text-caption text-medium-emphasis">FOLIO OFICIAL DE RECIBO</div>

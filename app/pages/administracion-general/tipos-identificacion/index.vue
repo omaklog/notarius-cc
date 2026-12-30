@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
+import NotariaSwitch from '~/components/layout/NotariaSwitch.vue'
 import { onMounted, ref, computed } from 'vue'
 import { useSupabaseClient } from '#imports'
 
@@ -190,24 +192,24 @@ onMounted(() => {
 </script>
 
 <template>
-  <v-container fluid class="pa-6">
+  <v-container fluid class="pa-0">
     <!-- Header y Breadcrumb -->
     <div class="d-flex flex-wrap align-center justify-space-between mb-4">
       <div>
         <div class="text-caption text-medium-emphasis mb-1">
           Inicio &gt; Administración General &gt; Catálogos &gt; Tipos de Identificación
         </div>
-        <h1 class="text-h5 font-weight-bold" style="color: #1b3a5f">
+        <h1 class="notaria-page-title notaria-weight-bold">
           Catálogo de Tipos de Identificación Oficial
         </h1>
-        <p class="text-body-2 text-medium-emphasis mb-0">
+        <p class="notaria-lead mt-1 mb-0">
           Configuración paramétrica de documentos de identidad válidos para la fe pública notarial y reglas de lectura OCR.
         </p>
       </div>
 
       <v-btn
-        color="#1B3A5F"
-        class="text-white font-weight-medium mt-2 mt-sm-0"
+        color="primary"
+        class="font-weight-medium mt-2 mt-sm-0"
         prepend-icon="mdi-plus"
         elevation="1"
         @click="abrirNuevo"
@@ -272,8 +274,10 @@ onMounted(() => {
     </v-card>
 
     <!-- Tabla Principal -->
-    <v-card variant="outlined" class="bg-white" rounded="lg">
+    <v-card variant="outlined" class="notaria-table-card">
       <v-data-table
+        class="notaria-table"
+        hover
         :headers="headers"
         :items="itemsFiltrados"
         :loading="loading"
@@ -298,11 +302,9 @@ onMounted(() => {
         </template>
 
         <template #item.permite_ocr="{ item }">
-          <v-switch
+          <NotariaSwitch
             :model-value="item.permite_ocr"
-            color="#1B3A5F"
-            density="compact"
-            hide-details
+            :aria-label="`OCR de ${item.nombre}`"
             @update:model-value="(val) => toggleOcrDirecto(item, !!val)"
           >
             <template #label>
@@ -310,16 +312,14 @@ onMounted(() => {
                 {{ item.permite_ocr ? 'Habilitado' : 'Manual' }}
               </span>
             </template>
-          </v-switch>
+          </NotariaSwitch>
         </template>
 
         <template #item.requiere_reverso="{ item }">
-          <v-switch
+          <NotariaSwitch
             :model-value="item.requiere_reverso"
+            :aria-label="`Reverso obligatorio de ${item.nombre}`"
             :disabled="!item.permite_ocr"
-            color="#A9762E"
-            density="compact"
-            hide-details
             @update:model-value="(val) => toggleReversoDirecto(item, !!val)"
           >
             <template #label>
@@ -327,7 +327,7 @@ onMounted(() => {
                 {{ item.requiere_reverso ? '2 caras' : '1 cara' }}
               </span>
             </template>
-          </v-switch>
+          </NotariaSwitch>
         </template>
 
         <template #item.activo="{ item }">
@@ -356,12 +356,11 @@ onMounted(() => {
     <!-- Modal de Edición / Alta -->
     <v-dialog v-model="showDialog" max-width="560px" persistent>
       <v-card rounded="lg">
-        <v-card-title class="pa-4 d-flex align-center justify-space-between bg-grey-lighten-4">
-          <span class="text-subtitle-1 font-weight-bold" style="color: #1b3a5f">
-            {{ editingItem ? 'Editar Tipo de Identificación' : 'Nuevo Tipo de Identificación' }}
-          </span>
-          <v-btn icon="mdi-close" variant="text" size="small" @click="showDialog = false" />
-        </v-card-title>
+        <NotariaModalHeader
+          :title="editingItem ? 'Editar Tipo de Identificación' : 'Nuevo Tipo de Identificación'"
+          closable
+          @close="showDialog = false"
+        />
 
         <v-divider />
 
@@ -406,25 +405,19 @@ onMounted(() => {
                   Reglas del Asistente OCR
                 </div>
 
-                <v-switch
+                <NotariaSwitch
                   v-model="formPermiteOcr"
                   label="Permitir Extracción OCR con Visión Multimodal"
-                  color="#1B3A5F"
-                  density="compact"
-                  hide-details
                   class="mb-2"
                 />
                 <p class="text-caption text-medium-emphasis mb-3 ml-8">
                   Habilita el escaneo automatizado para pre-llenar los datos de compareciente.
                 </p>
 
-                <v-switch
+                <NotariaSwitch
                   v-model="formRequiereReverso"
                   :disabled="!formPermiteOcr"
                   label="Requiere Fotografía de Reverso Obligatoria"
-                  color="#A9762E"
-                  density="compact"
-                  hide-details
                 />
                 <p class="text-caption text-medium-emphasis mb-0 ml-8">
                   Solicita anverso y reverso (necesario para credenciales INE/IFE).
@@ -433,12 +426,9 @@ onMounted(() => {
             </v-col>
 
             <v-col cols="12" class="mt-2">
-              <v-switch
+              <NotariaSwitch
                 v-model="formActivo"
                 label="Documento Activo en la Notaría"
-                color="success"
-                density="compact"
-                hide-details
               />
             </v-col>
           </v-row>
@@ -457,8 +447,8 @@ onMounted(() => {
             Cancelar
           </v-btn>
           <v-btn
-            color="#1B3A5F"
-            class="text-white px-5"
+            color="primary"
+            class="px-5"
             :loading="guardando"
             @click="guardar"
           >

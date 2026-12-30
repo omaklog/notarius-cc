@@ -4,19 +4,17 @@
     max-width="900"
     @update:model-value="$emit('update:modelValue', $event)"
   >
-    <v-card class="rounded-xl border shadow-lg bg-surface d-flex flex-column" style="max-height: 85vh;">
+    <v-card class="rounded-lg d-flex flex-column" style="max-height: 85vh;">
       <!-- Header -->
-      <v-card-title class="pa-4 bg-primary text-white d-flex align-center justify-space-between shrink-0">
-        <div class="d-flex align-center ga-2">
-          <v-icon size="22">mdi-bell-ring-outline</v-icon>
-          <span class="text-h6 font-weight-bold">
-            Avisos Notariales — Instrumento #{{ instrumento }}
-          </span>
-        </div>
-        <div class="d-flex align-center ga-2">
+      <NotariaModalHeader
+        :title="`Avisos Notariales — Instrumento #${instrumento}`"
+        icon="mdi-bell-ring-outline"
+        closable
+        @close="$emit('update:modelValue', false)"
+      >
+        <template #actions>
           <v-btn
-            color="secondary"
-            variant="flat"
+            variant="outlined"
             size="small"
             class="text-none font-weight-medium rounded-lg"
             prepend-icon="mdi-pencil-plus-outline"
@@ -24,55 +22,48 @@
           >
             + Redactar Aviso
           </v-btn>
-          <v-btn
-            icon="mdi-close"
-            variant="text"
-            size="small"
-            color="white"
-            @click="$emit('update:modelValue', false)"
-          />
-        </div>
-      </v-card-title>
+        </template>
+      </NotariaModalHeader>
 
       <!-- Contenido: Lista / Tabla de notificaciones de la escritura -->
       <div class="pa-4 flex-grow-1 overflow-y-auto">
-        <div v-if="cargando" class="text-center py-8 text-grey">
+        <div v-if="cargando" class="text-center py-8 text-medium-emphasis">
           <v-progress-circular indeterminate color="primary" class="mr-2" size="24" />
           Cargando avisos del instrumento...
         </div>
 
-        <div v-else-if="bitacora.length === 0" class="text-center py-8 text-grey">
+        <div v-else-if="bitacora.length === 0" class="text-center py-8 text-medium-emphasis">
           <v-icon size="48" color="grey-lighten-1" class="mb-2">mdi-email-outline</v-icon>
           <div class="text-subtitle-1 font-weight-medium">Sin avisos registrados</div>
           <div class="text-caption">No se han emitido notificaciones para esta escritura aún.</div>
         </div>
 
-        <v-table v-else density="comfortable" class="notificaciones-escritura-table border rounded-lg">
+        <v-table v-else hover density="comfortable" class="notaria-table notaria-table-card">
           <thead>
-            <tr class="bg-surface-light text-caption text-uppercase text-grey-darken-2">
-              <th class="text-left font-weight-bold">Fecha</th>
-              <th class="text-left font-weight-bold">Destinatario</th>
-              <th class="text-left font-weight-bold">Canal</th>
-              <th class="text-left font-weight-bold">Asunto / Resumen</th>
-              <th class="text-left font-weight-bold">Estatus</th>
-              <th class="text-right font-weight-bold">Acción</th>
+            <tr>
+              <th scope="col" class="text-left">Fecha</th>
+              <th scope="col" class="text-left">Destinatario</th>
+              <th scope="col" class="text-left">Canal</th>
+              <th scope="col" class="text-left">Asunto / Resumen</th>
+              <th scope="col" class="text-left">Estatus</th>
+              <th scope="col" class="text-right">Acción</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="item in bitacora" :key="item.id">
-              <td class="text-caption font-monospace text-grey-darken-1">
+              <td class="text-caption font-mono text-medium-emphasis">
                 {{ formatearFecha(item.created_at) }}
               </td>
               <td>
                 <div class="font-weight-medium text-body-2">{{ item.destinatario_nombre }}</div>
-                <div class="text-caption text-grey">{{ item.destinatario_contacto }}</div>
+                <div class="text-caption text-medium-emphasis">{{ item.destinatario_contacto }}</div>
               </td>
               <td>
                 <div class="d-flex align-center ga-1 text-caption font-weight-medium">
-                  <v-icon size="14" :color="item.canal === 'whatsapp' ? 'success' : 'primary'">
-                    {{ item.canal === 'whatsapp' ? 'mdi-whatsapp' : 'mdi-email-outline' }}
+                  <v-icon size="14" :color="item.canal === 'whatsapp' ? 'success' : item.canal === 'correo' ? 'primary' : 'grey-darken-1'">
+                    {{ item.canal === 'whatsapp' ? 'mdi-whatsapp' : item.canal === 'correo' ? 'mdi-email-outline' : 'mdi-message-text-outline' }}
                   </v-icon>
-                  <span class="text-capitalize">{{ item.canal }}</span>
+                  <span class="text-capitalize">{{ item.canal === 'sms' ? 'SMS histórico' : item.canal }}</span>
                 </div>
               </td>
               <td>
@@ -95,11 +86,11 @@
               </td>
               <td class="text-right">
                 <v-btn
+                  v-if="item.canal !== 'sms'"
                   icon="mdi-refresh"
                   variant="text"
                   size="small"
                   :loading="Boolean(enviando)"
-                  color="grey-darken-1"
                   title="Reenviar"
                   @click="onReenviar(item.id)"
                 />
@@ -110,10 +101,9 @@
       </div>
 
       <!-- Footer -->
-      <v-card-actions class="pa-4 bg-surface-light border-t d-flex justify-end shrink-0">
+      <v-card-actions class="pa-4 bg-surface-variant border-t d-flex justify-end shrink-0">
         <v-btn
           variant="text"
-          color="grey-darken-1"
           class="text-none"
           @click="$emit('update:modelValue', false)"
         >
@@ -134,6 +124,7 @@
 </template>
 
 <script setup lang="ts">
+import NotariaModalHeader from '~/components/layout/NotariaModalHeader.vue'
 import { ref, onMounted } from 'vue'
 import { useNotificaciones } from '~/composables/useNotificaciones'
 import type { EstatusNotificacion } from '~/types/notificaciones'

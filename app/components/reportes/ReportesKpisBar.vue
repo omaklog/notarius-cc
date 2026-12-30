@@ -1,23 +1,23 @@
 <template>
   <div class="reportes-kpis-bar mb-6">
     <!-- Barra de Selección de Periodo (Mes y Año) -->
-    <v-card variant="outlined" class="pa-4 mb-4 rounded-lg bg-surface">
+    <v-card variant="outlined" class="pa-4 mb-4">
       <div class="d-flex align-center justify-space-between flex-wrap ga-3">
         <div class="d-flex align-center">
-          <v-avatar color="primary" variant="tonal" size="40" class="mr-3">
+          <v-avatar color="primary" variant="tonal" size="40" class="mr-3 flex-shrink-0">
             <v-icon icon="mdi-chart-timeline-variant" color="primary" size="24" />
           </v-avatar>
           <div>
-            <h2 class="text-subtitle-1 font-weight-bold text-grey-darken-4 mb-0">
+            <h2 class="notaria-section-title mb-0">
               Periodo de Operación Notarial
             </h2>
-            <p class="text-caption text-grey-darken-1 mb-0">
+            <p class="notaria-lead mb-0">
               Seleccione el mes y año para auditar la productividad, gestoría e índices.
             </p>
           </div>
         </div>
 
-        <div class="d-flex align-center ga-2 flex-wrap">
+        <div class="d-flex align-center ga-2 flex-wrap ml-sm-auto">
           <!-- Selector de Mes -->
           <v-select
             v-model="mesSeleccionado"
@@ -48,36 +48,35 @@
 
           <v-btn
             color="primary"
-            variant="tonal"
-            density="comfortable"
+            variant="outlined"
             prepend-icon="mdi-refresh"
             :loading="cargando"
-            class="text-none font-weight-medium"
             @click="onRefrescar"
           >
             Actualizar
           </v-btn>
+          <TotalesButton v-model="mostrarTotales" :panel-id="totalesId" />
         </div>
       </div>
     </v-card>
 
     <!-- Tarjetas de KPIs del Mes -->
-    <v-row density="comfortable">
+    <v-row v-show="mostrarTotales" :id="totalesId" density="comfortable">
       <!-- 1. Abiertas en el Mes -->
       <v-col cols="12" sm="6" md="3">
-        <v-card variant="outlined" class="kpi-card pa-4 rounded-lg bg-surface h-100">
+        <v-card variant="outlined" class="notaria-metric-card pa-4 h-100">
           <div class="d-flex align-center justify-space-between mb-2">
-            <span class="text-caption font-weight-bold text-grey-darken-1 text-uppercase">
+            <span class="notaria-metric-label">
               Abiertas en el Mes
             </span>
             <v-avatar color="primary" variant="tonal" size="32">
               <v-icon icon="mdi-folder-plus-outline" color="primary" size="18" />
             </v-avatar>
           </div>
-          <div class="text-h4 font-weight-bold text-primary mb-1">
+          <div class="notaria-metric-value text-primary mb-1">
             {{ kpis.total_abiertas_mes }}
           </div>
-          <div class="text-caption text-grey-darken-1 d-flex align-center">
+          <div class="text-caption text-medium-emphasis d-flex align-center">
             <v-icon icon="mdi-calendar-month-outline" size="14" class="mr-1 text-primary" />
             <span>Radicadas en {{ nombreMesActual }} {{ anioSeleccionado }}</span>
           </div>
@@ -86,19 +85,19 @@
 
       <!-- 2. Firmadas en el Mes -->
       <v-col cols="12" sm="6" md="3">
-        <v-card variant="outlined" class="kpi-card pa-4 rounded-lg bg-surface h-100">
+        <v-card variant="outlined" class="notaria-metric-card pa-4 h-100">
           <div class="d-flex align-center justify-space-between mb-2">
-            <span class="text-caption font-weight-bold text-grey-darken-1 text-uppercase">
+            <span class="notaria-metric-label">
               Firmadas en el Mes
             </span>
             <v-avatar color="success" variant="tonal" size="32">
               <v-icon icon="mdi-check-decagram" color="success" size="18" />
             </v-avatar>
           </div>
-          <div class="text-h4 font-weight-bold text-success mb-1">
+          <div class="notaria-metric-value text-success mb-1">
             {{ kpis.total_firmadas_mes }}
           </div>
-          <div class="text-caption text-grey-darken-1 d-flex align-center">
+          <div class="text-caption text-medium-emphasis d-flex align-center">
             <v-icon icon="mdi-file-sign" size="14" class="mr-1 text-success" />
             <span>Protocolizadas formalmente</span>
           </div>
@@ -107,19 +106,19 @@
 
       <!-- 3. En Trámite / Proceso -->
       <v-col cols="12" sm="6" md="3">
-        <v-card variant="outlined" class="kpi-card pa-4 rounded-lg bg-surface h-100">
+        <v-card variant="outlined" class="notaria-metric-card pa-4 h-100">
           <div class="d-flex align-center justify-space-between mb-2">
-            <span class="text-caption font-weight-bold text-grey-darken-1 text-uppercase">
+            <span class="notaria-metric-label">
               En Trámite Activo
             </span>
             <v-avatar color="warning" variant="tonal" size="32">
               <v-icon icon="mdi-progress-clock" color="warning" size="18" />
             </v-avatar>
           </div>
-          <div class="text-h4 font-weight-bold text-warning mb-1">
+          <div class="notaria-metric-value text-warning mb-1">
             {{ kpis.total_en_tramite }}
           </div>
-          <div class="text-caption text-grey-darken-1 d-flex align-center">
+          <div class="text-caption text-medium-emphasis d-flex align-center">
             <v-icon icon="mdi-clipboard-text-clock-outline" size="14" class="mr-1 text-warning" />
             <span>En integración o firma pendiente</span>
           </div>
@@ -128,19 +127,19 @@
 
       <!-- 4. Canceladas -->
       <v-col cols="12" sm="6" md="3">
-        <v-card variant="outlined" class="kpi-card pa-4 rounded-lg bg-surface h-100">
+        <v-card variant="outlined" class="notaria-metric-card pa-4 h-100">
           <div class="d-flex align-center justify-space-between mb-2">
-            <span class="text-caption font-weight-bold text-grey-darken-1 text-uppercase">
+            <span class="notaria-metric-label">
               Canceladas
             </span>
             <v-avatar color="error" variant="tonal" size="32">
               <v-icon icon="mdi-close-circle-outline" color="error" size="18" />
             </v-avatar>
           </div>
-          <div class="text-h4 font-weight-bold text-error mb-1">
+          <div class="notaria-metric-value text-error mb-1">
             {{ kpis.total_canceladas }}
           </div>
-          <div class="text-caption text-grey-darken-1 d-flex align-center">
+          <div class="text-caption text-medium-emphasis d-flex align-center">
             <v-icon icon="mdi-alert-circle-outline" size="14" class="mr-1 text-error" />
             <span>Razón de No Pasó / Anuladas</span>
           </div>
@@ -153,6 +152,10 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import type { ResumenKpisMes } from '~/types/reportes'
+import TotalesButton from '~/components/layout/TotalesButton.vue'
+import { useTotalesColapsables } from '~/composables/useTotalesColapsables'
+
+const { mostrarTotales, totalesId } = useTotalesColapsables()
 
 const props = withDefaults(
   defineProps<{
@@ -208,14 +211,3 @@ function onRefrescar() {
   emit('refrescar')
 }
 </script>
-
-<style scoped>
-.kpi-card {
-  border-color: #cbd2dc;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-.kpi-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(27, 58, 95, 0.08);
-}
-</style>

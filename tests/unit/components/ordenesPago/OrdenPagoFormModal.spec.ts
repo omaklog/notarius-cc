@@ -30,6 +30,7 @@ describe('OrdenPagoFormModal.vue', () => {
     await flushPromises()
 
     expect(document.body.textContent).toContain('Registrar Orden de Pago de Derechos')
+    expect(document.body.textContent).not.toContain('Quién Cubre los Derechos')
   })
 
   it('preselecciona la dependencia receptora y el concepto si se proveen por props', async () => {
@@ -121,6 +122,7 @@ describe('OrdenPagoFormModal.vue', () => {
 
     const savedEvents = wrapper.emitted('saved')
     expect(savedEvents).toBeTruthy()
+    expect(savedEvents?.[0]?.[0]).not.toHaveProperty('quien_cubre')
     expect(savedEvents?.[0]?.[0]).toMatchObject({
       escritura_id: 'esc-123',
       dependencia_id: 'dep-uuid-2',

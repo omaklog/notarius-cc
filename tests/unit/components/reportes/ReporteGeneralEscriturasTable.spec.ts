@@ -46,13 +46,16 @@ describe('ReporteGeneralEscriturasTable', () => {
     })
 
     const text = wrapper.text()
-    expect(text).toContain('№ 1050')
+    const instrumentos = wrapper.findAll('.escritura-row td:first-child')
+    expect(instrumentos.map(cell => cell.text().replace(/\s+/g, ' '))).toEqual([
+      '1050 Año 2026',
+      '1051 Año 2026',
+    ])
     expect(text).toContain('Compraventa Inmueble')
     expect(text).toContain('Lic. Ana Ruiz')
     expect(text).toContain('Firmada')
     expect(text).toContain('10/09/2026')
 
-    expect(text).toContain('№ 1051')
     expect(text).toContain('Testamento Público Abierto')
     expect(text).toContain('En Trámite')
     expect(text).toContain('Pendiente de firma')
